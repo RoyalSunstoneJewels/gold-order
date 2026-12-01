@@ -1717,3 +1717,120 @@ export function initFirebaseSync() {
     });
   } catch (_) {}
 }
+
+const COUNTRY_CODES_LIST = [
+  { code: "+880", label: "BAN (+880)" },
+  { code: "+91", label: "IND (+91)" },
+  { code: "+92", label: "PAK (+92)" },
+  { code: "+966", label: "KSA (+966)" },
+  { code: "+971", label: "UAE (+971)" },
+  { code: "+974", label: "QAT (+974)" },
+  { code: "+965", label: "KWT (+965)" },
+  { code: "+968", label: "OMN (+968)" },
+  { code: "+973", label: "BHR (+973)" },
+  { code: "+60", label: "MYS (+60)" },
+  { code: "+65", label: "SGP (+65)" },
+  { code: "+44", label: "UK (+44)" },
+  { code: "+1", label: "USA/CAN (+1)" },
+  { code: "+61", label: "AUS (+61)" },
+  { code: "+39", label: "ITA (+39)" },
+  { code: "+49", label: "DEU (+49)" },
+  { code: "+33", label: "FRA (+33)" },
+  { code: "+34", label: "ESP (+34)" },
+  { code: "+81", label: "JPN (+81)" },
+  { code: "+82", label: "KOR (+82)" },
+  { code: "+90", label: "TUR (+90)" },
+  { code: "+20", label: "EGY (+20)" },
+  { code: "+27", label: "ZAF (+27)" },
+  { code: "+62", label: "IDN (+62)" },
+  { code: "+66", label: "THA (+66)" },
+  { code: "+977", label: "NPL (+977)" },
+  { code: "+94", label: "LKA (+94)" }
+];
+
+function populateAllCountrySelects(root = document) {
+  const selects = root.querySelectorAll("select");
+  selects.forEach((sel) => {
+    const firstOpt = sel.options[0]?.textContent || "";
+    const isPhoneCodeSelect =
+      sel.dataset.countrySelect === "1" ||
+      firstOpt.includes("+880") ||
+      firstOpt.includes("BAN");
+
+    if (!isPhoneCodeSelect || sel.dataset.populated === "1") return;
+
+    const currentVal = sel.value || "+880";
+    sel.innerHTML = COUNTRY_CODES_LIST.map(
+      (c) => `<option value="${c.code}">${c.label}</option>`
+    ).join("");
+    sel.value = COUNTRY_CODES_LIST.some((c) => c.code === currentVal)
+      ? currentVal
+      : "+880";
+    sel.dataset.populated = "1";
+  });
+}
+
+function setupRegisterFirstAuthLayout() {
+  populateAllCountrySelects(document);
+
+  const registerHeading = Array.from(document.querySelectorAll("div, p, h3, h4, span")).find(
+    (el) => (el.textContent || "").trim() === "Don't have an account? Register"
+  );
+  if (!registerHeading) return;
+
+  const modalBox =
+    registerHeading.closest(".modal-card, .modal-content, .auth-modal, [role='dialog']") ||
+    registerHeading.parentElement?.parentElement;
+  if (!modalBox || modalBox.dataset.authArranged === "1") return;
+
+  const allForms = Array.from(modalBox.querySelectorAll("form"));
+  if (allForms.length < 2) return;
+
+  const loginForm = allForms[0];
+  const registerForm = allForms[1];
+  const titleEl = modalBox.querySelector("h1, h2, h3");
+  const dividerEl = registerHeading.previousElementSibling?.tagName === "HR"
+    ? registerHeading.previousElementSibling
+    : null;
+
+  const switchBar = document.createElement("div");
+  switchBar.style.cssText =
+    "margin-top: 14px; padding-top: 12px; border-top: 1px solid #e5e7eb; text-align: center; font-size: 13.5px; color: #374151;";
+
+  function showRegisterView() {
+    if (titleEl) titleEl.textContent = "Register";
+    registerForm.style.display = "block";
+    loginForm.style.display = "none";
+    if (dividerEl) dividerEl.style.display = "none";
+    registerHeading.style.display = "none";
+
+    switchBar.innerHTML = `Already have an account? <button type="button" id="rsSwitchToLogin" style="background:none;border:none;color:#0f172a;font-weight:700;text-decoration:underline;cursor:pointer;padding:0 2px;">Login</button>`;
+    document.getElementById("rsSwitchToLogin").onclick = showLoginView;
+  }
+
+  function showLoginView() {
+    if (titleEl) titleEl.textContent = "Login";
+    loginForm.style.display = "block";
+    registerForm.style.display = "none";
+    if (dividerEl) dividerEl.style.display = "none";
+    registerHeading.style.display = "none";
+
+    switchBar.innerHTML = `Don't have an account? <button type="button" id="rsSwitchToRegister" style="background:none;border:none;color:#0f172a;font-weight:700;text-decoration:underline;cursor:pointer;padding:0 2px;">Register</button>`;
+    document.getElementById("rsSwitchToRegister").onclick = showRegisterView;
+  }
+
+  registerForm.parentNode.insertBefore(registerForm, loginForm);
+  loginForm.parentNode.appendChild(switchBar);
+  modalBox.dataset.authArranged = "1";
+
+  showRegisterView();
+}
+
+const authObserver = new MutationObserver(() => {
+  setupRegisterFirstAuthLayout();
+});
+
+document.addEventListener("DOMContentLoaded", () => {
+  setupRegisterFirstAuthLayout();
+  authObserver.observe(document.body, { childList: true, subtree: true });
+});
