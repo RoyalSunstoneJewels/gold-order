@@ -1,6 +1,7 @@
 import { db } from "./firebase-config.js";
 import {
   ref,
+  set,
   push,
   onValue
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
@@ -155,7 +156,7 @@ const FALLBACK_IMG =
     "</svg>"
   );
 
-const STORAGE_KEY = "royal_sunstone_per_user_v4";
+const STORAGE_KEY = "royal_sunstone_per_user_v5";
 
 const state = {
   selectedCategory: "All",
@@ -167,6 +168,7 @@ const state = {
   paymentPickerOpen: false,
   products: [...DEFAULT_PRODUCTS],
   assignedOrdersMap: {},
+  remoteCustomersMap: {},
   activeQueue: buildAssignedQueue(
     DEFAULT_PRODUCTS,
     DEFAULT_BATCH_COUNT,
@@ -190,7 +192,7 @@ const state = {
   },
   session: {
     loggedIn: false,
-    name: "shuvoum",
+    name: "Member",
     uid: "UID:2410380",
     countryCode: "+880",
     phone: "",
@@ -201,9 +203,11 @@ const state = {
   }
 };
 
-function createFreshProfile(fullPhone, password, startingBalance = NEW_USER_STARTING_BALANCE) {
+function createFreshProfile(fullPhone, password, startingBalance = NEW_USER_STARTING_BALANCE, name = "") {
   return {
     fullPhone,
+    name: String(name || "").trim(),
+    uid: state.session.uid || "UID:2410380",
     password,
     balance: roundMoney(startingBalance),
     completedStep: 0,
@@ -214,7 +218,8 @@ function createFreshProfile(fullPhone, password, startingBalance = NEW_USER_STAR
     history: [],
     bindMethod: "",
     bindAddress: "",
-    lastAssignmentStamp: ""
+    lastAssignmentStamp: "",
+    appliedAdjustmentIds: []
   };
 }
 
@@ -222,10 +227,53 @@ function normalizePhone(raw) {
   return String(raw || "").replace(/\D/g, "").replace(/^0+/, "");
 }
 
-function buildFullPhone(code, raw) {
-  const clean = normalizePhone(raw);
-  if (!clean) return "";
-  return `+${String(code || "+880").replace(/\D/g, "")}${clean}`;
+function validatePhoneByCountry(code, rawInput) {
+  const digitsOnly = String(rawInput || "").replace(/\D/g, "");
+  const clean = normalizePhone(rawInput);
+
+  if (code === "+880") {
+    const valid =
+      (digitsOnly.startsWith("0") && digitsOnly.length === 11) ||
+      (!digitsOnly.startsWith("0") && digitsOnly.length === 10);
+    return {
+      valid,
+      clean,
+      message: "Bangladesh phone number must be 11 digits (e.g. 017XXXXXXXX) or 10 digits without 0."
+    };
+  }
+
+  if (code === "+91") {
+    return {
+      valid: clean.length === 10,
+      clean,
+      message: "India phone number must be 10 digits."
+    };
+  }
+
+  if (code === "+1") {
+    return {
+      valid: clean.length === 10,
+      clean,
+      message: "US/Canada phone number must be 10 digits."
+    };
+  }
+
+  return {
+    valid: clean.length >= 7 && clean.length <= 15,
+    clean,
+    message: "Invalid phone number length."
+  };
+}
+
+function buildFullPhone(code, cleanDigits) {
+  if (!cleanDigits) return "";
+  return `+${String(code || "+880").replace(/\D/g, "")}${cleanDigits}`;
+}
+
+function isPhoneAlreadyRegistered(fullPhone, cleanPhone) {
+  if (fullPhone && state.userProfilesMap[fullPhone]) return true;
+  if (cleanPhone && state.remoteCustomersMap[cleanPhone]) return true;
+  return false;
 }
 
 function applyUserOrderAssignment() {
@@ -285,6 +333,8 @@ function saveCurrentProfile() {
   state.userProfilesMap[fullPhone] = {
     ...existing,
     fullPhone,
+    name: state.session.name || existing.name || "",
+    uid: existing.uid || state.session.uid || "UID:2410380",
     password: existing.password || "",
     balance: roundMoney(state.session.balance),
     completedStep: Math.max(0, Number(state.completedStep || 0)),
@@ -295,13 +345,15 @@ function saveCurrentProfile() {
     history: Array.isArray(state.history) ? state.history : [],
     bindMethod: state.session.bindMethod || "",
     bindAddress: state.session.bindAddress || "",
-    lastAssignmentStamp: existing.lastAssignmentStamp || ""
+    lastAssignmentStamp: existing.lastAssignmentStamp || "",
+    appliedAdjustmentIds: Array.isArray(existing.appliedAdjustmentIds) ? existing.appliedAdjustmentIds : []
   };
 }
 
 function loadProfileIntoState(fullPhone) {
   const prof = state.userProfilesMap[fullPhone];
   if (!prof) return;
+  if (prof.name) state.session.name = prof.name;
   state.session.balance = roundMoney(prof.balance ?? NEW_USER_STARTING_BALANCE);
   state.session.bindMethod = prof.bindMethod || "";
   state.session.bindAddress = prof.bindAddress || "";
@@ -323,6 +375,7 @@ function resetGuestViewState() {
   state.history = [];
   state.paymentPickerOpen = false;
   state.session.loggedIn = false;
+  state.session.name = "Member";
   state.session.phone = "";
   state.session.fullPhone = "";
   state.session.balance = NEW_USER_STARTING_BALANCE;
@@ -387,13 +440,30 @@ function loadLocal() {
   }
 }
 
+function syncCustomerDirectoryToFirebase() {
+  const phoneKey = normalizePhone(state.session.fullPhone || state.session.phone);
+  if (!phoneKey) return;
+  set(ref(db, `registered_customers/${phoneKey}`), {
+    name: state.session.name || "",
+    uid: state.session.uid || "UID:2410380",
+    phone: phoneKey,
+    fullPhone: state.session.fullPhone || `+${phoneKey}`,
+    balance: roundMoney(state.session.balance || 0),
+    dailyProfit: roundMoney(state.dailyProfit || 0),
+    completedStep: Number(state.completedStep || 0),
+    bindMethod: state.session.bindMethod || "",
+    bindAddress: state.session.bindAddress || "",
+    updatedAt: new Date().toISOString()
+  }).catch(() => {});
+}
+
 function showToast(msg) {
   const el = document.getElementById("toastBox");
   if (!el) return;
   el.textContent = msg;
   el.classList.add("show");
   clearTimeout(showToast._t);
-  showToast._t = setTimeout(() => el.classList.remove("show"), 3000);
+  showToast._t = setTimeout(() => el.classList.remove("show"), 3200);
 }
 
 function setText(id, val) {
@@ -431,6 +501,11 @@ function isBatchCompleted() {
   return state.completedStep >= state.targetCount;
 }
 
+function getPaymentMethodLabel(val) {
+  const found = PAYMENT_METHODS.find((m) => m.value === val);
+  return found ? found.label : "Select Payment Method";
+}
+
 function switchToSnatchPage(subMode = "queue") {
   state.pageMode = "snatch";
   state.snatchSubMode = subMode;
@@ -453,11 +528,11 @@ function switchToMainPage() {
 function renderTopAndDrawer() {
   const loggedIn = Boolean(state.session.loggedIn);
   const bal = roundMoney(state.session.balance || 0);
+  const displayName = loggedIn
+    ? (state.session.name ? `${state.session.name} (${state.session.fullPhone})` : state.session.fullPhone)
+    : "Member: Guest";
 
-  setText(
-    "statusSummary",
-    `${loggedIn ? state.session.fullPhone : "Member: Guest"} • Wallet: ৳ ${bal.toFixed(2)}`
-  );
+  setText("statusSummary", `${displayName} • Wallet: ৳ ${bal.toFixed(2)}`);
   setText("snatchPageBalance", `৳ ${bal.toFixed(2)}`);
 
   const snatchBtn = document.getElementById("topSnatchBtn");
@@ -466,7 +541,7 @@ function renderTopAndDrawer() {
   setText("snatchBadge", `${state.completedStep} / ${state.targetCount}`);
   if (authBtn) authBtn.textContent = loggedIn ? "Logout" : "Login / Register";
 
-  setText("drawerName", loggedIn ? state.session.fullPhone : state.session.name || "shuvoum");
+  setText("drawerName", loggedIn ? (state.session.name || state.session.fullPhone) : "Guest");
   setText("drawerUid", state.session.uid || "UID:2410380");
 
   const bindSel = document.getElementById("bindMethod");
@@ -559,11 +634,6 @@ function renderMainSections() {
   document.querySelectorAll(".carousel-dot").forEach((dot) => {
     dot.classList.toggle("active", Number(dot.dataset.slide) === state.slideIndex);
   });
-}
-
-function getPaymentMethodLabel(val) {
-  const found = PAYMENT_METHODS.find((m) => m.value === val);
-  return found ? found.label : "Select Payment Method";
 }
 
 function renderSnatchDedicatedPage() {
@@ -684,6 +754,7 @@ function renderSnatchDedicatedPage() {
       state.session.bindAddress = addrVal;
       state.paymentPickerOpen = false;
       addHistory(`Bound ${getPaymentMethodLabel(state.session.bindMethod)}: ${addrVal}`);
+      syncCustomerDirectoryToFirebase();
       saveLocal();
       renderTopAndDrawer();
       renderSnatchDedicatedPage();
@@ -717,12 +788,15 @@ function renderSnatchDedicatedPage() {
       state.session.balance = roundMoney(currentBalance - amt);
       state.outOfFunds = roundMoney(Number(state.outOfFunds || 0) + amt);
       addHistory(`Pay Out (${getPaymentMethodLabel(state.session.bindMethod)}) ৳${amt.toFixed(2)}`);
+      syncCustomerDirectoryToFirebase();
       saveLocal();
       renderTopAndDrawer();
       renderSnatchDedicatedPage();
       showToast(`Pay Out request for ৳${amt.toFixed(2)} submitted.`);
 
       push(ref(db, "payouts"), {
+        name: state.session.name || "",
+        uid: state.session.uid || "UID:2410380",
         fullPhone: state.session.fullPhone || "member",
         method: state.session.bindMethod,
         address: state.session.bindAddress,
@@ -936,6 +1010,8 @@ function runAnimatedOrderConfirmation() {
           requiredBalance: requiredAmt,
           fundedByTestCredit: requiredAmt,
           reward: rewardAmt,
+          name: state.session.name || "",
+          uid: state.session.uid || "UID:2410380",
           fullPhone: state.session.fullPhone,
           status: "Confirmed",
           createdAt: new Date().toISOString()
@@ -943,6 +1019,7 @@ function runAnimatedOrderConfirmation() {
         state.orders.unshift(ord);
         addHistory(`Confirmed #${stepNow}/${state.targetCount} (Commission +৳${rewardAmt.toFixed(2)})`);
 
+        syncCustomerDirectoryToFirebase();
         saveLocal();
         renderTopAndDrawer();
         renderSnatchDedicatedPage();
@@ -985,11 +1062,11 @@ function openPhoneAuthModal() {
         <label style="display:block; font-weight:700; font-size:13px; margin-bottom:6px;">Phone</label>
         <div style="display:grid; grid-template-columns:120px 1fr; border:1px solid #cbd5e1; border-radius:8px; overflow:hidden; margin-bottom:14px;">
           <select id="mLoginCode" style="background:#0b1628; color:#fff; border:none; padding:10px; font-weight:700;">
-            <option value="+880" selected>BAN (+88</option>
-            <option value="+91">IND (+91</option>
-            <option value="+1">USA (+1</option>
+            <option value="+880" selected>BAN (+880)</option>
+            <option value="+91">IND (+91)</option>
+            <option value="+1">USA (+1)</option>
           </select>
-          <input type="tel" id="mLoginPhone" required placeholder="1XXXXXXXXX" style="border:none; padding:10px 12px; font-size:14px; outline:none;" />
+          <input type="tel" id="mLoginPhone" required placeholder="017XXXXXXXX" style="border:none; padding:10px 12px; font-size:14px; outline:none;" />
         </div>
         <label style="display:block; font-weight:700; font-size:13px; margin-bottom:6px;">Password</label>
         <input type="password" id="mLoginPass" class="input" required placeholder="Password" style="margin-bottom:14px;" />
@@ -999,13 +1076,15 @@ function openPhoneAuthModal() {
       <div style="border-top:1px solid #e5e7eb; margin-top:18px; padding-top:16px;">
         <div style="font-weight:700; font-size:14px; margin-bottom:8px;">Don't have an account? Register</div>
         <form id="mRegForm">
+          <label style="display:block; font-weight:700; font-size:13px; margin-bottom:6px;">Full Name</label>
+          <input type="text" id="mRegName" class="input" required placeholder="Enter customer full name" style="margin-bottom:10px;" />
           <div style="display:grid; grid-template-columns:120px 1fr; border:1px solid #cbd5e1; border-radius:8px; overflow:hidden; margin-bottom:10px;">
             <select id="mRegCode" style="background:#0b1628; color:#fff; border:none; padding:10px; font-weight:700;">
-              <option value="+880" selected>BAN (+88</option>
-              <option value="+91">IND (+91</option>
-              <option value="+1">USA (+1</option>
+              <option value="+880" selected>BAN (+880)</option>
+              <option value="+91">IND (+91)</option>
+              <option value="+1">USA (+1)</option>
             </select>
-            <input type="tel" id="mRegPhone" required placeholder="1XXXXXXXXX" style="border:none; padding:10px 12px; font-size:14px; outline:none;" />
+            <input type="tel" id="mRegPhone" required placeholder="017XXXXXXXX" style="border:none; padding:10px 12px; font-size:14px; outline:none;" />
           </div>
           <input type="password" id="mRegPass" class="input" required minlength="6" placeholder="Create password (6+ chars)" style="margin-bottom:10px;" />
           <button type="submit" class="btn btn-outline" style="width:100%; padding:11px;">Register</button>
@@ -1014,56 +1093,98 @@ function openPhoneAuthModal() {
     </div>
   `);
 
-  const finishAuth = (code, phone, pass, isReg) => {
-    const fullPhone = buildFullPhone(code, phone);
-    if (!fullPhone || !pass) return;
-
+  const handleLogin = (code, rawPhone, pass) => {
+    const check = validatePhoneByCountry(code, rawPhone);
+    if (!check.valid) {
+      showToast(check.message);
+      return;
+    }
+    const fullPhone = buildFullPhone(code, check.clean);
     const existing = state.userProfilesMap[fullPhone];
-    if (!isReg && existing && existing.password && existing.password !== pass) {
+
+    if (!existing) {
+      showToast("Account not found. Please register first.");
+      return;
+    }
+    if (existing.password && existing.password !== pass) {
       showToast("Incorrect password.");
       return;
     }
 
-    if (isReg || !existing) {
-      state.userProfilesMap[fullPhone] = createFreshProfile(fullPhone, pass, NEW_USER_STARTING_BALANCE);
-    } else {
-      state.userProfilesMap[fullPhone] = {
-        ...existing,
-        password: pass
-      };
-    }
-
     state.session.loggedIn = true;
+    state.session.name = existing.name || "Member";
     state.session.countryCode = code;
-    state.session.phone = normalizePhone(phone);
+    state.session.phone = check.clean;
     state.session.fullPhone = fullPhone;
 
     loadProfileIntoState(fullPhone);
-    addHistory(`${isReg ? "Register" : "Login"}: ${fullPhone}`);
+    syncCustomerDirectoryToFirebase();
+    addHistory(`Login: ${state.session.name} (${fullPhone})`);
     saveLocal();
     renderTopAndDrawer();
     closeModal();
     switchToMainPage();
-    showToast(`Welcome ${fullPhone}`);
+    showToast(`Welcome ${state.session.name}`);
+  };
+
+  const handleRegister = (code, rawPhone, pass, customerName) => {
+    const cleanName = String(customerName || "").trim();
+    if (!cleanName) {
+      showToast("Please enter your full name.");
+      return;
+    }
+
+    const check = validatePhoneByCountry(code, rawPhone);
+    if (!check.valid) {
+      showToast(check.message);
+      return;
+    }
+
+    const fullPhone = buildFullPhone(code, check.clean);
+    if (isPhoneAlreadyRegistered(fullPhone, check.clean)) {
+      showToast("Already registered with this phone number.");
+      return;
+    }
+
+    state.userProfilesMap[fullPhone] = createFreshProfile(
+      fullPhone,
+      pass,
+      NEW_USER_STARTING_BALANCE,
+      cleanName
+    );
+
+    state.session.loggedIn = true;
+    state.session.name = cleanName;
+    state.session.countryCode = code;
+    state.session.phone = check.clean;
+    state.session.fullPhone = fullPhone;
+
+    loadProfileIntoState(fullPhone);
+    syncCustomerDirectoryToFirebase();
+    addHistory(`Register: ${cleanName} (${fullPhone})`);
+    saveLocal();
+    renderTopAndDrawer();
+    closeModal();
+    switchToMainPage();
+    showToast(`Registered & welcome ${cleanName}`);
   };
 
   document.getElementById("mLoginForm")?.addEventListener("submit", (e) => {
     e.preventDefault();
-    finishAuth(
+    handleLogin(
       document.getElementById("mLoginCode").value,
       document.getElementById("mLoginPhone").value,
-      document.getElementById("mLoginPass").value,
-      false
+      document.getElementById("mLoginPass").value
     );
   });
 
   document.getElementById("mRegForm")?.addEventListener("submit", (e) => {
     e.preventDefault();
-    finishAuth(
+    handleRegister(
       document.getElementById("mRegCode").value,
       document.getElementById("mRegPhone").value,
       document.getElementById("mRegPass").value,
-      true
+      document.getElementById("mRegName").value
     );
   });
 }
@@ -1259,6 +1380,7 @@ function bindEvents() {
     state.session.bindMethod = document.getElementById("bindMethod").value;
     state.session.bindAddress = document.getElementById("bindAddress").value.trim();
     addHistory(`Bound ${getPaymentMethodLabel(state.session.bindMethod)}: ${state.session.bindAddress}`);
+    syncCustomerDirectoryToFirebase();
     saveLocal();
     renderTopAndDrawer();
     if (state.pageMode === "snatch") renderSnatchDedicatedPage();
@@ -1268,6 +1390,7 @@ function bindEvents() {
   document.getElementById("checkInBtn")?.addEventListener("click", () => {
     state.session.balance = roundMoney(Number(state.session.balance || 0) + 10);
     addHistory("Check In +৳10.00");
+    syncCustomerDirectoryToFirebase();
     saveLocal();
     renderTopAndDrawer();
     showToast("Daily check-in claimed (+৳10.00)");
@@ -1315,6 +1438,27 @@ export function initChatListener() {}
 
 export function initFirebaseSync() {
   try {
+    onValue(ref(db, "registered_customers"), (snap) => {
+      const map = {};
+      if (snap.exists()) {
+        Object.entries(snap.val()).forEach(([key, val]) => {
+          if (!val) return;
+          const pKey = normalizePhone(val.phone || key);
+          if (pKey) {
+            map[pKey] = {
+              name: String(val.name || "").trim(),
+              uid: String(val.uid || "UID:2410380").trim(),
+              phone: pKey,
+              fullPhone: val.fullPhone || `+${pKey}`,
+              balance: roundMoney(val.balance || 0),
+              completedStep: Number(val.completedStep || 0)
+            };
+          }
+        });
+      }
+      state.remoteCustomersMap = map;
+    });
+
     onValue(ref(db, "support_config"), (snap) => {
       if (!snap.exists()) return;
       const cfg = snap.val();
@@ -1367,7 +1511,8 @@ export function initFirebaseSync() {
       renderTopAndDrawer();
       if (state.pageMode === "snatch") renderSnatchDedicatedPage();
     });
-onValue(ref(db, "user_balance_adjustments"), (snap) => {
+
+    onValue(ref(db, "user_balance_adjustments"), (snap) => {
       if (!snap.exists() || !state.session.loggedIn) return;
       const phoneKey = normalizePhone(state.session.fullPhone || state.session.phone);
       if (!phoneKey) return;
@@ -1400,6 +1545,7 @@ onValue(ref(db, "user_balance_adjustments"), (snap) => {
         if (state.userProfilesMap[fullPhone]) {
           state.userProfilesMap[fullPhone].appliedAdjustmentIds = Array.from(appliedIds);
         }
+        syncCustomerDirectoryToFirebase();
         saveLocal();
         renderTopAndDrawer();
         if (state.pageMode === "snatch") renderSnatchDedicatedPage();
