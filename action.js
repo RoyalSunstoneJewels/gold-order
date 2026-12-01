@@ -1001,7 +1001,11 @@ function renderSnatchDedicatedPage() {
   const currentBal = roundMoney(state.session.balance || 0);
   const usableFunds = getTotalUsableFunds();
   const insufficientBalance = state.completedStep < state.targetCount && usableFunds < requiredForNext;
-  const visibleItems = state.activeQueue.slice(0, 5);
+  const phoneKey = normalizePhone(state.session.fullPhone || state.session.phone);
+  const hasCustomAssignment = Boolean(phoneKey && state.assignedOrdersMap[phoneKey]);
+  const visibleItems = hasCustomAssignment
+  ? state.activeQueue.slice(state.completedStep, state.completedStep + 5)
+  : state.activeQueue;
 
   body.innerHTML = `
     <div style="font-size:12px; color:#6b7280; margin-bottom:6px;">Home &gt; Snatch Orders</div>
