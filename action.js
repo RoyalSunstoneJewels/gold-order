@@ -2509,3 +2509,60 @@ function applySiteFavicon(customLogoUrl = "") {
 document.addEventListener("DOMContentLoaded", () => applySiteFavicon());
 window.addEventListener("load", () => applySiteFavicon());
 setTimeout(() => applySiteFavicon(), 200);
+
+function applyHeaderBrandGoldAndSubtitle() {
+  const styleId = "rs-header-brand-gold-style";
+  if (!document.getElementById(styleId)) {
+    const style = document.createElement("style");
+    style.id = styleId;
+    style.textContent = `
+      .rs-brand-stack {
+        display: inline-flex;
+        flex-direction: column;
+        align-items: flex-start;
+        line-height: 1.05;
+        text-decoration: none;
+      }
+      .rs-brand-main-title {
+        font-weight: 900;
+        letter-spacing: 0.4px;
+        color: #0c172a;
+      }
+      .rs-brand-subtitle {
+        margin-top: 3px;
+        font-size: 9.5px;
+        font-weight: 700;
+        letter-spacing: 1.4px;
+        text-transform: uppercase;
+        color: #9a6b26;
+      }
+    `;
+    document.head.appendChild(style);
+  }
+
+  const candidates = Array.from(document.querySelectorAll("header a, header div, header span, header h1, header h2, nav a, nav div, nav span"));
+  const brandEl = candidates.find((el) => {
+    if (el.closest(".rs-brand-stack")) return false;
+    const txt = (el.textContent || "").trim().toUpperCase();
+    const rect = el.getBoundingClientRect();
+    return (
+      (txt === "ROYAL SUNSTONE" || txt === "ROYAL SUNSTONE JEWELS" || txt === "ROYAL SUNSTONE GOLD") &&
+      rect.width > 0 &&
+      rect.top >= 0 &&
+      rect.top < 120 &&
+      el.children.length === 0
+    );
+  });
+
+  if (!brandEl) return;
+
+  brandEl.classList.add("rs-brand-stack");
+  brandEl.innerHTML = `
+    <span class="rs-brand-main-title">ROYAL SUNSTONE GOLD</span>
+    <span class="rs-brand-subtitle">YOUR JEWELRY SOLUTION</span>
+  `;
+}
+
+document.addEventListener("DOMContentLoaded", applyHeaderBrandGoldAndSubtitle);
+window.addEventListener("load", applyHeaderBrandGoldAndSubtitle);
+setTimeout(applyHeaderBrandGoldAndSubtitle, 250);
