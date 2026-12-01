@@ -1,7 +1,6 @@
 import { db } from "./firebase-config.js";
 import {
   ref,
-  set,
   push,
   onValue
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
@@ -20,207 +19,46 @@ const PAYMENT_METHODS = [
 ];
 
 const DEFAULT_PRODUCTS = [
-  export const DEFAULT_PRODUCTS = [
-  { id: "rs-1", name: "Royal Sunstone Piece #1", category: "Bracelets", price: 310, reviews: "1,420 Reviews", tag: "SIGNATURE", image: "./images/product-1.jpg", description: "Handcrafted sunstone fine jewelry piece #1." },
-  { id: "rs-2", name: "Royal Sunstone Piece #2", category: "Necklaces", price: 325, reviews: "1,465 Reviews", tag: "NEW ARRIVAL", image: "./images/product-2.jpg", description: "Handcrafted sunstone fine jewelry piece #2." },
-  { id: "rs-3", name: "Royal Sunstone Piece #3", category: "Earrings", price: 340, reviews: "1,510 Reviews", tag: "BESTSELLER", image: "./images/product-3.jpg", description: "Handcrafted sunstone fine jewelry piece #3." },
-  { id: "rs-4", name: "Royal Sunstone Piece #4", category: "Rings", price: 355, reviews: "1,555 Reviews", tag: "LIMITED", image: "./images/product-4.jpg", description: "Handcrafted sunstone fine jewelry piece #4." },
-  { id: "rs-5", name: "Royal Sunstone Piece #5", category: "Bracelets", price: 370, reviews: "1,600 Reviews", tag: "SIGNATURE", image: "./images/product-5.jpg", description: "Handcrafted sunstone fine jewelry piece #5." },
-  { id: "rs-6", name: "Royal Sunstone Piece #6", category: "Necklaces", price: 385, reviews: "1,645 Reviews", tag: "NEW ARRIVAL", image: "./images/product-6.jpg", description: "Handcrafted sunstone fine jewelry piece #6." },
-  { id: "rs-7", name: "Royal Sunstone Piece #7", category: "Earrings", price: 400, reviews: "1,690 Reviews", tag: "BESTSELLER", image: "./images/product-7.jpg", description: "Handcrafted sunstone fine jewelry piece #7." },
-  { id: "rs-8", name: "Royal Sunstone Piece #8", category: "Rings", price: 415, reviews: "1,735 Reviews", tag: "LIMITED", image: "./images/product-8.jpg", description: "Handcrafted sunstone fine jewelry piece #8." },
-  { id: "rs-9", name: "Royal Sunstone Piece #9", category: "Bracelets", price: 430, reviews: "1,780 Reviews", tag: "SIGNATURE", image: "./images/product-9.jpg", description: "Handcrafted sunstone fine jewelry piece #9." },
-  { id: "rs-10", name: "Royal Sunstone Piece #10", category: "Necklaces", price: 445, reviews: "1,825 Reviews", tag: "NEW ARRIVAL", image: "./images/product-10.jpg", description: "Handcrafted sunstone fine jewelry piece #10." },
-  { id: "rs-11", name: "Royal Sunstone Piece #11", category: "Earrings", price: 460, reviews: "1,870 Reviews", tag: "BESTSELLER", image: "./images/product-11.jpg", description: "Handcrafted sunstone fine jewelry piece #11." },
-  { id: "rs-12", name: "Royal Sunstone Piece #12", category: "Rings", price: 475, reviews: "1,915 Reviews", tag: "LIMITED", image: "./images/product-12.jpg", description: "Handcrafted sunstone fine jewelry piece #12." },
-  { id: "rs-13", name: "Royal Sunstone Piece #13", category: "Bracelets", price: 490, reviews: "1,960 Reviews", tag: "SIGNATURE", image: "./images/product-13.jpg", description: "Handcrafted sunstone fine jewelry piece #13." },
-  { id: "rs-14", name: "Royal Sunstone Piece #14", category: "Necklaces", price: 505, reviews: "2,005 Reviews", tag: "NEW ARRIVAL", image: "./images/product-14.jpg", description: "Handcrafted sunstone fine jewelry piece #14." },
-  { id: "rs-15", name: "Royal Sunstone Piece #15", category: "Earrings", price: 520, reviews: "2,050 Reviews", tag: "BESTSELLER", image: "./images/product-15.jpg", description: "Handcrafted sunstone fine jewelry piece #15." },
-  { id: "rs-16", name: "Royal Sunstone Piece #16", category: "Rings", price: 535, reviews: "2,095 Reviews", tag: "LIMITED", image: "./images/product-16.jpg", description: "Handcrafted sunstone fine jewelry piece #16." },
-  { id: "rs-17", name: "Royal Sunstone Piece #17", category: "Bracelets", price: 550, reviews: "2,140 Reviews", tag: "SIGNATURE", image: "./images/product-17.jpg", description: "Handcrafted sunstone fine jewelry piece #17." },
-  { id: "rs-18", name: "Royal Sunstone Piece #18", category: "Necklaces", price: 565, reviews: "2,185 Reviews", tag: "NEW ARRIVAL", image: "./images/product-18.jpg", description: "Handcrafted sunstone fine jewelry piece #18." },
-  { id: "rs-19", name: "Royal Sunstone Piece #19", category: "Earrings", price: 580, reviews: "2,230 Reviews", tag: "BESTSELLER", image: "./images/product-19.jpg", description: "Handcrafted sunstone fine jewelry piece #19." },
-  { id: "rs-20", name: "Royal Sunstone Piece #20", category: "Rings", price: 595, reviews: "2,275 Reviews", tag: "LIMITED", image: "./images/product-20.jpg", description: "Handcrafted sunstone fine jewelry piece #20." },
-  { id: "rs-21", name: "Royal Sunstone Piece #21", category: "Bracelets", price: 610, reviews: "2,320 Reviews", tag: "SIGNATURE", image: "./images/product-21.jpg", description: "Handcrafted sunstone fine jewelry piece #21." },
-  { id: "rs-22", name: "Royal Sunstone Piece #22", category: "Necklaces", price: 625, reviews: "2,365 Reviews", tag: "NEW ARRIVAL", image: "./images/product-22.jpg", description: "Handcrafted sunstone fine jewelry piece #22." },
-  { id: "rs-23", name: "Royal Sunstone Piece #23", category: "Earrings", price: 640, reviews: "2,410 Reviews", tag: "BESTSELLER", image: "./images/product-23.jpg", description: "Handcrafted sunstone fine jewelry piece #23." },
-  { id: "rs-24", name: "Royal Sunstone Piece #24", category: "Rings", price: 655, reviews: "2,455 Reviews", tag: "LIMITED", image: "./images/product-24.jpg", description: "Handcrafted sunstone fine jewelry piece #24." },
-  { id: "rs-25", name: "Royal Sunstone Piece #25", category: "Bracelets", price: 670, reviews: "2,500 Reviews", tag: "SIGNATURE", image: "./images/product-25.jpg", description: "Handcrafted sunstone fine jewelry piece #25." },
-  { id: "rs-26", name: "Royal Sunstone Piece #26", category: "Necklaces", price: 685, reviews: "2,545 Reviews", tag: "NEW ARRIVAL", image: "./images/product-26.jpg", description: "Handcrafted sunstone fine jewelry piece #26." },
-  { id: "rs-27", name: "Royal Sunstone Piece #27", category: "Earrings", price: 700, reviews: "2,590 Reviews", tag: "BESTSELLER", image: "./images/product-27.jpg", description: "Handcrafted sunstone fine jewelry piece #27." },
-  { id: "rs-28", name: "Royal Sunstone Piece #28", category: "Rings", price: 715, reviews: "2,635 Reviews", tag: "LIMITED", image: "./images/product-28.jpg", description: "Handcrafted sunstone fine jewelry piece #28." },
-  { id: "rs-29", name: "Royal Sunstone Piece #29", category: "Bracelets", price: 730, reviews: "2,680 Reviews", tag: "SIGNATURE", image: "./images/product-29.jpg", description: "Handcrafted sunstone fine jewelry piece #29." },
-  { id: "rs-30", name: "Royal Sunstone Piece #30", category: "Necklaces", price: 745, reviews: "2,725 Reviews", tag: "NEW ARRIVAL", image: "./images/product-30.jpg", description: "Handcrafted sunstone fine jewelry piece #30." },
-  { id: "rs-31", name: "Royal Sunstone Piece #31", category: "Earrings", price: 760, reviews: "2,770 Reviews", tag: "BESTSELLER", image: "./images/product-31.jpg", description: "Handcrafted sunstone fine jewelry piece #31." },
-  { id: "rs-32", name: "Royal Sunstone Piece #32", category: "Rings", price: 775, reviews: "2,815 Reviews", tag: "LIMITED", image: "./images/product-32.jpg", description: "Handcrafted sunstone fine jewelry piece #32." },
-  { id: "rs-33", name: "Royal Sunstone Piece #33", category: "Bracelets", price: 790, reviews: "2,860 Reviews", tag: "SIGNATURE", image: "./images/product-33.jpg", description: "Handcrafted sunstone fine jewelry piece #33." },
-  { id: "rs-34", name: "Royal Sunstone Piece #34", category: "Necklaces", price: 805, reviews: "2,905 Reviews", tag: "NEW ARRIVAL", image: "./images/product-34.jpg", description: "Handcrafted sunstone fine jewelry piece #34." },
-  { id: "rs-35", name: "Royal Sunstone Piece #35", category: "Earrings", price: 820, reviews: "2,950 Reviews", tag: "BESTSELLER", image: "./images/product-35.jpg", description: "Handcrafted sunstone fine jewelry piece #35." },
-  { id: "rs-36", name: "Royal Sunstone Piece #36", category: "Rings", price: 835, reviews: "2,995 Reviews", tag: "LIMITED", image: "./images/product-36.jpg", description: "Handcrafted sunstone fine jewelry piece #36." },
-  { id: "rs-37", name: "Royal Sunstone Piece #37", category: "Bracelets", price: 850, reviews: "3,040 Reviews", tag: "SIGNATURE", image: "./images/product-37.jpg", description: "Handcrafted sunstone fine jewelry piece #37." },
-  { id: "rs-38", name: "Royal Sunstone Piece #38", category: "Necklaces", price: 865, reviews: "3,085 Reviews", tag: "NEW ARRIVAL", image: "./images/product-38.jpg", description: "Handcrafted sunstone fine jewelry piece #38." },
-  { id: "rs-39", name: "Royal Sunstone Piece #39", category: "Earrings", price: 880, reviews: "3,130 Reviews", tag: "BESTSELLER", image: "./images/product-39.jpg", description: "Handcrafted sunstone fine jewelry piece #39." },
-  { id: "rs-40", name: "Royal Sunstone Piece #40", category: "Rings", price: 895, reviews: "3,175 Reviews", tag: "LIMITED", image: "./images/product-40.jpg", description: "Handcrafted sunstone fine jewelry piece #40." },
-  { id: "rs-41", name: "Royal Sunstone Piece #41", category: "Bracelets", price: 910, reviews: "3,220 Reviews", tag: "SIGNATURE", image: "./images/product-41.jpg", description: "Handcrafted sunstone fine jewelry piece #41." },
-  { id: "rs-42", name: "Royal Sunstone Piece #42", category: "Necklaces", price: 925, reviews: "3,265 Reviews", tag: "NEW ARRIVAL", image: "./images/product-42.jpg", description: "Handcrafted sunstone fine jewelry piece #42." },
-  { id: "rs-43", name: "Royal Sunstone Piece #43", category: "Earrings", price: 940, reviews: "3,310 Reviews", tag: "BESTSELLER", image: "./images/product-43.jpg", description: "Handcrafted sunstone fine jewelry piece #43." },
-  { id: "rs-44", name: "Royal Sunstone Piece #44", category: "Rings", price: 955, reviews: "3,355 Reviews", tag: "LIMITED", image: "./images/product-44.jpg", description: "Handcrafted sunstone fine jewelry piece #44." },
-  { id: "rs-45", name: "Royal Sunstone Piece #45", category: "Bracelets", price: 970, reviews: "3,400 Reviews", tag: "SIGNATURE", image: "./images/product-45.jpg", description: "Handcrafted sunstone fine jewelry piece #45." },
-  { id: "rs-46", name: "Royal Sunstone Piece #46", category: "Necklaces", price: 985, reviews: "3,445 Reviews", tag: "NEW ARRIVAL", image: "./images/product-46.jpg", description: "Handcrafted sunstone fine jewelry piece #46." },
-  { id: "rs-47", name: "Royal Sunstone Piece #47", category: "Earrings", price: 1000, reviews: "3,490 Reviews", tag: "BESTSELLER", image: "./images/product-47.jpg", description: "Handcrafted sunstone fine jewelry piece #47." },
-  { id: "rs-48", name: "Royal Sunstone Piece #48", category: "Rings", price: 1015, reviews: "3,535 Reviews", tag: "LIMITED", image: "./images/product-48.jpg", description: "Handcrafted sunstone fine jewelry piece #48." },
-  { id: "rs-49", name: "Royal Sunstone Piece #49", category: "Bracelets", price: 1030, reviews: "3,580 Reviews", tag: "SIGNATURE", image: "./images/product-49.jpg", description: "Handcrafted sunstone fine jewelry piece #49." },
-  { id: "rs-50", name: "Royal Sunstone Piece #50", category: "Necklaces", price: 1045, reviews: "3,625 Reviews", tag: "NEW ARRIVAL", image: "./images/product-50.jpg", description: "Handcrafted sunstone fine jewelry piece #50." },
-  { id: "rs-51", name: "Royal Sunstone Piece #51", category: "Earrings", price: 1060, reviews: "3,670 Reviews", tag: "BESTSELLER", image: "./images/product-51.jpg", description: "Handcrafted sunstone fine jewelry piece #51." },
-  { id: "rs-52", name: "Royal Sunstone Piece #52", category: "Rings", price: 1075, reviews: "3,715 Reviews", tag: "LIMITED", image: "./images/product-52.jpg", description: "Handcrafted sunstone fine jewelry piece #52." },
-  { id: "rs-53", name: "Royal Sunstone Piece #53", category: "Bracelets", price: 1090, reviews: "3,760 Reviews", tag: "SIGNATURE", image: "./images/product-53.jpg", description: "Handcrafted sunstone fine jewelry piece #53." },
-  { id: "rs-54", name: "Royal Sunstone Piece #54", category: "Necklaces", price: 1105, reviews: "3,805 Reviews", tag: "NEW ARRIVAL", image: "./images/product-54.jpg", description: "Handcrafted sunstone fine jewelry piece #54." },
-  { id: "rs-55", name: "Royal Sunstone Piece #55", category: "Earrings", price: 1120, reviews: "3,850 Reviews", tag: "BESTSELLER", image: "./images/product-55.jpg", description: "Handcrafted sunstone fine jewelry piece #55." },
-  { id: "rs-56", name: "Royal Sunstone Piece #56", category: "Rings", price: 1135, reviews: "3,895 Reviews", tag: "LIMITED", image: "./images/product-56.jpg", description: "Handcrafted sunstone fine jewelry piece #56." },
-  { id: "rs-57", name: "Royal Sunstone Piece #57", category: "Bracelets", price: 1150, reviews: "3,940 Reviews", tag: "SIGNATURE", image: "./images/product-57.jpg", description: "Handcrafted sunstone fine jewelry piece #57." },
-  { id: "rs-58", name: "Royal Sunstone Piece #58", category: "Necklaces", price: 1165, reviews: "3,985 Reviews", tag: "NEW ARRIVAL", image: "./images/product-58.jpg", description: "Handcrafted sunstone fine jewelry piece #58." },
-  { id: "rs-59", name: "Royal Sunstone Piece #59", category: "Earrings", price: 1180, reviews: "4,030 Reviews", tag: "BESTSELLER", image: "./images/product-59.jpg", description: "Handcrafted sunstone fine jewelry piece #59." },
-  { id: "rs-60", name: "Royal Sunstone Piece #60", category: "Rings", price: 1195, reviews: "4,075 Reviews", tag: "LIMITED", image: "./images/product-60.jpg", description: "Handcrafted sunstone fine jewelry piece #60." },
-  { id: "rs-61", name: "Royal Sunstone Piece #61", category: "Bracelets", price: 1210, reviews: "4,120 Reviews", tag: "SIGNATURE", image: "./images/product-61.jpg", description: "Handcrafted sunstone fine jewelry piece #61." },
-  { id: "rs-62", name: "Royal Sunstone Piece #62", category: "Necklaces", price: 1225, reviews: "4,165 Reviews", tag: "NEW ARRIVAL", image: "./images/product-62.jpg", description: "Handcrafted sunstone fine jewelry piece #62." },
-  { id: "rs-63", name: "Royal Sunstone Piece #63", category: "Earrings", price: 1240, reviews: "4,210 Reviews", tag: "BESTSELLER", image: "./images/product-63.jpg", description: "Handcrafted sunstone fine jewelry piece #63." },
-  { id: "rs-64", name: "Royal Sunstone Piece #64", category: "Rings", price: 1255, reviews: "4,255 Reviews", tag: "LIMITED", image: "./images/product-64.jpg", description: "Handcrafted sunstone fine jewelry piece #64." },
-  { id: "rs-65", name: "Royal Sunstone Piece #65", category: "Bracelets", price: 1270, reviews: "4,300 Reviews", tag: "SIGNATURE", image: "./images/product-65.jpg", description: "Handcrafted sunstone fine jewelry piece #65." },
-  { id: "rs-66", name: "Royal Sunstone Piece #66", category: "Necklaces", price: 1285, reviews: "4,345 Reviews", tag: "NEW ARRIVAL", image: "./images/product-66.jpg", description: "Handcrafted sunstone fine jewelry piece #66." },
-  { id: "rs-67", name: "Royal Sunstone Piece #67", category: "Earrings", price: 1300, reviews: "4,390 Reviews", tag: "BESTSELLER", image: "./images/product-67.jpg", description: "Handcrafted sunstone fine jewelry piece #67." },
-  { id: "rs-68", name: "Royal Sunstone Piece #68", category: "Rings", price: 1315, reviews: "4,435 Reviews", tag: "LIMITED", image: "./images/product-68.jpg", description: "Handcrafted sunstone fine jewelry piece #68." },
-  { id: "rs-69", name: "Royal Sunstone Piece #69", category: "Bracelets", price: 1330, reviews: "4,480 Reviews", tag: "SIGNATURE", image: "./images/product-69.jpg", description: "Handcrafted sunstone fine jewelry piece #69." },
-  { id: "rs-70", name: "Royal Sunstone Piece #70", category: "Necklaces", price: 1345, reviews: "4,525 Reviews", tag: "NEW ARRIVAL", image: "./images/product-70.jpg", description: "Handcrafted sunstone fine jewelry piece #70." },
-  { id: "rs-71", name: "Royal Sunstone Piece #71", category: "Earrings", price: 1360, reviews: "4,570 Reviews", tag: "BESTSELLER", image: "./images/product-71.jpg", description: "Handcrafted sunstone fine jewelry piece #71." },
-  { id: "rs-72", name: "Royal Sunstone Piece #72", category: "Rings", price: 1375, reviews: "4,615 Reviews", tag: "LIMITED", image: "./images/product-72.jpg", description: "Handcrafted sunstone fine jewelry piece #72." },
-  { id: "rs-73", name: "Royal Sunstone Piece #73", category: "Bracelets", price: 1390, reviews: "4,660 Reviews", tag: "SIGNATURE", image: "./images/product-73.jpg", description: "Handcrafted sunstone fine jewelry piece #73." },
-  { id: "rs-74", name: "Royal Sunstone Piece #74", category: "Necklaces", price: 1405, reviews: "4,705 Reviews", tag: "NEW ARRIVAL", image: "./images/product-74.jpg", description: "Handcrafted sunstone fine jewelry piece #74." },
-  { id: "rs-75", name: "Royal Sunstone Piece #75", category: "Earrings", price: 1420, reviews: "4,750 Reviews", tag: "BESTSELLER", image: "./images/product-75.jpg", description: "Handcrafted sunstone fine jewelry piece #75." },
-  { id: "rs-76", name: "Royal Sunstone Piece #76", category: "Rings", price: 1435, reviews: "4,795 Reviews", tag: "LIMITED", image: "./images/product-76.jpg", description: "Handcrafted sunstone fine jewelry piece #76." },
-  { id: "rs-77", name: "Royal Sunstone Piece #77", category: "Bracelets", price: 1450, reviews: "4,840 Reviews", tag: "SIGNATURE", image: "./images/product-77.jpg", description: "Handcrafted sunstone fine jewelry piece #77." },
-  { id: "rs-78", name: "Royal Sunstone Piece #78", category: "Necklaces", price: 1465, reviews: "4,885 Reviews", tag: "NEW ARRIVAL", image: "./images/product-78.jpg", description: "Handcrafted sunstone fine jewelry piece #78." },
-  { id: "rs-79", name: "Royal Sunstone Piece #79", category: "Earrings", price: 1480, reviews: "4,930 Reviews", tag: "BESTSELLER", image: "./images/product-79.jpg", description: "Handcrafted sunstone fine jewelry piece #79." },
-  { id: "rs-80", name: "Royal Sunstone Piece #80", category: "Rings", price: 1495, reviews: "4,975 Reviews", tag: "LIMITED", image: "./images/product-80.jpg", description: "Handcrafted sunstone fine jewelry piece #80." },
-  { id: "rs-81", name: "Royal Sunstone Piece #81", category: "Bracelets", price: 1510, reviews: "5,020 Reviews", tag: "SIGNATURE", image: "./images/product-81.jpg", description: "Handcrafted sunstone fine jewelry piece #81." },
-  { id: "rs-82", name: "Royal Sunstone Piece #82", category: "Necklaces", price: 1525, reviews: "5,065 Reviews", tag: "NEW ARRIVAL", image: "./images/product-82.jpg", description: "Handcrafted sunstone fine jewelry piece #82." },
-  { id: "rs-83", name: "Royal Sunstone Piece #83", category: "Earrings", price: 1540, reviews: "5,110 Reviews", tag: "BESTSELLER", image: "./images/product-83.jpg", description: "Handcrafted sunstone fine jewelry piece #83." },
-  { id: "rs-84", name: "Royal Sunstone Piece #84", category: "Rings", price: 1555, reviews: "5,155 Reviews", tag: "LIMITED", image: "./images/product-84.jpg", description: "Handcrafted sunstone fine jewelry piece #84." },
-  { id: "rs-85", name: "Royal Sunstone Piece #85", category: "Bracelets", price: 1570, reviews: "5,200 Reviews", tag: "SIGNATURE", image: "./images/product-85.jpg", description: "Handcrafted sunstone fine jewelry piece #85." },
-  { id: "rs-86", name: "Royal Sunstone Piece #86", category: "Necklaces", price: 1585, reviews: "5,245 Reviews", tag: "NEW ARRIVAL", image: "./images/product-86.jpg", description: "Handcrafted sunstone fine jewelry piece #86." },
-  { id: "rs-87", name: "Royal Sunstone Piece #87", category: "Earrings", price: 1600, reviews: "5,290 Reviews", tag: "BESTSELLER", image: "./images/product-87.jpg", description: "Handcrafted sunstone fine jewelry piece #87." },
-  { id: "rs-88", name: "Royal Sunstone Piece #88", category: "Rings", price: 1615, reviews: "5,335 Reviews", tag: "LIMITED", image: "./images/product-88.jpg", description: "Handcrafted sunstone fine jewelry piece #88." },
-  { id: "rs-89", name: "Royal Sunstone Piece #89", category: "Bracelets", price: 1630, reviews: "5,380 Reviews", tag: "SIGNATURE", image: "./images/product-89.jpg", description: "Handcrafted sunstone fine jewelry piece #89." },
-  { id: "rs-90", name: "Royal Sunstone Piece #90", category: "Necklaces", price: 1645, reviews: "5,425 Reviews", tag: "NEW ARRIVAL", image: "./images/product-90.jpg", description: "Handcrafted sunstone fine jewelry piece #90." },
-  { id: "rs-91", name: "Royal Sunstone Piece #91", category: "Earrings", price: 1660, reviews: "5,470 Reviews", tag: "BESTSELLER", image: "./images/product-91.jpg", description: "Handcrafted sunstone fine jewelry piece #91." },
-  { id: "rs-92", name: "Royal Sunstone Piece #92", category: "Rings", price: 1675, reviews: "5,515 Reviews", tag: "LIMITED", image: "./images/product-92.jpg", description: "Handcrafted sunstone fine jewelry piece #92." },
-  { id: "rs-93", name: "Royal Sunstone Piece #93", category: "Bracelets", price: 1690, reviews: "5,560 Reviews", tag: "SIGNATURE", image: "./images/product-93.jpg", description: "Handcrafted sunstone fine jewelry piece #93." },
-  { id: "rs-94", name: "Royal Sunstone Piece #94", category: "Necklaces", price: 1705, reviews: "5,605 Reviews", tag: "NEW ARRIVAL", image: "./images/product-94.jpg", description: "Handcrafted sunstone fine jewelry piece #94." },
-  { id: "rs-95", name: "Royal Sunstone Piece #95", category: "Earrings", price: 1720, reviews: "5,650 Reviews", tag: "BESTSELLER", image: "./images/product-95.jpg", description: "Handcrafted sunstone fine jewelry piece #95." },
-  { id: "rs-96", name: "Royal Sunstone Piece #96", category: "Rings", price: 1735, reviews: "5,695 Reviews", tag: "LIMITED", image: "./images/product-96.jpg", description: "Handcrafted sunstone fine jewelry piece #96." },
-  { id: "rs-97", name: "Royal Sunstone Piece #97", category: "Bracelets", price: 1750, reviews: "5,740 Reviews", tag: "SIGNATURE", image: "./images/product-97.jpg", description: "Handcrafted sunstone fine jewelry piece #97." },
-  { id: "rs-98", name: "Royal Sunstone Piece #98", category: "Necklaces", price: 1765, reviews: "5,785 Reviews", tag: "NEW ARRIVAL", image: "./images/product-98.jpg", description: "Handcrafted sunstone fine jewelry piece #98." },
-  { id: "rs-99", name: "Royal Sunstone Piece #99", category: "Earrings", price: 1780, reviews: "5,830 Reviews", tag: "BESTSELLER", image: "./images/product-99.jpg", description: "Handcrafted sunstone fine jewelry piece #99." },
-  { id: "rs-100", name: "Royal Sunstone Piece #100", category: "Rings", price: 1795, reviews: "5,875 Reviews", tag: "LIMITED", image: "./images/product-100.jpg", description: "Handcrafted sunstone fine jewelry piece #100." },
-  { id: "rs-101", name: "Royal Sunstone Piece #101", category: "Bracelets", price: 1810, reviews: "5,920 Reviews", tag: "SIGNATURE", image: "./images/product-101.jpg", description: "Handcrafted sunstone fine jewelry piece #101." },
-  { id: "rs-102", name: "Royal Sunstone Piece #102", category: "Necklaces", price: 1825, reviews: "5,965 Reviews", tag: "NEW ARRIVAL", image: "./images/product-102.jpg", description: "Handcrafted sunstone fine jewelry piece #102." },
-  { id: "rs-103", name: "Royal Sunstone Piece #103", category: "Earrings", price: 1840, reviews: "6,010 Reviews", tag: "BESTSELLER", image: "./images/product-103.jpg", description: "Handcrafted sunstone fine jewelry piece #103." },
-  { id: "rs-104", name: "Royal Sunstone Piece #104", category: "Rings", price: 1855, reviews: "6,055 Reviews", tag: "LIMITED", image: "./images/product-104.jpg", description: "Handcrafted sunstone fine jewelry piece #104." },
-  { id: "rs-105", name: "Royal Sunstone Piece #105", category: "Bracelets", price: 1870, reviews: "6,100 Reviews", tag: "SIGNATURE", image: "./images/product-105.jpg", description: "Handcrafted sunstone fine jewelry piece #105." },
-  { id: "rs-106", name: "Royal Sunstone Piece #106", category: "Necklaces", price: 1885, reviews: "6,145 Reviews", tag: "NEW ARRIVAL", image: "./images/product-106.jpg", description: "Handcrafted sunstone fine jewelry piece #106." },
-  { id: "rs-107", name: "Royal Sunstone Piece #107", category: "Earrings", price: 1900, reviews: "6,190 Reviews", tag: "BESTSELLER", image: "./images/product-107.jpg", description: "Handcrafted sunstone fine jewelry piece #107." },
-  { id: "rs-108", name: "Royal Sunstone Piece #108", category: "Rings", price: 1915, reviews: "6,235 Reviews", tag: "LIMITED", image: "./images/product-108.jpg", description: "Handcrafted sunstone fine jewelry piece #108." },
-  { id: "rs-109", name: "Royal Sunstone Piece #109", category: "Bracelets", price: 1930, reviews: "6,280 Reviews", tag: "SIGNATURE", image: "./images/product-109.jpg", description: "Handcrafted sunstone fine jewelry piece #109." },
-  { id: "rs-110", name: "Royal Sunstone Piece #110", category: "Necklaces", price: 1945, reviews: "6,325 Reviews", tag: "NEW ARRIVAL", image: "./images/product-110.jpg", description: "Handcrafted sunstone fine jewelry piece #110." },
-  { id: "rs-111", name: "Royal Sunstone Piece #111", category: "Earrings", price: 1960, reviews: "6,370 Reviews", tag: "BESTSELLER", image: "./images/product-111.jpg", description: "Handcrafted sunstone fine jewelry piece #111." },
-  { id: "rs-112", name: "Royal Sunstone Piece #112", category: "Rings", price: 1975, reviews: "6,415 Reviews", tag: "LIMITED", image: "./images/product-112.jpg", description: "Handcrafted sunstone fine jewelry piece #112." },
-  { id: "rs-113", name: "Royal Sunstone Piece #113", category: "Bracelets", price: 1990, reviews: "6,460 Reviews", tag: "SIGNATURE", image: "./images/product-113.jpg", description: "Handcrafted sunstone fine jewelry piece #113." },
-  { id: "rs-114", name: "Royal Sunstone Piece #114", category: "Necklaces", price: 2005, reviews: "6,505 Reviews", tag: "NEW ARRIVAL", image: "./images/product-114.jpg", description: "Handcrafted sunstone fine jewelry piece #114." },
-  { id: "rs-115", name: "Royal Sunstone Piece #115", category: "Earrings", price: 2020, reviews: "6,550 Reviews", tag: "BESTSELLER", image: "./images/product-115.jpg", description: "Handcrafted sunstone fine jewelry piece #115." },
-  { id: "rs-116", name: "Royal Sunstone Piece #116", category: "Rings", price: 2035, reviews: "6,595 Reviews", tag: "LIMITED", image: "./images/product-116.jpg", description: "Handcrafted sunstone fine jewelry piece #116." },
-  { id: "rs-117", name: "Royal Sunstone Piece #117", category: "Bracelets", price: 2050, reviews: "6,640 Reviews", tag: "SIGNATURE", image: "./images/product-117.jpg", description: "Handcrafted sunstone fine jewelry piece #117." },
-  { id: "rs-118", name: "Royal Sunstone Piece #118", category: "Necklaces", price: 2065, reviews: "6,685 Reviews", tag: "NEW ARRIVAL", image: "./images/product-118.jpg", description: "Handcrafted sunstone fine jewelry piece #118." },
-  { id: "rs-119", name: "Royal Sunstone Piece #119", category: "Earrings", price: 2080, reviews: "6,730 Reviews", tag: "BESTSELLER", image: "./images/product-119.jpg", description: "Handcrafted sunstone fine jewelry piece #119." },
-  { id: "rs-120", name: "Royal Sunstone Piece #120", category: "Rings", price: 2095, reviews: "6,775 Reviews", tag: "LIMITED", image: "./images/product-120.jpg", description: "Handcrafted sunstone fine jewelry piece #120." },
-  { id: "rs-121", name: "Royal Sunstone Piece #121", category: "Bracelets", price: 2110, reviews: "6,820 Reviews", tag: "SIGNATURE", image: "./images/product-121.jpg", description: "Handcrafted sunstone fine jewelry piece #121." },
-  { id: "rs-122", name: "Royal Sunstone Piece #122", category: "Necklaces", price: 2125, reviews: "6,865 Reviews", tag: "NEW ARRIVAL", image: "./images/product-122.jpg", description: "Handcrafted sunstone fine jewelry piece #122." },
-  { id: "rs-123", name: "Royal Sunstone Piece #123", category: "Earrings", price: 2140, reviews: "6,910 Reviews", tag: "BESTSELLER", image: "./images/product-123.jpg", description: "Handcrafted sunstone fine jewelry piece #123." },
-  { id: "rs-124", name: "Royal Sunstone Piece #124", category: "Rings", price: 2155, reviews: "6,955 Reviews", tag: "LIMITED", image: "./images/product-124.jpg", description: "Handcrafted sunstone fine jewelry piece #124." },
-  { id: "rs-125", name: "Royal Sunstone Piece #125", category: "Bracelets", price: 2170, reviews: "7,000 Reviews", tag: "SIGNATURE", image: "./images/product-125.jpg", description: "Handcrafted sunstone fine jewelry piece #125." },
-  { id: "rs-126", name: "Royal Sunstone Piece #126", category: "Necklaces", price: 2185, reviews: "7,045 Reviews", tag: "NEW ARRIVAL", image: "./images/product-126.jpg", description: "Handcrafted sunstone fine jewelry piece #126." },
-  { id: "rs-127", name: "Royal Sunstone Piece #127", category: "Earrings", price: 2200, reviews: "7,090 Reviews", tag: "BESTSELLER", image: "./images/product-127.jpg", description: "Handcrafted sunstone fine jewelry piece #127." },
-  { id: "rs-128", name: "Royal Sunstone Piece #128", category: "Rings", price: 2215, reviews: "7,135 Reviews", tag: "LIMITED", image: "./images/product-128.jpg", description: "Handcrafted sunstone fine jewelry piece #128." },
-  { id: "rs-129", name: "Royal Sunstone Piece #129", category: "Bracelets", price: 2230, reviews: "7,180 Reviews", tag: "SIGNATURE", image: "./images/product-129.jpg", description: "Handcrafted sunstone fine jewelry piece #129." },
-  { id: "rs-130", name: "Royal Sunstone Piece #130", category: "Necklaces", price: 2245, reviews: "7,225 Reviews", tag: "NEW ARRIVAL", image: "./images/product-130.jpg", description: "Handcrafted sunstone fine jewelry piece #130." },
-  { id: "rs-131", name: "Royal Sunstone Piece #131", category: "Earrings", price: 2260, reviews: "7,270 Reviews", tag: "BESTSELLER", image: "./images/product-131.jpg", description: "Handcrafted sunstone fine jewelry piece #131." },
-  { id: "rs-132", name: "Royal Sunstone Piece #132", category: "Rings", price: 2275, reviews: "7,315 Reviews", tag: "LIMITED", image: "./images/product-132.jpg", description: "Handcrafted sunstone fine jewelry piece #132." },
-  { id: "rs-133", name: "Royal Sunstone Piece #133", category: "Bracelets", price: 2290, reviews: "7,360 Reviews", tag: "SIGNATURE", image: "./images/product-133.jpg", description: "Handcrafted sunstone fine jewelry piece #133." },
-  { id: "rs-134", name: "Royal Sunstone Piece #134", category: "Necklaces", price: 2305, reviews: "7,405 Reviews", tag: "NEW ARRIVAL", image: "./images/product-134.jpg", description: "Handcrafted sunstone fine jewelry piece #134." },
-  { id: "rs-135", name: "Royal Sunstone Piece #135", category: "Earrings", price: 2320, reviews: "7,450 Reviews", tag: "BESTSELLER", image: "./images/product-135.jpg", description: "Handcrafted sunstone fine jewelry piece #135." },
-  { id: "rs-136", name: "Royal Sunstone Piece #136", category: "Rings", price: 2335, reviews: "7,495 Reviews", tag: "LIMITED", image: "./images/product-136.jpg", description: "Handcrafted sunstone fine jewelry piece #136." },
-  { id: "rs-137", name: "Royal Sunstone Piece #137", category: "Bracelets", price: 2350, reviews: "7,540 Reviews", tag: "SIGNATURE", image: "./images/product-137.jpg", description: "Handcrafted sunstone fine jewelry piece #137." },
-  { id: "rs-138", name: "Royal Sunstone Piece #138", category: "Necklaces", price: 2365, reviews: "7,585 Reviews", tag: "NEW ARRIVAL", image: "./images/product-138.jpg", description: "Handcrafted sunstone fine jewelry piece #138." },
-  { id: "rs-139", name: "Royal Sunstone Piece #139", category: "Earrings", price: 2380, reviews: "7,630 Reviews", tag: "BESTSELLER", image: "./images/product-139.jpg", description: "Handcrafted sunstone fine jewelry piece #139." },
-  { id: "rs-140", name: "Royal Sunstone Piece #140", category: "Rings", price: 2395, reviews: "7,675 Reviews", tag: "LIMITED", image: "./images/product-140.jpg", description: "Handcrafted sunstone fine jewelry piece #140." },
-  { id: "rs-141", name: "Royal Sunstone Piece #141", category: "Bracelets", price: 2410, reviews: "7,720 Reviews", tag: "SIGNATURE", image: "./images/product-141.jpg", description: "Handcrafted sunstone fine jewelry piece #141." },
-  { id: "rs-142", name: "Royal Sunstone Piece #142", category: "Necklaces", price: 2425, reviews: "7,765 Reviews", tag: "NEW ARRIVAL", image: "./images/product-142.jpg", description: "Handcrafted sunstone fine jewelry piece #142." },
-  { id: "rs-143", name: "Royal Sunstone Piece #143", category: "Earrings", price: 2440, reviews: "7,810 Reviews", tag: "BESTSELLER", image: "./images/product-143.jpg", description: "Handcrafted sunstone fine jewelry piece #143." },
-  { id: "rs-144", name: "Royal Sunstone Piece #144", category: "Rings", price: 2455, reviews: "7,855 Reviews", tag: "LIMITED", image: "./images/product-144.jpg", description: "Handcrafted sunstone fine jewelry piece #144." },
-  { id: "rs-145", name: "Royal Sunstone Piece #145", category: "Bracelets", price: 2470, reviews: "7,900 Reviews", tag: "SIGNATURE", image: "./images/product-145.jpg", description: "Handcrafted sunstone fine jewelry piece #145." },
-  { id: "rs-146", name: "Royal Sunstone Piece #146", category: "Necklaces", price: 2485, reviews: "7,945 Reviews", tag: "NEW ARRIVAL", image: "./images/product-146.jpg", description: "Handcrafted sunstone fine jewelry piece #146." },
-  { id: "rs-147", name: "Royal Sunstone Piece #147", category: "Earrings", price: 2500, reviews: "7,990 Reviews", tag: "BESTSELLER", image: "./images/product-147.jpg", description: "Handcrafted sunstone fine jewelry piece #147." },
-  { id: "rs-148", name: "Royal Sunstone Piece #148", category: "Rings", price: 2515, reviews: "8,035 Reviews", tag: "LIMITED", image: "./images/product-148.jpg", description: "Handcrafted sunstone fine jewelry piece #148." },
-  { id: "rs-149", name: "Royal Sunstone Piece #149", category: "Bracelets", price: 2530, reviews: "8,080 Reviews", tag: "SIGNATURE", image: "./images/product-149.jpg", description: "Handcrafted sunstone fine jewelry piece #149." },
-  { id: "rs-150", name: "Royal Sunstone Piece #150", category: "Necklaces", price: 2545, reviews: "8,125 Reviews", tag: "NEW ARRIVAL", image: "./images/product-150.jpg", description: "Handcrafted sunstone fine jewelry piece #150." },
-  { id: "rs-151", name: "Royal Sunstone Piece #151", category: "Earrings", price: 2560, reviews: "8,170 Reviews", tag: "BESTSELLER", image: "./images/product-151.jpg", description: "Handcrafted sunstone fine jewelry piece #151." },
-  { id: "rs-152", name: "Royal Sunstone Piece #152", category: "Rings", price: 2575, reviews: "8,215 Reviews", tag: "LIMITED", image: "./images/product-152.jpg", description: "Handcrafted sunstone fine jewelry piece #152." },
-  { id: "rs-153", name: "Royal Sunstone Piece #153", category: "Bracelets", price: 2590, reviews: "8,260 Reviews", tag: "SIGNATURE", image: "./images/product-153.jpg", description: "Handcrafted sunstone fine jewelry piece #153." },
-  { id: "rs-154", name: "Royal Sunstone Piece #154", category: "Necklaces", price: 2605, reviews: "8,305 Reviews", tag: "NEW ARRIVAL", image: "./images/product-154.jpg", description: "Handcrafted sunstone fine jewelry piece #154." },
-  { id: "rs-155", name: "Royal Sunstone Piece #155", category: "Earrings", price: 2620, reviews: "8,350 Reviews", tag: "BESTSELLER", image: "./images/product-155.jpg", description: "Handcrafted sunstone fine jewelry piece #155." },
-  { id: "rs-156", name: "Royal Sunstone Piece #156", category: "Rings", price: 2635, reviews: "8,395 Reviews", tag: "LIMITED", image: "./images/product-156.jpg", description: "Handcrafted sunstone fine jewelry piece #156." },
-  { id: "rs-157", name: "Royal Sunstone Piece #157", category: "Bracelets", price: 2650, reviews: "8,440 Reviews", tag: "SIGNATURE", image: "./images/product-157.jpg", description: "Handcrafted sunstone fine jewelry piece #157." },
-  { id: "rs-158", name: "Royal Sunstone Piece #158", category: "Necklaces", price: 2665, reviews: "8,485 Reviews", tag: "NEW ARRIVAL", image: "./images/product-158.jpg", description: "Handcrafted sunstone fine jewelry piece #158." },
-  { id: "rs-159", name: "Royal Sunstone Piece #159", category: "Earrings", price: 2680, reviews: "8,530 Reviews", tag: "BESTSELLER", image: "./images/product-159.jpg", description: "Handcrafted sunstone fine jewelry piece #159." },
-  { id: "rs-160", name: "Royal Sunstone Piece #160", category: "Rings", price: 2695, reviews: "8,575 Reviews", tag: "LIMITED", image: "./images/product-160.jpg", description: "Handcrafted sunstone fine jewelry piece #160." },
-  { id: "rs-161", name: "Royal Sunstone Piece #161", category: "Bracelets", price: 2710, reviews: "8,620 Reviews", tag: "SIGNATURE", image: "./images/product-161.jpg", description: "Handcrafted sunstone fine jewelry piece #161." },
-  { id: "rs-162", name: "Royal Sunstone Piece #162", category: "Necklaces", price: 2725, reviews: "8,665 Reviews", tag: "NEW ARRIVAL", image: "./images/product-162.jpg", description: "Handcrafted sunstone fine jewelry piece #162." },
-  { id: "rs-163", name: "Royal Sunstone Piece #163", category: "Earrings", price: 2740, reviews: "8,710 Reviews", tag: "BESTSELLER", image: "./images/product-163.jpg", description: "Handcrafted sunstone fine jewelry piece #163." },
-  { id: "rs-164", name: "Royal Sunstone Piece #164", category: "Rings", price: 2755, reviews: "8,755 Reviews", tag: "LIMITED", image: "./images/product-164.jpg", description: "Handcrafted sunstone fine jewelry piece #164." },
-  { id: "rs-165", name: "Royal Sunstone Piece #165", category: "Bracelets", price: 2770, reviews: "8,800 Reviews", tag: "SIGNATURE", image: "./images/product-165.jpg", description: "Handcrafted sunstone fine jewelry piece #165." },
-  { id: "rs-166", name: "Royal Sunstone Piece #166", category: "Necklaces", price: 2785, reviews: "8,845 Reviews", tag: "NEW ARRIVAL", image: "./images/product-166.jpg", description: "Handcrafted sunstone fine jewelry piece #166." },
-  { id: "rs-167", name: "Royal Sunstone Piece #167", category: "Earrings", price: 2800, reviews: "8,890 Reviews", tag: "BESTSELLER", image: "./images/product-167.jpg", description: "Handcrafted sunstone fine jewelry piece #167." },
-  { id: "rs-168", name: "Royal Sunstone Piece #168", category: "Rings", price: 2815, reviews: "8,935 Reviews", tag: "LIMITED", image: "./images/product-168.jpg", description: "Handcrafted sunstone fine jewelry piece #168." },
-  { id: "rs-169", name: "Royal Sunstone Piece #169", category: "Bracelets", price: 2830, reviews: "8,980 Reviews", tag: "SIGNATURE", image: "./images/product-169.jpg", description: "Handcrafted sunstone fine jewelry piece #169." },
-  { id: "rs-170", name: "Royal Sunstone Piece #170", category: "Necklaces", price: 2845, reviews: "9,025 Reviews", tag: "NEW ARRIVAL", image: "./images/product-170.jpg", description: "Handcrafted sunstone fine jewelry piece #170." },
-  { id: "rs-171", name: "Royal Sunstone Piece #171", category: "Earrings", price: 2860, reviews: "9,070 Reviews", tag: "BESTSELLER", image: "./images/product-171.jpg", description: "Handcrafted sunstone fine jewelry piece #171." },
-  { id: "rs-172", name: "Royal Sunstone Piece #172", category: "Rings", price: 2875, reviews: "9,115 Reviews", tag: "LIMITED", image: "./images/product-172.jpg", description: "Handcrafted sunstone fine jewelry piece #172." },
-  { id: "rs-173", name: "Royal Sunstone Piece #173", category: "Bracelets", price: 2890, reviews: "9,160 Reviews", tag: "SIGNATURE", image: "./images/product-173.jpg", description: "Handcrafted sunstone fine jewelry piece #173." },
-  { id: "rs-174", name: "Royal Sunstone Piece #174", category: "Necklaces", price: 2905, reviews: "9,205 Reviews", tag: "NEW ARRIVAL", image: "./images/product-174.jpg", description: "Handcrafted sunstone fine jewelry piece #174." },
-  { id: "rs-175", name: "Royal Sunstone Piece #175", category: "Earrings", price: 2920, reviews: "9,250 Reviews", tag: "BESTSELLER", image: "./images/product-175.jpg", description: "Handcrafted sunstone fine jewelry piece #175." },
-  { id: "rs-176", name: "Royal Sunstone Piece #176", category: "Rings", price: 2935, reviews: "9,295 Reviews", tag: "LIMITED", image: "./images/product-176.jpg", description: "Handcrafted sunstone fine jewelry piece #176." },
-  { id: "rs-177", name: "Royal Sunstone Piece #177", category: "Bracelets", price: 2950, reviews: "9,340 Reviews", tag: "SIGNATURE", image: "./images/product-177.jpg", description: "Handcrafted sunstone fine jewelry piece #177." },
-  { id: "rs-178", name: "Royal Sunstone Piece #178", category: "Necklaces", price: 2965, reviews: "9,385 Reviews", tag: "NEW ARRIVAL", image: "./images/product-178.jpg", description: "Handcrafted sunstone fine jewelry piece #178." },
-  { id: "rs-179", name: "Royal Sunstone Piece #179", category: "Earrings", price: 2980, reviews: "9,430 Reviews", tag: "BESTSELLER", image: "./images/product-179.jpg", description: "Handcrafted sunstone fine jewelry piece #179." },
-  { id: "rs-180", name: "Royal Sunstone Piece #180", category: "Rings", price: 2995, reviews: "9,475 Reviews", tag: "LIMITED", image: "./images/product-180.jpg", description: "Handcrafted sunstone fine jewelry piece #180." },
-  { id: "rs-181", name: "Royal Sunstone Piece #181", category: "Bracelets", price: 3010, reviews: "9,520 Reviews", tag: "SIGNATURE", image: "./images/product-181.jpg", description: "Handcrafted sunstone fine jewelry piece #181." },
-  { id: "rs-182", name: "Royal Sunstone Piece #182", category: "Necklaces", price: 3025, reviews: "9,565 Reviews", tag: "NEW ARRIVAL", image: "./images/product-182.jpg", description: "Handcrafted sunstone fine jewelry piece #182." },
-  { id: "rs-183", name: "Royal Sunstone Piece #183", category: "Earrings", price: 3040, reviews: "9,610 Reviews", tag: "BESTSELLER", image: "./images/product-183.jpg", description: "Handcrafted sunstone fine jewelry piece #183." },
-  { id: "rs-184", name: "Royal Sunstone Piece #184", category: "Rings", price: 3055, reviews: "9,655 Reviews", tag: "LIMITED", image: "./images/product-184.jpg", description: "Handcrafted sunstone fine jewelry piece #184." },
-  { id: "rs-185", name: "Royal Sunstone Piece #185", category: "Bracelets", price: 3070, reviews: "9,700 Reviews", tag: "SIGNATURE", image: "./images/product-185.jpg", description: "Handcrafted sunstone fine jewelry piece #185." },
-  { id: "rs-186", name: "Royal Sunstone Piece #186", category: "Necklaces", price: 3085, reviews: "9,745 Reviews", tag: "NEW ARRIVAL", image: "./images/product-186.jpg", description: "Handcrafted sunstone fine jewelry piece #186." },
-  { id: "rs-187", name: "Royal Sunstone Piece #187", category: "Earrings", price: 3100, reviews: "9,790 Reviews", tag: "BESTSELLER", image: "./images/product-187.jpg", description: "Handcrafted sunstone fine jewelry piece #187." },
-  { id: "rs-188", name: "Royal Sunstone Piece #188", category: "Rings", price: 3115, reviews: "9,835 Reviews", tag: "LIMITED", image: "./images/product-188.jpg", description: "Handcrafted sunstone fine jewelry piece #188." },
-  { id: "rs-189", name: "Royal Sunstone Piece #189", category: "Bracelets", price: 3130, reviews: "9,880 Reviews", tag: "SIGNATURE", image: "./images/product-189.jpg", description: "Handcrafted sunstone fine jewelry piece #189." },
-  { id: "rs-190", name: "Royal Sunstone Piece #190", category: "Necklaces", price: 3145, reviews: "9,925 Reviews", tag: "NEW ARRIVAL", image: "./images/product-190.jpg", description: "Handcrafted sunstone fine jewelry piece #190." },
-  { id: "rs-191", name: "Royal Sunstone Piece #191", category: "Earrings", price: 3160, reviews: "9,970 Reviews", tag: "BESTSELLER", image: "./images/product-191.jpg", description: "Handcrafted sunstone fine jewelry piece #191." },
-  { id: "rs-192", name: "Royal Sunstone Piece #192", category: "Rings", price: 3175, reviews: "10,015 Reviews", tag: "LIMITED", image: "./images/product-192.jpg", description: "Handcrafted sunstone fine jewelry piece #192." },
-  { id: "rs-193", name: "Royal Sunstone Piece #193", category: "Bracelets", price: 3190, reviews: "10,060 Reviews", tag: "SIGNATURE", image: "./images/product-193.jpg", description: "Handcrafted sunstone fine jewelry piece #193." },
-  { id: "rs-194", name: "Royal Sunstone Piece #194", category: "Necklaces", price: 3205, reviews: "10,105 Reviews", tag: "NEW ARRIVAL", image: "./images/product-194.jpg", description: "Handcrafted sunstone fine jewelry piece #194." },
-  { id: "rs-195", name: "Royal Sunstone Piece #195", category: "Earrings", price: 3220, reviews: "10,150 Reviews", tag: "BESTSELLER", image: "./images/product-195.jpg", description: "Handcrafted sunstone fine jewelry piece #195." },
-  { id: "rs-196", name: "Royal Sunstone Piece #196", category: "Rings", price: 3235, reviews: "10,195 Reviews", tag: "LIMITED", image: "./images/product-196.jpg", description: "Handcrafted sunstone fine jewelry piece #196." },
-  { id: "rs-197", name: "Royal Sunstone Piece #197", category: "Bracelets", price: 3250, reviews: "10,240 Reviews", tag: "SIGNATURE", image: "./images/product-197.jpg", description: "Handcrafted sunstone fine jewelry piece #197." },
-  { id: "rs-198", name: "Royal Sunstone Piece #198", category: "Necklaces", price: 3265, reviews: "10,285 Reviews", tag: "NEW ARRIVAL", image: "./images/product-198.jpg", description: "Handcrafted sunstone fine jewelry piece #198." },
-  { id: "rs-199", name: "Royal Sunstone Piece #199", category: "Earrings", price: 3280, reviews: "10,330 Reviews", tag: "BESTSELLER", image: "./images/product-199.jpg", description: "Handcrafted sunstone fine jewelry piece #199." },
-  { id: "rs-200", name: "Royal Sunstone Piece #200", category: "Rings", price: 3295, reviews: "10,375 Reviews", tag: "LIMITED", image: "./images/product-200.jpg", description: "Handcrafted sunstone fine jewelry piece #200." }
+  {
+    id: "rs-1",
+    name: "7 Three Prong Sunstone Tennis Bracelet In 14K White Gold",
+    category: "Bracelets",
+    price: 480,
+    reviews: "2,507 Reviews",
+    tag: "25% OFF*",
+    image: "./images/bracelet-1.jpg",
+    description: "Hand-set sunstones in a 14K white gold tennis setting."
+  },
+  {
+    id: "rs-2",
+    name: "Royal Sunstone Velvet Travel Case & Gift Set",
+    category: "Necklaces",
+    price: 320,
+    reviews: "9,410 Reviews",
+    tag: "OUR GIFT TO YOU",
+    image: "./images/necklace-1.jpg",
+    description: "Structured travel case crafted for fine jewelry protection."
+  },
+  {
+    id: "rs-3",
+    name: "Imperial Sunstone & Bezel Drop Earrings in 14K Yellow Gold",
+    category: "Earrings",
+    price: 540,
+    reviews: "17,362 Reviews",
+    tag: "NEW ARRIVAL",
+    image: "./images/earrings-1.jpg",
+    description: "Luminous sunstone drops framed in warm 14K gold."
+  },
+  {
+    id: "rs-4",
+    name: "Dot Dash Sunstone Solitaire Ring in 14k Yellow Gold",
+    category: "Rings",
+    price: 450,
+    reviews: "11,348 Reviews",
+    tag: "SIGNATURE",
+    image: "./images/ring-1.jpg",
+    description: "Refined sunstone ring crafted for everyday royalty."
+  }
 ];
 
 const EXCLUSIVE_SLIDES = [
@@ -352,7 +190,7 @@ const state = {
   },
   session: {
     loggedIn: false,
-    name: "Member",
+    name: "shuvoum",
     uid: "UID:2410380",
     countryCode: "+880",
     phone: "",
@@ -363,10 +201,9 @@ const state = {
   }
 };
 
-function createFreshProfile(fullPhone, password, startingBalance = NEW_USER_STARTING_BALANCE, name = "") {
+function createFreshProfile(fullPhone, password, startingBalance = NEW_USER_STARTING_BALANCE) {
   return {
     fullPhone,
-    name: String(name || "").trim(),
     password,
     balance: roundMoney(startingBalance),
     completedStep: 0,
@@ -377,8 +214,7 @@ function createFreshProfile(fullPhone, password, startingBalance = NEW_USER_STAR
     history: [],
     bindMethod: "",
     bindAddress: "",
-    lastAssignmentStamp: "",
-    appliedAdjustmentIds: []
+    lastAssignmentStamp: ""
   };
 }
 
@@ -449,7 +285,6 @@ function saveCurrentProfile() {
   state.userProfilesMap[fullPhone] = {
     ...existing,
     fullPhone,
-    name: state.session.name || existing.name || "",
     password: existing.password || "",
     balance: roundMoney(state.session.balance),
     completedStep: Math.max(0, Number(state.completedStep || 0)),
@@ -460,15 +295,13 @@ function saveCurrentProfile() {
     history: Array.isArray(state.history) ? state.history : [],
     bindMethod: state.session.bindMethod || "",
     bindAddress: state.session.bindAddress || "",
-    lastAssignmentStamp: existing.lastAssignmentStamp || "",
-    appliedAdjustmentIds: Array.isArray(existing.appliedAdjustmentIds) ? existing.appliedAdjustmentIds : []
+    lastAssignmentStamp: existing.lastAssignmentStamp || ""
   };
 }
 
 function loadProfileIntoState(fullPhone) {
   const prof = state.userProfilesMap[fullPhone];
   if (!prof) return;
-  if (prof.name) state.session.name = prof.name;
   state.session.balance = roundMoney(prof.balance ?? NEW_USER_STARTING_BALANCE);
   state.session.bindMethod = prof.bindMethod || "";
   state.session.bindAddress = prof.bindAddress || "";
@@ -490,7 +323,6 @@ function resetGuestViewState() {
   state.history = [];
   state.paymentPickerOpen = false;
   state.session.loggedIn = false;
-  state.session.name = "Member";
   state.session.phone = "";
   state.session.fullPhone = "";
   state.session.balance = NEW_USER_STARTING_BALANCE;
@@ -555,19 +387,6 @@ function loadLocal() {
   }
 }
 
-function syncCustomerDirectoryToFirebase() {
-  const phoneKey = normalizePhone(state.session.fullPhone || state.session.phone);
-  if (!phoneKey) return;
-  set(ref(db, `registered_customers/${phoneKey}`), {
-    name: state.session.name || "",
-    phone: phoneKey,
-    fullPhone: state.session.fullPhone || `+${phoneKey}`,
-    balance: roundMoney(state.session.balance || 0),
-    completedStep: Number(state.completedStep || 0),
-    updatedAt: new Date().toISOString()
-  }).catch(() => {});
-}
-
 function showToast(msg) {
   const el = document.getElementById("toastBox");
   if (!el) return;
@@ -612,11 +431,6 @@ function isBatchCompleted() {
   return state.completedStep >= state.targetCount;
 }
 
-function getPaymentMethodLabel(val) {
-  const found = PAYMENT_METHODS.find((m) => m.value === val);
-  return found ? found.label : "Select Payment Method";
-}
-
 function switchToSnatchPage(subMode = "queue") {
   state.pageMode = "snatch";
   state.snatchSubMode = subMode;
@@ -639,11 +453,11 @@ function switchToMainPage() {
 function renderTopAndDrawer() {
   const loggedIn = Boolean(state.session.loggedIn);
   const bal = roundMoney(state.session.balance || 0);
-  const displayName = loggedIn
-    ? (state.session.name ? `${state.session.name} (${state.session.fullPhone})` : state.session.fullPhone)
-    : "Member: Guest";
 
-  setText("statusSummary", `${displayName} • Wallet: ৳ ${bal.toFixed(2)}`);
+  setText(
+    "statusSummary",
+    `${loggedIn ? state.session.fullPhone : "Member: Guest"} • Wallet: ৳ ${bal.toFixed(2)}`
+  );
   setText("snatchPageBalance", `৳ ${bal.toFixed(2)}`);
 
   const snatchBtn = document.getElementById("topSnatchBtn");
@@ -652,7 +466,7 @@ function renderTopAndDrawer() {
   setText("snatchBadge", `${state.completedStep} / ${state.targetCount}`);
   if (authBtn) authBtn.textContent = loggedIn ? "Logout" : "Login / Register";
 
-  setText("drawerName", loggedIn ? (state.session.name || state.session.fullPhone) : "Guest");
+  setText("drawerName", loggedIn ? state.session.fullPhone : state.session.name || "shuvoum");
   setText("drawerUid", state.session.uid || "UID:2410380");
 
   const bindSel = document.getElementById("bindMethod");
@@ -745,6 +559,11 @@ function renderMainSections() {
   document.querySelectorAll(".carousel-dot").forEach((dot) => {
     dot.classList.toggle("active", Number(dot.dataset.slide) === state.slideIndex);
   });
+}
+
+function getPaymentMethodLabel(val) {
+  const found = PAYMENT_METHODS.find((m) => m.value === val);
+  return found ? found.label : "Select Payment Method";
 }
 
 function renderSnatchDedicatedPage() {
@@ -898,14 +717,12 @@ function renderSnatchDedicatedPage() {
       state.session.balance = roundMoney(currentBalance - amt);
       state.outOfFunds = roundMoney(Number(state.outOfFunds || 0) + amt);
       addHistory(`Pay Out (${getPaymentMethodLabel(state.session.bindMethod)}) ৳${amt.toFixed(2)}`);
-      syncCustomerDirectoryToFirebase();
       saveLocal();
       renderTopAndDrawer();
       renderSnatchDedicatedPage();
       showToast(`Pay Out request for ৳${amt.toFixed(2)} submitted.`);
 
       push(ref(db, "payouts"), {
-        name: state.session.name || "",
         fullPhone: state.session.fullPhone || "member",
         method: state.session.bindMethod,
         address: state.session.bindAddress,
@@ -1119,7 +936,6 @@ function runAnimatedOrderConfirmation() {
           requiredBalance: requiredAmt,
           fundedByTestCredit: requiredAmt,
           reward: rewardAmt,
-          name: state.session.name || "",
           fullPhone: state.session.fullPhone,
           status: "Confirmed",
           createdAt: new Date().toISOString()
@@ -1127,7 +943,6 @@ function runAnimatedOrderConfirmation() {
         state.orders.unshift(ord);
         addHistory(`Confirmed #${stepNow}/${state.targetCount} (Commission +৳${rewardAmt.toFixed(2)})`);
 
-        syncCustomerDirectoryToFirebase();
         saveLocal();
         renderTopAndDrawer();
         renderSnatchDedicatedPage();
@@ -1170,9 +985,9 @@ function openPhoneAuthModal() {
         <label style="display:block; font-weight:700; font-size:13px; margin-bottom:6px;">Phone</label>
         <div style="display:grid; grid-template-columns:120px 1fr; border:1px solid #cbd5e1; border-radius:8px; overflow:hidden; margin-bottom:14px;">
           <select id="mLoginCode" style="background:#0b1628; color:#fff; border:none; padding:10px; font-weight:700;">
-            <option value="+880" selected>BAN (+880)</option>
-            <option value="+91">IND (+91)</option>
-            <option value="+1">USA (+1)</option>
+            <option value="+880" selected>BAN (+88</option>
+            <option value="+91">IND (+91</option>
+            <option value="+1">USA (+1</option>
           </select>
           <input type="tel" id="mLoginPhone" required placeholder="1XXXXXXXXX" style="border:none; padding:10px 12px; font-size:14px; outline:none;" />
         </div>
@@ -1184,13 +999,11 @@ function openPhoneAuthModal() {
       <div style="border-top:1px solid #e5e7eb; margin-top:18px; padding-top:16px;">
         <div style="font-weight:700; font-size:14px; margin-bottom:8px;">Don't have an account? Register</div>
         <form id="mRegForm">
-          <label style="display:block; font-weight:700; font-size:13px; margin-bottom:6px;">Full Name</label>
-          <input type="text" id="mRegName" class="input" required placeholder="Enter customer full name" style="margin-bottom:10px;" />
           <div style="display:grid; grid-template-columns:120px 1fr; border:1px solid #cbd5e1; border-radius:8px; overflow:hidden; margin-bottom:10px;">
             <select id="mRegCode" style="background:#0b1628; color:#fff; border:none; padding:10px; font-weight:700;">
-              <option value="+880" selected>BAN (+880)</option>
-              <option value="+91">IND (+91)</option>
-              <option value="+1">USA (+1)</option>
+              <option value="+880" selected>BAN (+88</option>
+              <option value="+91">IND (+91</option>
+              <option value="+1">USA (+1</option>
             </select>
             <input type="tel" id="mRegPhone" required placeholder="1XXXXXXXXX" style="border:none; padding:10px 12px; font-size:14px; outline:none;" />
           </div>
@@ -1201,7 +1014,7 @@ function openPhoneAuthModal() {
     </div>
   `);
 
-  const finishAuth = (code, phone, pass, isReg, customerName = "") => {
+  const finishAuth = (code, phone, pass, isReg) => {
     const fullPhone = buildFullPhone(code, phone);
     if (!fullPhone || !pass) return;
 
@@ -1211,37 +1024,27 @@ function openPhoneAuthModal() {
       return;
     }
 
-    const cleanName = String(customerName || existing?.name || "").trim();
-
     if (isReg || !existing) {
-      state.userProfilesMap[fullPhone] = createFreshProfile(
-        fullPhone,
-        pass,
-        NEW_USER_STARTING_BALANCE,
-        cleanName
-      );
+      state.userProfilesMap[fullPhone] = createFreshProfile(fullPhone, pass, NEW_USER_STARTING_BALANCE);
     } else {
       state.userProfilesMap[fullPhone] = {
         ...existing,
-        name: cleanName || existing.name || "",
         password: pass
       };
     }
 
     state.session.loggedIn = true;
-    state.session.name = cleanName || state.userProfilesMap[fullPhone].name || "Member";
     state.session.countryCode = code;
     state.session.phone = normalizePhone(phone);
     state.session.fullPhone = fullPhone;
 
     loadProfileIntoState(fullPhone);
-    syncCustomerDirectoryToFirebase();
-    addHistory(`${isReg ? "Register" : "Login"}: ${state.session.name} (${fullPhone})`);
+    addHistory(`${isReg ? "Register" : "Login"}: ${fullPhone}`);
     saveLocal();
     renderTopAndDrawer();
     closeModal();
     switchToMainPage();
-    showToast(`Welcome ${state.session.name}`);
+    showToast(`Welcome ${fullPhone}`);
   };
 
   document.getElementById("mLoginForm")?.addEventListener("submit", (e) => {
@@ -1260,8 +1063,7 @@ function openPhoneAuthModal() {
       document.getElementById("mRegCode").value,
       document.getElementById("mRegPhone").value,
       document.getElementById("mRegPass").value,
-      true,
-      document.getElementById("mRegName").value
+      true
     );
   });
 }
@@ -1466,7 +1268,6 @@ function bindEvents() {
   document.getElementById("checkInBtn")?.addEventListener("click", () => {
     state.session.balance = roundMoney(Number(state.session.balance || 0) + 10);
     addHistory("Check In +৳10.00");
-    syncCustomerDirectoryToFirebase();
     saveLocal();
     renderTopAndDrawer();
     showToast("Daily check-in claimed (+৳10.00)");
@@ -1566,8 +1367,7 @@ export function initFirebaseSync() {
       renderTopAndDrawer();
       if (state.pageMode === "snatch") renderSnatchDedicatedPage();
     });
-
-    onValue(ref(db, "user_balance_adjustments"), (snap) => {
+onValue(ref(db, "user_balance_adjustments"), (snap) => {
       if (!snap.exists() || !state.session.loggedIn) return;
       const phoneKey = normalizePhone(state.session.fullPhone || state.session.phone);
       if (!phoneKey) return;
@@ -1600,7 +1400,6 @@ export function initFirebaseSync() {
         if (state.userProfilesMap[fullPhone]) {
           state.userProfilesMap[fullPhone].appliedAdjustmentIds = Array.from(appliedIds);
         }
-        syncCustomerDirectoryToFirebase();
         saveLocal();
         renderTopAndDrawer();
         if (state.pageMode === "snatch") renderSnatchDedicatedPage();
