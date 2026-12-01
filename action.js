@@ -1773,64 +1773,72 @@ function populateAllCountrySelects(root = document) {
 function setupRegisterFirstAuthLayout() {
   populateAllCountrySelects(document);
 
-  const registerHeading = Array.from(document.querySelectorAll("div, p, h3, h4, span")).find(
-    (el) => (el.textContent || "").trim() === "Don't have an account? Register"
-  );
-  if (!registerHeading) return;
+  const forms = Array.from(document.querySelectorAll("form")).filter((f) => {
+    const hasPassword = Boolean(f.querySelector("input[type='password']"));
+    const hasNameInput = Boolean(
+      f.querySelector("input[placeholder*='name' i], input[name*='name' i], input[id*='name' i]")
+    );
+    return hasPassword || hasNameInput;
+  });
+
+  if (forms.length < 2) return;
 
   const modalBox =
-    registerHeading.closest(".modal-card, .modal-content, .auth-modal, [role='dialog']") ||
-    registerHeading.parentElement?.parentElement;
+    forms[0].closest(".modal, .modal-card, .modal-content, .auth-modal, .dialog, [role='dialog']") ||
+    forms[0].parentElement;
+
   if (!modalBox || modalBox.dataset.authArranged === "1") return;
 
-  const allForms = Array.from(modalBox.querySelectorAll("form"));
-  if (allForms.length < 2) return;
+  const loginForm = forms.find((f) => !f.querySelector("input[placeholder*='name' i], input[name*='name' i], input[id*='name' i]")) || forms[0];
+  const registerForm = forms.find((f) => f !== loginForm) || forms[1];
 
-  const loginForm = allForms[0];
-  const registerForm = allForms[1];
-  const titleEl = modalBox.querySelector("h1, h2, h3");
-  const dividerEl = registerHeading.previousElementSibling?.tagName === "HR"
-    ? registerHeading.previousElementSibling
-    : null;
+  Array.from(modalBox.children).forEach((child) => {
+    const txt = (child.textContent || "").trim();
+    if (
+      child !== loginForm &&
+      child !== registerForm &&
+      !child.contains(loginForm) &&
+      !child.contains(registerForm) &&
+      (txt.includes("Don't have an account") || txt.includes("Already have an account"))
+    ) {
+      child.style.display = "none";
+    }
+  });
 
   const switchBar = document.createElement("div");
   switchBar.style.cssText =
     "margin-top: 14px; padding-top: 12px; border-top: 1px solid #e5e7eb; text-align: center; font-size: 13.5px; color: #374151;";
 
+  function setModalHeading(text) {
+    const headings = Array.from(modalBox.querySelectorAll("h1, h2, h3, h4"));
+    const mainHeading = headings.find((h) => {
+      const t = (h.textContent || "").trim().toLowerCase();
+      return t === "login" || t === "register" || t === "sign in";
+    }) || headings[0];
+    if (mainHeading) mainHeading.textContent = text;
+  }
+
   function showRegisterView() {
-    if (titleEl) titleEl.textContent = "Register";
+    setModalHeading("Register");
     registerForm.style.display = "block";
     loginForm.style.display = "none";
-    if (dividerEl) dividerEl.style.display = "none";
-    registerHeading.style.display = "none";
-
     switchBar.innerHTML = `Already have an account? <button type="button" id="rsSwitchToLogin" style="background:none;border:none;color:#0f172a;font-weight:700;text-decoration:underline;cursor:pointer;padding:0 2px;">Login</button>`;
     document.getElementById("rsSwitchToLogin").onclick = showLoginView;
   }
 
   function showLoginView() {
-    if (titleEl) titleEl.textContent = "Login";
+    setModalHeading("Login");
     loginForm.style.display = "block";
     registerForm.style.display = "none";
-    if (dividerEl) dividerEl.style.display = "none";
-    registerHeading.style.display = "none";
-
     switchBar.innerHTML = `Don't have an account? <button type="button" id="rsSwitchToRegister" style="background:none;border:none;color:#0f172a;font-weight:700;text-decoration:underline;cursor:pointer;padding:0 2px;">Register</button>`;
     document.getElementById("rsSwitchToRegister").onclick = showRegisterView;
   }
 
-  registerForm.parentNode.insertBefore(registerForm, loginForm);
+  if (registerForm.parentNode === loginForm.parentNode) {
+    registerForm.parentNode.insertBefore(registerForm, loginForm);
+  }
   loginForm.parentNode.appendChild(switchBar);
   modalBox.dataset.authArranged = "1";
 
   showRegisterView();
 }
-
-const authObserver = new MutationObserver(() => {
-  setupRegisterFirstAuthLayout();
-});
-
-document.addEventListener("DOMContentLoaded", () => {
-  setupRegisterFirstAuthLayout();
-  authObserver.observe(document.body, { childList: true, subtree: true });
-});
