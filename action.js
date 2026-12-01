@@ -2475,3 +2475,37 @@ function startDailyBannerSlideshow(intervalMs = 5000) {
 document.addEventListener("DOMContentLoaded", () => startDailyBannerSlideshow(5000));
 window.addEventListener("load", () => startDailyBannerSlideshow(5000));
 setTimeout(() => startDailyBannerSlideshow(5000), 250);
+
+function applySiteFavicon(customLogoUrl = "") {
+  const svgIcon = `
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+      <defs>
+        <linearGradient id="rsGemGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#facc15" />
+          <stop offset="55%" stop-color="#d4a349" />
+          <stop offset="100%" stop-color="#7c2d12" />
+        </linearGradient>
+      </defs>
+      <rect width="64" height="64" rx="14" fill="#0c172a" />
+      <polygon points="32,10 52,26 32,54 12,26" fill="url(#rsGemGrad)" stroke="#fef08a" stroke-width="2" />
+      <polygon points="32,10 42,26 32,54 22,26" fill="#ffffff" fill-opacity="0.22" />
+    </svg>
+  `.trim();
+
+  const href = customLogoUrl
+    ? customLogoUrl
+    : `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgIcon)}`;
+
+  let link = document.querySelector("link[rel~='icon']");
+  if (!link) {
+    link = document.createElement("link");
+    link.rel = "icon";
+    document.head.appendChild(link);
+  }
+  link.type = customLogoUrl ? "image/png" : "image/svg+xml";
+  link.href = href;
+}
+
+document.addEventListener("DOMContentLoaded", () => applySiteFavicon());
+window.addEventListener("load", () => applySiteFavicon());
+setTimeout(() => applySiteFavicon(), 200);
