@@ -1842,3 +1842,636 @@ function setupRegisterFirstAuthLayout() {
 
   showRegisterView();
 }
+
+const DAILY_SLIDESHOW_THEMES = [
+  {
+    dayName: "SUNDAY",
+    slides: [
+      {
+        badge: "SUNDAY ROYAL OFFER",
+        headline: "ROYAL SUNSTONE",
+        subTop: "UP TO",
+        bigText: "45% OFF*",
+        bottomText: "HANDCRAFTED RINGS & NECKLACES",
+        desc: "Exclusive Sunday sparkle across luminous sunstone pieces.",
+        accent: "#f59e0b",
+        overlay: "linear-gradient(125deg, rgba(12, 23, 42, 0.78), rgba(107, 17, 27, 0.62))",
+        bgImage: "./images/product-1.jpg"
+      },
+      {
+        badge: "CURATED SHOWCASE",
+        headline: "TIMELESS CRAFT",
+        subTop: "LIMITED EDITION",
+        bigText: "SUNSTONE",
+        bottomText: "PRECISION CUT & RADIANT FINISH",
+        desc: "Every piece is crafted to catch light from every angle.",
+        accent: "#fbbf24",
+        overlay: "linear-gradient(125deg, rgba(24, 16, 6, 0.8), rgba(180, 138, 59, 0.56))",
+        bgImage: "./images/product-6.jpg"
+      },
+      {
+        badge: "MEMBER PRIVILEGE",
+        headline: "VIP REWARDS",
+        subTop: "EARN EXTRA",
+        bigText: "BONUS*",
+        bottomText: "DAILY ORDER & COLLECTION PERKS",
+        desc: "Unlock smooth order confirmations and curated daily privileges.",
+        accent: "#38bdf8",
+        overlay: "linear-gradient(125deg, rgba(15, 23, 42, 0.82), rgba(30, 58, 138, 0.58))",
+        bgImage: "./images/product-14.jpg"
+      },
+      {
+        badge: "FINE GEMSTONES",
+        headline: "PURE BRILLIANCE",
+        subTop: "AUTHENTIC",
+        bigText: "JEWELRY",
+        bottomText: "BRACELETS, EARRINGS & PENDANTS",
+        desc: "Sophisticated designs made to elevate your signature style.",
+        accent: "#fda4af",
+        overlay: "linear-gradient(125deg, rgba(28, 14, 24, 0.8), rgba(136, 19, 55, 0.6))",
+        bgImage: "./images/product-22.jpg"
+      }
+    ]
+  },
+  {
+    dayName: "MONDAY",
+    slides: [
+      {
+        badge: "MONDAY FLASH DEAL",
+        headline: "GOLDEN WEEK",
+        subTop: "FLAT",
+        bigText: "35% OFF*",
+        bottomText: "FINE GOLD & SUNSTONE EDIT",
+        desc: "Kick off Monday with bold brilliance and special savings.",
+        accent: "#fbbf24",
+        overlay: "linear-gradient(125deg, rgba(24, 16, 6, 0.8), rgba(180, 138, 59, 0.6))",
+        bgImage: "./images/product-12.jpg"
+      },
+      {
+        badge: "NEW ARRIVAL SPOTLIGHT",
+        headline: "ROYAL RINGS",
+        subTop: "FRESH DROP",
+        bigText: "200 ITEMS",
+        bottomText: "SIGNATURE GEMSTONE GALLERY",
+        desc: "Explore freshly curated rings and statement pieces.",
+        accent: "#f59e0b",
+        overlay: "linear-gradient(125deg, rgba(12, 23, 42, 0.78), rgba(15, 118, 110, 0.58))",
+        bgImage: "./images/product-18.jpg"
+      },
+      {
+        badge: "INSTANT ACCESS",
+        headline: "SNATCH READY",
+        subTop: "FAST QUEUE",
+        bigText: "25 ORDERS",
+        bottomText: "SMOOTH & REWARDING WORKFLOW",
+        desc: "Confirm orders effortlessly with real-time progress.",
+        accent: "#5eead4",
+        overlay: "linear-gradient(125deg, rgba(10, 15, 29, 0.82), rgba(12, 74, 110, 0.6))",
+        bgImage: "./images/product-31.jpg"
+      }
+    ]
+  },
+  {
+    dayName: "TUESDAY",
+    slides: [
+      {
+        badge: "TUESDAY VIP DROP",
+        headline: "LUXURY EDIT",
+        subTop: "UP TO",
+        bigText: "50% OFF*",
+        bottomText: "EARRINGS, CHAINS & BRACELETS",
+        desc: "High-impact Tuesday offers on luminous statement jewelry.",
+        accent: "#38bdf8",
+        overlay: "linear-gradient(125deg, rgba(15, 23, 42, 0.8), rgba(30, 58, 138, 0.62))",
+        bgImage: "./images/product-25.jpg"
+      },
+      {
+        badge: "ARTISAN CRAFTSMANSHIP",
+        headline: "RADIANT GOLD",
+        subTop: "HAND FINISHED",
+        bigText: "ROYALTY",
+        bottomText: "WARM TONES & TIMELESS CHARM",
+        desc: "Crafted for unforgettable occasions and everyday elegance.",
+        accent: "#facc15",
+        overlay: "linear-gradient(125deg, rgba(28, 18, 8, 0.8), rgba(146, 64, 14, 0.62))",
+        bgImage: "./images/product-37.jpg"
+      },
+      {
+        badge: "EXCLUSIVE CONCIERGE",
+        headline: "DIRECT SUPPORT",
+        subTop: "24/7 CARE",
+        bigText: "VIP HELP",
+        bottomText: "INSTANT GUIDANCE & ASSISTANCE",
+        desc: "Dedicated support whenever you need help with orders or account.",
+        accent: "#a5f3fc",
+        overlay: "linear-gradient(125deg, rgba(12, 23, 42, 0.8), rgba(107, 17, 27, 0.6))",
+        bgImage: "./images/product-45.jpg"
+      }
+    ]
+  },
+  {
+    dayName: "WEDNESDAY",
+    slides: [
+      {
+        badge: "MIDWEEK SPARKLE",
+        headline: "MIDWEEK DEAL",
+        subTop: "SAVE UP TO",
+        bigText: "40% OFF*",
+        bottomText: "NECKLACES & PENDANT SETS",
+        desc: "Midweek brilliance designed to brighten your showcase.",
+        accent: "#fda4af",
+        overlay: "linear-gradient(125deg, rgba(20, 12, 28, 0.8), rgba(136, 19, 55, 0.62))",
+        bgImage: "./images/product-40.jpg"
+      },
+      {
+        badge: "GEMSTONE FOCUS",
+        headline: "SUNSTONE GLOW",
+        subTop: "LUMINOUS",
+        bigText: "SHIMMER",
+        bottomText: "NATURAL GOLDEN REFLECTIONS",
+        desc: "Authentic sunstone beauty paired with refined settings.",
+        accent: "#fcd34d",
+        overlay: "linear-gradient(125deg, rgba(12, 23, 42, 0.78), rgba(180, 138, 59, 0.58))",
+        bgImage: "./images/product-52.jpg"
+      },
+      {
+        badge: "DAILY CHECK-IN PERK",
+        headline: "STAY ACTIVE",
+        subTop: "CONSISTENT",
+        bigText: "REWARDS",
+        bottomText: "DAILY CHECK-IN & ORDER FLOW",
+        desc: "Keep your streak active and enjoy steady daily benefits.",
+        accent: "#86efac",
+        overlay: "linear-gradient(125deg, rgba(15, 23, 42, 0.8), rgba(22, 101, 52, 0.58))",
+        bgImage: "./images/product-64.jpg"
+      }
+    ]
+  },
+  {
+    dayName: "THURSDAY",
+    slides: [
+      {
+        badge: "THURSDAY SHOWCASE",
+        headline: "CROWN SERIES",
+        subTop: "UP TO",
+        bigText: "30% OFF*",
+        bottomText: "BRIDAL & GALA COLLECTIONS",
+        desc: "Regal pieces crafted for grand moments and celebrations.",
+        accent: "#5eead4",
+        overlay: "linear-gradient(125deg, rgba(12, 23, 42, 0.78), rgba(15, 118, 110, 0.6))",
+        bgImage: "./images/product-58.jpg"
+      },
+      {
+        badge: "HIGHLIGHT COLLECTION",
+        headline: "VELVET & GOLD",
+        subTop: "PRE-WEEKEND",
+        bigText: "EDITION",
+        bottomText: "BOLD CONTRAST & LUXURY FEEL",
+        desc: "Standout designs with rich depth and polished shine.",
+        accent: "#f59e0b",
+        overlay: "linear-gradient(125deg, rgba(24, 16, 6, 0.8), rgba(107, 17, 27, 0.62))",
+        bgImage: "./images/product-71.jpg"
+      },
+      {
+        badge: "SMART ORDERING",
+        headline: "QUICK SNATCH",
+        subTop: "SEAMLESS",
+        bigText: "EXPERIENCE",
+        bottomText: "INSTANT BALANCE & PROFIT VIEW",
+        desc: "Track completed orders and daily profit effortlessly.",
+        accent: "#93c5fd",
+        overlay: "linear-gradient(125deg, rgba(12, 23, 42, 0.8), rgba(30, 58, 138, 0.58))",
+        bgImage: "./images/product-82.jpg"
+      }
+    ]
+  },
+  {
+    dayName: "FRIDAY",
+    slides: [
+      {
+        badge: "FRIDAY GOLDEN EVENT",
+        headline: "FRIDAY GALA",
+        subTop: "UP TO",
+        bigText: "55% OFF*",
+        bottomText: "ALL SIGNATURE JEWELRY",
+        desc: "Our biggest Friday showcase with luminous gemstone deals.",
+        accent: "#fcd34d",
+        overlay: "linear-gradient(125deg, rgba(28, 18, 8, 0.8), rgba(146, 64, 14, 0.65))",
+        bgImage: "./images/product-75.jpg"
+      },
+      {
+        badge: "ROYAL GALLERY",
+        headline: "FINE ARTISTRY",
+        subTop: "HANDPICKED",
+        bigText: "200 PIECES",
+        bottomText: "RINGS, NECKLACES & EARRINGS",
+        desc: "Browse our full collection crafted with care.",
+        accent: "#f59e0b",
+        overlay: "linear-gradient(125deg, rgba(12, 23, 42, 0.78), rgba(107, 17, 27, 0.6))",
+        bgImage: "./images/product-88.jpg"
+      },
+      {
+        badge: "WEEKEND RUSH",
+        headline: "GOLD PRIVILEGE",
+        subTop: "SPECIAL",
+        bigText: "OFFERS*",
+        bottomText: "LIMITED TIME FRIDAY HIGHLIGHT",
+        desc: "Don't miss today's standout styles and offers.",
+        accent: "#fde047",
+        overlay: "linear-gradient(125deg, rgba(20, 12, 28, 0.8), rgba(180, 138, 59, 0.6))",
+        bgImage: "./images/product-96.jpg"
+      }
+    ]
+  },
+  {
+    dayName: "SATURDAY",
+    slides: [
+      {
+        badge: "SATURDAY GRAND OFFER",
+        headline: "CYBER SPARKLE",
+        subTop: "UP TO",
+        bigText: "50% OFF*",
+        bottomText: "EXCLUSIVE WEEKEND JEWELRY",
+        desc: "Eye-catching brilliance and bold offers all Saturday long.",
+        accent: "#facc15",
+        overlay: "linear-gradient(125deg, rgba(10, 15, 29, 0.82), rgba(184, 138, 59, 0.62))",
+        bgImage: "./images/product-90.jpg"
+      },
+      {
+        badge: "SIGNATURE EDIT",
+        headline: "ROYAL SUNSTONE",
+        subTop: "CRAFTED FOR",
+        bigText: "PERFECTION",
+        bottomText: "LUMINOUS STONE & MODERN CLASS",
+        desc: "Designed for people who love bold, refined elegance.",
+        accent: "#38bdf8",
+        overlay: "linear-gradient(125deg, rgba(15, 23, 42, 0.8), rgba(30, 58, 138, 0.6))",
+        bgImage: "./images/product-105.jpg"
+      },
+      {
+        badge: "VIP SHOWCASE",
+        headline: "WEEKEND GLAM",
+        subTop: "FEATURED",
+        bigText: "COLLECTION",
+        bottomText: "INSTANT PREVIEW & ORDER FLOW",
+        desc: "Step into the weekend with radiant gemstone pieces.",
+        accent: "#fda4af",
+        overlay: "linear-gradient(125deg, rgba(28, 14, 24, 0.8), rgba(136, 19, 55, 0.6))",
+        bgImage: "./images/product-118.jpg"
+      }
+    ]
+  }
+];
+
+let rsHeroTimer = null;
+let rsActiveDayIndex = new Date().getDay();
+let rsActiveSlideIndex = 0;
+let rsIsPaused = false;
+let rsIsAnimating = false;
+
+function injectDailySlideshowStyles() {
+  if (document.getElementById("rs-daily-slideshow-style")) return;
+  const style = document.createElement("style");
+  style.id = "rs-daily-slideshow-style";
+  style.textContent = `
+    .rs-carousel-viewport {
+      position: relative;
+      width: 100%;
+      max-width: 100%;
+      min-height: 480px;
+      overflow: hidden;
+      margin: 0;
+      padding: 0;
+      background: #0c172a;
+    }
+    .rs-carousel-track {
+      display: flex;
+      width: 100%;
+      height: 100%;
+      min-height: 480px;
+      transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+    }
+    .rs-carousel-slide {
+      position: relative;
+      flex: 0 0 100%;
+      width: 100%;
+      min-height: 480px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      color: #ffffff;
+      background-size: cover;
+      background-position: center;
+      padding: 56px 24px;
+      overflow: hidden;
+    }
+    .rs-slide-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+    }
+    .rs-slide-inner {
+      position: relative;
+      z-index: 2;
+      max-width: 1060px;
+      width: 100%;
+    }
+    .rs-slide-badge {
+      display: inline-block;
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 800;
+      letter-spacing: 1.8px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      margin-bottom: 12px;
+      backdrop-filter: blur(4px);
+    }
+    .rs-slide-headline {
+      font-size: clamp(40px, 7.8vw, 88px);
+      font-weight: 900;
+      line-height: 0.96;
+      letter-spacing: -0.02em;
+      text-transform: uppercase;
+      text-shadow: 0 12px 30px rgba(0, 0, 0, 0.48);
+    }
+    .rs-slide-offer-block {
+      margin-top: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+    .rs-slide-subtop {
+      font-size: clamp(13px, 1.9vw, 17px);
+      font-weight: 800;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+    }
+    .rs-slide-big {
+      font-size: clamp(46px, 8.2vw, 90px);
+      font-weight: 900;
+      line-height: 1;
+      text-shadow: 0 12px 32px rgba(0, 0, 0, 0.52);
+    }
+    .rs-slide-bottom {
+      margin-top: 6px;
+      font-size: clamp(12px, 1.7vw, 15.5px);
+      font-weight: 800;
+      letter-spacing: 2.2px;
+      text-transform: uppercase;
+    }
+    .rs-slide-desc {
+      max-width: 620px;
+      margin: 14px auto 22px;
+      font-size: 15px;
+      color: rgba(255, 255, 255, 0.92);
+    }
+    .rs-slide-cta-row {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .rs-slide-btn-gold {
+      background: #d4a349;
+      color: #ffffff;
+      border: none;
+      padding: 12px 24px;
+      border-radius: 8px;
+      font-weight: 800;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .rs-slide-btn-white {
+      background: #ffffff;
+      color: #0f172a;
+      border: none;
+      padding: 12px 22px;
+      border-radius: 8px;
+      font-weight: 800;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .rs-carousel-dots {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 18px;
+      z-index: 5;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+    }
+    .rs-slide-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      border: none;
+      background: rgba(255, 255, 255, 0.45);
+      cursor: pointer;
+      padding: 0;
+      transition: all 0.25s ease;
+    }
+    .rs-slide-dot.active {
+      width: 26px;
+      background: #ffffff;
+    }
+  `;
+  document.head.appendChild(style);
+}
+
+function findFullHeroSection() {
+  const headings = Array.from(document.querySelectorAll("h1, h2"));
+  const heroHeading = headings.find((h) =>
+    (h.textContent || "").toLowerCase().includes("sunstone jewelry")
+  );
+  if (heroHeading) {
+    let el = heroHeading.parentElement;
+    while (el && el !== document.body) {
+      const rect = el.getBoundingClientRect();
+      if (rect.width >= window.innerWidth * 0.85 && rect.height >= 260) {
+        return el;
+      }
+      el = el.parentElement;
+    }
+    return heroHeading.closest("section") || heroHeading.parentElement;
+  }
+
+  const blocks = Array.from(document.querySelectorAll("section, div"));
+  return blocks.find((el) => {
+    const rect = el.getBoundingClientRect();
+    return (
+      !el.closest("header, nav") &&
+      rect.width >= window.innerWidth * 0.85 &&
+      rect.top >= 40 &&
+      rect.top < 240 &&
+      rect.height >= 260
+    );
+  });
+}
+
+function updateDotsOnly() {
+  const dots = document.querySelectorAll("#rsCarouselDots [data-slide-idx]");
+  dots.forEach((dot) => {
+    const idx = Number(dot.dataset.slideIdx);
+    dot.classList.toggle("active", idx === rsActiveSlideIndex);
+  });
+}
+
+function buildSlideshowTrack() {
+  injectDailySlideshowStyles();
+  const target = findFullHeroSection();
+  if (!target) return;
+
+  const dayTheme = DAILY_SLIDESHOW_THEMES[rsActiveDayIndex % DAILY_SLIDESHOW_THEMES.length];
+  const slides = dayTheme.slides;
+
+  let viewport = document.getElementById("rsCarouselViewport");
+  if (!viewport) {
+    viewport = document.createElement("div");
+    viewport.id = "rsCarouselViewport";
+    viewport.className = "rs-carousel-viewport";
+    target.innerHTML = "";
+    target.style.padding = "0";
+    target.style.margin = "0";
+    target.style.maxWidth = "100%";
+    target.style.width = "100%";
+    target.appendChild(viewport);
+
+    viewport.addEventListener("mouseenter", () => {
+      rsIsPaused = true;
+    });
+    viewport.addEventListener("mouseleave", () => {
+      rsIsPaused = false;
+    });
+  }
+
+  const renderSlides = [...slides, slides[0]];
+
+  viewport.innerHTML = `
+    <div id="rsCarouselTrack" class="rs-carousel-track" style="transform: translateX(-${rsActiveSlideIndex * 100}%);">
+      ${renderSlides
+        .map(
+          (slide) => `
+            <div class="rs-carousel-slide" style="background-image: url('${slide.bgImage}');">
+              <div class="rs-slide-overlay" style="background: ${slide.overlay};"></div>
+              <div class="rs-slide-inner">
+                <div class="rs-slide-badge">${slide.badge}</div>
+                <div class="rs-slide-headline">${slide.headline}</div>
+                <div class="rs-slide-offer-block">
+                  <span class="rs-slide-subtop">${slide.subTop}</span>
+                  <span class="rs-slide-big" style="color: ${slide.accent};">${slide.bigText}</span>
+                  <span class="rs-slide-bottom">${slide.bottomText}</span>
+                </div>
+                <p class="rs-slide-desc">${slide.desc}</p>
+                <div class="rs-slide-cta-row">
+                  <button type="button" class="rs-slide-btn-gold rs-shop-trigger">Shop Collection</button>
+                  <button type="button" class="rs-slide-btn-white rs-gallery-trigger">Explore Gallery &darr;</button>
+                </div>
+              </div>
+            </div>
+          `
+        )
+        .join("")}
+    </div>
+    <div id="rsCarouselDots" class="rs-carousel-dots">
+      ${slides
+        .map(
+          (_, i) =>
+            `<button type="button" class="rs-slide-dot ${i === rsActiveSlideIndex ? "active" : ""}" data-slide-idx="${i}" aria-label="Slide ${i + 1}"></button>`
+        )
+        .join("")}
+    </div>
+  `;
+
+  viewport.querySelectorAll(".rs-shop-trigger").forEach((btn) => {
+    btn.onclick = () => {
+      const el = document.querySelector("[class*='showcase'], main, #products") || document.body;
+      el.scrollIntoView({ behavior: "smooth" });
+    };
+  });
+
+  viewport.querySelectorAll(".rs-gallery-trigger").forEach((btn) => {
+    btn.onclick = () => {
+      const el = document.querySelector("[class*='gallery'], [class*='showcase']") || document.body;
+      el.scrollIntoView({ behavior: "smooth" });
+    };
+  });
+
+  viewport.querySelectorAll("[data-slide-idx]").forEach((dot) => {
+    dot.addEventListener("click", () => {
+      if (rsIsAnimating) return;
+      rsActiveSlideIndex = Number(dot.dataset.slideIdx);
+      const track = document.getElementById("rsCarouselTrack");
+      if (track) {
+        track.style.transition = "transform 0.75s cubic-bezier(0.22, 1, 0.36, 1)";
+        track.style.transform = `translateX(-${rsActiveSlideIndex * 100}%)`;
+      }
+      updateDotsOnly();
+    });
+  });
+}
+
+function advanceSlideHorizontal() {
+  if (rsIsPaused || rsIsAnimating) return;
+  const target = findFullHeroSection();
+  if (!target) return;
+
+  const todayIndex = new Date().getDay();
+  if (todayIndex !== rsActiveDayIndex) {
+    rsActiveDayIndex = todayIndex;
+    rsActiveSlideIndex = 0;
+    buildSlideshowTrack();
+    return;
+  }
+
+  let track = document.getElementById("rsCarouselTrack");
+  if (!track) {
+    buildSlideshowTrack();
+    track = document.getElementById("rsCarouselTrack");
+    if (!track) return;
+  }
+
+  const totalSlides = DAILY_SLIDESHOW_THEMES[rsActiveDayIndex].slides.length;
+  const nextIndex = rsActiveSlideIndex + 1;
+  rsIsAnimating = true;
+
+  track.style.transition = "transform 0.75s cubic-bezier(0.22, 1, 0.36, 1)";
+  track.style.transform = `translateX(-${nextIndex * 100}%)`;
+
+  if (nextIndex >= totalSlides) {
+    rsActiveSlideIndex = 0;
+    updateDotsOnly();
+    setTimeout(() => {
+      track.style.transition = "none";
+      track.style.transform = "translateX(0%)";
+      void track.offsetWidth;
+      track.style.transition = "transform 0.75s cubic-bezier(0.22, 1, 0.36, 1)";
+      rsIsAnimating = false;
+    }, 770);
+  } else {
+    rsActiveSlideIndex = nextIndex;
+    updateDotsOnly();
+    setTimeout(() => {
+      rsIsAnimating = false;
+    }, 770);
+  }
+}
+
+function startDailyBannerSlideshow(intervalMs = 5000) {
+  rsActiveDayIndex = new Date().getDay();
+  rsActiveSlideIndex = 0;
+  buildSlideshowTrack();
+
+  if (rsHeroTimer) clearInterval(rsHeroTimer);
+  rsHeroTimer = setInterval(advanceSlideHorizontal, intervalMs);
+}
+
+document.addEventListener("DOMContentLoaded", () => startDailyBannerSlideshow(5000));
+window.addEventListener("load", () => startDailyBannerSlideshow(5000));
+setTimeout(() => startDailyBannerSlideshow(5000), 250);
