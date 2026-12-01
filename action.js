@@ -2520,19 +2520,22 @@ function applyHeaderBrandGoldAndSubtitle() {
         display: inline-flex;
         flex-direction: column;
         align-items: flex-start;
+        justify-content: center;
         line-height: 1.05;
-        text-decoration: none;
+        text-decoration: none !important;
+        white-space: nowrap;
       }
       .rs-brand-main-title {
+        font-size: 18px;
         font-weight: 900;
-        letter-spacing: 0.4px;
+        letter-spacing: 0.5px;
         color: #0c172a;
       }
       .rs-brand-subtitle {
         margin-top: 3px;
-        font-size: 9.5px;
-        font-weight: 700;
-        letter-spacing: 1.4px;
+        font-size: 9px;
+        font-weight: 800;
+        letter-spacing: 1.5px;
         text-transform: uppercase;
         color: #9a6b26;
       }
@@ -2540,17 +2543,27 @@ function applyHeaderBrandGoldAndSubtitle() {
     document.head.appendChild(style);
   }
 
-  const candidates = Array.from(document.querySelectorAll("header a, header div, header span, header h1, header h2, nav a, nav div, nav span"));
+  const headerRoots = Array.from(document.querySelectorAll("header, nav"));
+  const candidates = headerRoots.flatMap((root) =>
+    Array.from(root.querySelectorAll("a, div, span, h1, h2, h3, strong, p"))
+  );
+
   const brandEl = candidates.find((el) => {
-    if (el.closest(".rs-brand-stack")) return false;
-    const txt = (el.textContent || "").trim().toUpperCase();
+    if (el.closest(".rs-brand-stack") || el.querySelector(".rs-brand-stack")) return false;
+    const rawText = (el.textContent || "").replace(/\s+/g, " ").trim().toUpperCase();
     const rect = el.getBoundingClientRect();
+    const isTargetName =
+      rawText === "ROYAL SUNSTONE" ||
+      rawText === "ROYAL SUNSTONE JEWELS" ||
+      rawText === "ROYAL SUNSTONE GOLD";
+
     return (
-      (txt === "ROYAL SUNSTONE" || txt === "ROYAL SUNSTONE JEWELS" || txt === "ROYAL SUNSTONE GOLD") &&
+      isTargetName &&
       rect.width > 0 &&
+      rect.height > 0 &&
       rect.top >= 0 &&
-      rect.top < 120 &&
-      el.children.length === 0
+      rect.top < 140 &&
+      !el.querySelector("button, input, nav, ul")
     );
   });
 
@@ -2566,3 +2579,4 @@ function applyHeaderBrandGoldAndSubtitle() {
 document.addEventListener("DOMContentLoaded", applyHeaderBrandGoldAndSubtitle);
 window.addEventListener("load", applyHeaderBrandGoldAndSubtitle);
 setTimeout(applyHeaderBrandGoldAndSubtitle, 250);
+setTimeout(applyHeaderBrandGoldAndSubtitle, 800);
