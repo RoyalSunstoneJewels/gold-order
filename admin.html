@@ -19,6 +19,9 @@
       --success-bg: #ecfdf5;
       --success-border: #86efac;
       --success-text: #166534;
+      --danger-bg: #fef2f2;
+      --danger-border: #fca5a5;
+      --danger-text: #991b1b;
     }
 
     * {
@@ -69,6 +72,12 @@
       cursor: pointer;
     }
 
+    .btn-sm {
+      padding: 6px 11px;
+      font-size: 12px;
+      border-radius: 7px;
+    }
+
     .btn-gold {
       background: var(--gold);
       color: #fff;
@@ -81,6 +90,31 @@
 
     .btn-maroon {
       background: var(--maroon);
+      color: #fff;
+    }
+
+    .btn-teal {
+      background: #0f766e;
+      color: #fff;
+    }
+
+    .btn-amber {
+      background: #b45309;
+      color: #fff;
+    }
+
+    .btn-blue {
+      background: #1d4ed8;
+      color: #fff;
+    }
+
+    .btn-lock {
+      background: #dc2626;
+      color: #fff;
+    }
+
+    .btn-unlock {
+      background: #15803d;
       color: #fff;
     }
 
@@ -105,6 +139,8 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
     }
 
     .form-group {
@@ -127,6 +163,7 @@
       font-size: 14px;
       background: #fff;
       color: var(--text);
+      font-family: inherit;
     }
 
     .input:focus, select:focus, textarea:focus {
@@ -159,10 +196,37 @@
       margin-bottom: 14px;
     }
 
+    .profile-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
     .badge-uid {
       background: var(--gold-soft);
       color: #7c5819;
       border: 1px solid #e3c995;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .badge-locked {
+      background: var(--danger-bg);
+      color: var(--danger-text);
+      border: 1px solid var(--danger-border);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .badge-active {
+      background: var(--success-bg);
+      color: var(--success-text);
+      border: 1px solid var(--success-border);
       padding: 4px 10px;
       border-radius: 999px;
       font-size: 12px;
@@ -179,19 +243,51 @@
       background: #fff;
       border: 1px solid #e7e1d6;
       border-radius: 10px;
-      padding: 11px 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
     }
 
     .stat-label {
       font-size: 11.5px;
       color: var(--muted);
-      margin-bottom: 3px;
+      margin-bottom: 4px;
     }
 
     .stat-val {
       font-size: 15px;
       font-weight: 800;
       color: var(--navy);
+    }
+
+    .card-btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .customer-history-panel {
+      margin-top: 16px;
+      background: #fff;
+      border: 1px solid #e2dcd0;
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+
+    .history-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 9px 0;
+      border-bottom: 1px solid #f1ece3;
+      font-size: 13px;
+    }
+
+    .history-item:last-child {
+      border-bottom: none;
     }
 
     .dash-grid {
@@ -219,15 +315,6 @@
       background: #faf8f5;
     }
 
-    .calc-preview {
-      background: #faf8f5;
-      border: 1px solid var(--border);
-      border-radius: 9px;
-      padding: 10px 12px;
-      font-size: 13px;
-      margin-bottom: 14px;
-    }
-
     .status-note {
       background: var(--success-bg);
       border: 1px solid var(--success-border);
@@ -236,13 +323,54 @@
       border-radius: 9px;
       font-size: 13px;
       font-weight: 600;
-      margin-bottom: 12px;
+      margin-top: 12px;
       display: none;
     }
 
     .muted {
       color: var(--muted);
       font-size: 13px;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(12, 23, 42, 0.58);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      background: #fff;
+      border-radius: 14px;
+      width: 100%;
+      max-width: 440px;
+      padding: 20px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+    }
+
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .modal-close {
+      border: none;
+      background: #f1f5f9;
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      font-weight: 700;
+      cursor: pointer;
     }
 
     @media (max-width: 900px) {
@@ -260,7 +388,7 @@
     <header class="topbar">
       <div>
         <h1 style="font-size:20px; letter-spacing:0.4px;">ROYAL SUNSTONE — ADMIN CONTROL PANEL</h1>
-        <p class="topbar-sub">Search Customer by Name, Phone or UID &bull; Full Balance, Order &amp; Content Controls</p>
+        <p class="topbar-sub">Search Customer by Name, Phone or UID &bull; Balance, Orders, Notice, Lock &amp; Activity History</p>
       </div>
       <div>
         <button id="logoutBtn" class="btn btn-maroon" style="display:none;">Sign Out</button>
@@ -296,99 +424,19 @@
             type="text"
             id="customerSearchInput"
             class="input"
-            placeholder="Type Name, Phone (e.g. 017...) or UID (e.g. UID:2410380) and click Search"
+            placeholder="Search by Name, Phone or UID"
           />
           <button type="submit" class="btn btn-navy" id="customerSearchBtn" style="padding:10px 22px;">Search</button>
         </form>
 
         <div id="searchFeedback" class="muted" style="margin-top:8px;"></div>
+        <div id="adminActionNotice" class="status-note"></div>
         <div id="customerDetailCard" class="customer-profile-card" style="display:none;"></div>
+        <div id="customerHistorySection" class="customer-history-panel" style="display:none;"></div>
       </div>
 
       <div class="dash-grid">
         <div class="stack">
-          <div class="panel">
-            <div class="panel-title"><span>Add or Deduct Customer Balance</span></div>
-            <div id="balActionNotice" class="status-note"></div>
-            <form id="balanceAdjustForm">
-              <div class="form-group">
-                <label for="balTargetName">Customer Name</label>
-                <input type="text" id="balTargetName" class="input" placeholder="Customer name" />
-              </div>
-              <div class="form-group">
-                <label for="balTargetPhone">Customer Phone</label>
-                <input type="text" id="balTargetPhone" class="input" required placeholder="017XXXXXXXX" />
-              </div>
-              <div class="form-group">
-                <label for="balActionType">Action</label>
-                <select id="balActionType" class="input">
-                  <option value="add">Add Balance (+)</option>
-                  <option value="deduct">Deduct Balance (-)</option>
-                </select>
-              </div>
-              <div class="form-group">
-                <label for="balAmountInput">Amount (&#2547;)</label>
-                <input type="number" id="balAmountInput" class="input" required min="0.01" step="0.01" placeholder="Enter amount" />
-              </div>
-              <button type="submit" class="btn btn-gold" style="width:100%;">Update Balance</button>
-            </form>
-          </div>
-
-          <div class="panel">
-            <div class="panel-title"><span>Assign Orders &amp; Commission</span></div>
-            <form id="assignOrderForm">
-              <div class="form-group">
-                <label for="targetName">Customer Name</label>
-                <input type="text" id="targetName" class="input" placeholder="Customer name" />
-              </div>
-              <div class="form-group">
-                <label for="targetPhone">Customer Phone</label>
-                <input type="text" id="targetPhone" class="input" required placeholder="017XXXXXXXX" />
-              </div>
-              <div class="form-group">
-                <label for="orderCountInput">Number of Orders</label>
-                <input type="number" id="orderCountInput" class="input" required min="1" max="200" value="25" />
-              </div>
-              <div class="form-group">
-                <label for="totalProfitInput">Total Commission / Profit (&#2547;)</label>
-                <input type="number" id="totalProfitInput" class="input" required min="0" step="0.01" value="500" />
-              </div>
-              <div class="form-group">
-                <label for="reqBalanceInput">Required Fund per Order (&#2547;, optional — 0 uses item price)</label>
-                <input type="number" id="reqBalanceInput" class="input" min="0" step="0.01" value="0" />
-              </div>
-              <div class="form-group">
-                <label for="commissionRatioInput">Commission Ratio (optional — comma separated or blank for equal)</label>
-                <input type="text" id="commissionRatioInput" class="input" placeholder="e.g. 1,1,2,1,1" />
-              </div>
-
-              <div class="calc-preview" id="profitPreviewBox">
-                Equal Split Preview: <strong>&#2547;20.00</strong> &times; <strong>25</strong> orders = <strong>&#2547;500.00</strong>
-              </div>
-
-              <button type="submit" class="btn btn-navy" style="width:100%;">Send Orders &amp; Commission</button>
-            </form>
-          </div>
-
-          <div class="panel">
-            <div class="panel-title"><span>Add Custom Note / Message to Customer</span></div>
-            <form id="customNoteForm">
-              <div class="form-group">
-                <label for="noteTargetPhone">Customer Phone</label>
-                <input type="text" id="noteTargetPhone" class="input" required placeholder="017XXXXXXXX" />
-              </div>
-              <div class="form-group">
-                <label for="noteTitleInput">Title / Label</label>
-                <input type="text" id="noteTitleInput" class="input" required placeholder="e.g. VIP Bonus / Special Instruction" />
-              </div>
-              <div class="form-group">
-                <label for="noteBodyInput">Details</label>
-                <textarea id="noteBodyInput" rows="2" class="input" required placeholder="Write custom note or instruction..."></textarea>
-              </div>
-              <button type="submit" class="btn btn-gold" style="width:100%;">Save Customer Note</button>
-            </form>
-          </div>
-
           <div class="panel">
             <div class="panel-title"><span>Add Jewelry Item / Image</span></div>
             <form id="addProdForm">
@@ -407,11 +455,11 @@
               </div>
               <div class="form-group">
                 <label for="pPrice">Price (USD)</label>
-                <input type="number" id="pPrice" class="input" required min="1" step="0.01" value="500" />
+                <input type="number" id="pPrice" class="input" required min="1" step="0.01" />
               </div>
               <div class="form-group">
-                <label for="pImg">Image URL or Path</label>
-                <input type="text" id="pImg" class="input" placeholder="./images/ring-1.jpg or https://..." />
+                <label for="pImg">Image Path or URL</label>
+                <input type="text" id="pImg" class="input" />
               </div>
               <div class="form-group">
                 <label for="pDesc">Description</label>
@@ -426,11 +474,11 @@
             <form id="supportForm">
               <div class="form-group">
                 <label for="tgInput">Telegram Link</label>
-                <input type="url" id="tgInput" class="input" required placeholder="https://t.me/username" />
+                <input type="url" id="tgInput" class="input" required />
               </div>
               <div class="form-group">
-                <label for="waInput">WhatsApp Number (with country code)</label>
-                <input type="text" id="waInput" class="input" required placeholder="8801712345678" />
+                <label for="waInput">WhatsApp Number</label>
+                <input type="text" id="waInput" class="input" required />
               </div>
               <button type="submit" class="btn btn-navy" style="width:100%;">Save Contact Channels</button>
             </form>
@@ -467,6 +515,16 @@
     </section>
   </div>
 
+  <div id="actionModal" class="modal-backdrop" aria-hidden="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="modalTitle" style="font-size:17px; color:var(--navy);">Action</h3>
+        <button type="button" id="modalCloseBtn" class="modal-close">&#10005;</button>
+      </div>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
   <script type="module">
     import { db, auth } from "./firebase-config.js";
     import {
@@ -479,7 +537,8 @@
       set,
       push,
       onValue,
-      remove
+      remove,
+      update
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
     const STORAGE_KEY = "royal_sunstone_per_user_v5";
@@ -487,9 +546,16 @@
     const dashboardSection = document.getElementById("dashboardSection");
     const logoutBtn = document.getElementById("logoutBtn");
     const loginError = document.getElementById("loginError");
+    const actionModal = document.getElementById("actionModal");
+    const modalTitle = document.getElementById("modalTitle");
+    const modalBody = document.getElementById("modalBody");
+    const modalCloseBtn = document.getElementById("modalCloseBtn");
 
     let customersList = [];
     let assignmentsMap = {};
+    let adjustmentsMap = {};
+    let notesMap = {};
+    let payoutsMap = {};
     let selectedCustomer = null;
     let latestCustomersVal = null;
 
@@ -516,6 +582,28 @@
         .filter((n) => Number.isFinite(n) && n > 0);
     }
 
+    function showNotice(msg) {
+      const el = document.getElementById("adminActionNotice");
+      el.textContent = msg;
+      el.style.display = "block";
+    }
+
+    function openModal(title, html) {
+      modalTitle.textContent = title;
+      modalBody.innerHTML = html;
+      actionModal.classList.add("open");
+    }
+
+    function closeModal() {
+      actionModal.classList.remove("open");
+      modalBody.innerHTML = "";
+    }
+
+    modalCloseBtn.addEventListener("click", closeModal);
+    actionModal.addEventListener("click", (e) => {
+      if (e.target === actionModal) closeModal();
+    });
+
     function loadLocalProfiles() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
@@ -534,7 +622,8 @@
             dailyProfit: Number(p.dailyProfit || 0),
             completedStep: Number(p.completedStep || 0),
             bindMethod: p.bindMethod || "",
-            bindAddress: p.bindAddress || ""
+            bindAddress: p.bindAddress || "",
+            isLocked: Boolean(p.isLocked || p.locked)
           };
         });
       } catch (_) {
@@ -568,7 +657,8 @@
             dailyProfit: val.dailyProfit !== undefined ? Number(val.dailyProfit) : Number(prev.dailyProfit || 0),
             completedStep: val.completedStep !== undefined ? Number(val.completedStep) : Number(prev.completedStep || 0),
             bindMethod: val.bindMethod || prev.bindMethod || "",
-            bindAddress: val.bindAddress || prev.bindAddress || ""
+            bindAddress: val.bindAddress || prev.bindAddress || "",
+            isLocked: val.isLocked !== undefined ? Boolean(val.isLocked) : Boolean(prev.isLocked)
           });
         });
       }
@@ -580,17 +670,228 @@
         const refreshed = customersList.find((c) => c.phoneKey === selectedCustomer.phoneKey);
         if (refreshed) {
           renderCustomerDetail(refreshed);
+          renderCustomerHistory(refreshed);
         }
       }
     }
 
+    function openBalanceModal(cust) {
+      openModal(
+        `Balance — ${esc(cust.name || cust.phoneKey)}`,
+        `
+          <form id="modalBalanceForm">
+            <div class="form-group">
+              <label for="mBalAction">Action</label>
+              <select id="mBalAction" class="input">
+                <option value="add">Add Balance (+)</option>
+                <option value="deduct">Deduct Balance (-)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="mBalAmount">Amount (&#2547;)</label>
+              <input type="number" id="mBalAmount" class="input" required min="0.01" step="0.01" />
+            </div>
+            <button type="submit" class="btn btn-gold" style="width:100%;">Update Balance</button>
+          </form>
+        `
+      );
+
+      document.getElementById("modalBalanceForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const action = document.getElementById("mBalAction").value === "deduct" ? "deduct" : "add";
+        const amount = Math.round((Number(document.getElementById("mBalAmount").value || 0) + Number.EPSILON) * 100) / 100;
+        if (!(amount > 0)) return;
+
+        await push(ref(db, "user_balance_adjustments"), {
+          name: cust.name || "",
+          phone: cust.phoneKey,
+          action,
+          amount,
+          createdAt: new Date().toISOString()
+        });
+
+        closeModal();
+        showNotice(`${action === "add" ? "Added" : "Deducted"} ৳${amount.toFixed(2)} for ${cust.name || cust.phoneKey}.`);
+      });
+    }
+
+    function openOrderModal(cust) {
+      const existing = assignmentsMap[cust.phoneKey] || {};
+      openModal(
+        `Assign Orders — ${esc(cust.name || cust.phoneKey)}`,
+        `
+          <form id="modalOrderForm">
+            <div class="form-group">
+              <label for="mOrderCount">Number of Orders</label>
+              <input type="number" id="mOrderCount" class="input" required min="1" max="200" value="${esc(existing.orderCount ?? 25)}" />
+            </div>
+            <div class="form-group">
+              <label for="mTotalProfit">Total Commission / Profit (&#2547;)</label>
+              <input type="number" id="mTotalProfit" class="input" required min="0" step="0.01" value="${esc(existing.totalProfit ?? 500)}" />
+            </div>
+            <div class="form-group">
+              <label for="mReqBalance">Required Fund per Order (&#2547;)</label>
+              <input type="number" id="mReqBalance" class="input" min="0" step="0.01" value="${esc(existing.requiredBalance ?? 0)}" />
+            </div>
+            <div class="form-group">
+              <label for="mRatios">Commission Ratio (comma separated)</label>
+              <input type="text" id="mRatios" class="input" value="${esc(Array.isArray(existing.commissionRatios) ? existing.commissionRatios.join(",") : "")}" />
+            </div>
+            <button type="submit" class="btn btn-navy" style="width:100%;">Send Orders</button>
+          </form>
+        `
+      );
+
+      document.getElementById("modalOrderForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const orderCount = Math.max(1, Number(document.getElementById("mOrderCount").value || 25));
+        const totalProfit = Number(document.getElementById("mTotalProfit").value || 0);
+        const requiredBalance = Number(document.getElementById("mReqBalance").value || 0);
+        const commissionRatios = parseRatios(document.getElementById("mRatios").value);
+
+        await set(ref(db, `user_order_assignments/${cust.phoneKey}`), {
+          name: cust.name || "",
+          phone: cust.phoneKey,
+          orderCount,
+          totalProfit,
+          requiredBalance,
+          commissionRatios: commissionRatios.length ? commissionRatios : null,
+          updatedAt: new Date().toISOString()
+        });
+
+        closeModal();
+        showNotice(`Assigned ${orderCount} orders (৳${totalProfit.toFixed(2)}) to ${cust.name || cust.phoneKey}.`);
+      });
+    }
+
+    function openNoticeModal(cust) {
+      openModal(
+        `Send Notice — ${esc(cust.name || cust.phoneKey)}`,
+        `
+          <form id="modalNoticeForm">
+            <div class="form-group">
+              <label for="mNoticeTitle">Notice Title</label>
+              <input type="text" id="mNoticeTitle" class="input" required />
+            </div>
+            <div class="form-group">
+              <label for="mNoticeMessage">Notice Message</label>
+              <textarea id="mNoticeMessage" rows="3" class="input" required></textarea>
+            </div>
+            <button type="submit" class="btn btn-blue" style="width:100%;">Send Notice</button>
+          </form>
+        `
+      );
+
+      document.getElementById("modalNoticeForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const title = document.getElementById("mNoticeTitle").value.trim();
+        const details = document.getElementById("mNoticeMessage").value.trim();
+        if (!title || !details) return;
+
+        const nowIso = new Date().toISOString();
+        await push(ref(db, "customer_custom_notes"), {
+          name: cust.name || "",
+          phone: cust.phoneKey,
+          title,
+          details,
+          createdAt: nowIso
+        });
+        await set(ref(db, `customer_notices/${cust.phoneKey}`), {
+          title,
+          message: details,
+          updatedAt: nowIso
+        });
+
+        closeModal();
+        showNotice(`Notice sent to ${cust.name || cust.phoneKey}.`);
+      });
+    }
+
+    async function toggleCustomerLock(cust) {
+      const nextLocked = !Boolean(cust.isLocked);
+      await update(ref(db, `registered_customers/${cust.phoneKey}`), {
+        phone: cust.phoneKey,
+        name: cust.name || "",
+        isLocked: nextLocked,
+        updatedAt: new Date().toISOString()
+      });
+
+      cust.isLocked = nextLocked;
+      renderCustomerDetail(cust);
+      showNotice(`${nextLocked ? "Locked" : "Unlocked"} account for ${cust.name || cust.phoneKey}.`);
+    }
+
+    function renderCustomerHistory(cust) {
+      const box = document.getElementById("customerHistorySection");
+      if (!cust) {
+        box.style.display = "none";
+        return;
+      }
+
+      const entries = [];
+      const pKey = cust.phoneKey;
+
+      Object.values(adjustmentsMap || {}).forEach((a) => {
+        if (normalizePhone(a.phone) === pKey) {
+          const sign = a.action === "deduct" ? "-" : "+";
+          entries.push({
+            text: `Deposit / Balance ${sign}৳${Number(a.amount || 0).toFixed(2)}`,
+            time: a.createdAt || ""
+          });
+        }
+      });
+
+      Object.values(notesMap || {}).forEach((n) => {
+        if (normalizePhone(n.phone) === pKey) {
+          entries.push({
+            text: `Notice (${n.title || "Note"}): ${n.details || ""}`,
+            time: n.createdAt || ""
+          });
+        }
+      });
+
+      Object.values(payoutsMap || {}).forEach((p) => {
+        const pPhone = normalizePhone(p.phone || p.fullPhone || "");
+        if (pPhone === pKey) {
+          entries.push({
+            text: `Pay Out Request: ৳${Number(p.amount || 0).toFixed(2)} (${p.method || ""})`,
+            time: p.createdAt || ""
+          });
+        }
+      });
+
+      const assign = assignmentsMap[pKey];
+      if (assign) {
+        entries.push({
+          text: `Assigned Queue: ${Number(assign.orderCount || 25)} Orders (৳${Number(assign.totalProfit || 0).toFixed(2)})`,
+          time: assign.updatedAt || ""
+        });
+      }
+
+      entries.sort((a, b) => String(b.time).localeCompare(String(a.time)));
+
+      box.style.display = "block";
+      box.innerHTML = `
+        <h3 style="font-size:15px; font-weight:800; color:var(--navy); margin-bottom:10px;">Customer Activity History</h3>
+        ${
+          entries.length
+            ? entries
+                .map(
+                  (item) => `
+                    <div class="history-item">
+                      <span>${esc(item.text)}</span>
+                      <span class="muted" style="white-space:nowrap;">${esc(item.time ? new Date(item.time).toLocaleString() : "")}</span>
+                    </div>
+                  `
+                )
+                .join("")
+            : `<p class="muted">No activity recorded for this customer yet.</p>`
+        }
+      `;
+    }
+
     function renderCustomerDetail(cust) {
       selectedCustomer = cust;
-      document.getElementById("balTargetName").value = cust.name || "";
-      document.getElementById("balTargetPhone").value = cust.phoneKey || "";
-      document.getElementById("targetName").value = cust.name || "";
-      document.getElementById("targetPhone").value = cust.phoneKey || "";
-      document.getElementById("noteTargetPhone").value = cust.phoneKey || "";
 
       const assignInfo = assignmentsMap[cust.phoneKey];
       const assignedSummary = assignInfo
@@ -601,6 +902,8 @@
         ? `${cust.bindMethod.toUpperCase()} (${cust.bindAddress || "No address"})`
         : "Not bound";
 
+      const isLocked = Boolean(cust.isLocked);
+
       const card = document.getElementById("customerDetailCard");
       card.style.display = "block";
       card.innerHTML = `
@@ -609,38 +912,71 @@
             <h3 style="font-size:20px; font-weight:800; color:var(--navy);">${esc(cust.name)}</h3>
             <div class="muted" style="margin-top:2px;">Phone: <strong>+${esc(cust.phoneKey)}</strong> &bull; Payment: <strong>${esc(paymentSummary)}</strong></div>
           </div>
-          <span class="badge-uid">${esc(cust.uid || "UID:2410380")}</span>
+          <div class="profile-actions">
+            <span class="${isLocked ? "badge-locked" : "badge-active"}">${isLocked ? "Locked" : "Active"}</span>
+            <span class="badge-uid">${esc(cust.uid || "UID:2410380")}</span>
+            <button type="button" id="toggleLockBtn" class="btn btn-sm ${isLocked ? "btn-unlock" : "btn-lock"}">
+              ${isLocked ? "Unlock Account" : "Lock Account"}
+            </button>
+          </div>
         </div>
 
         <div class="stats-grid">
           <div class="stat-box">
-            <div class="stat-label">Current Balance</div>
-            <div class="stat-val">&#2547;${Number(cust.balance || 0).toFixed(2)}</div>
+            <div>
+              <div class="stat-label">Current Balance</div>
+              <div class="stat-val">&#2547;${Number(cust.balance || 0).toFixed(2)}</div>
+            </div>
+            <div class="card-btn-row">
+              <button type="button" id="openAddBalanceBtn" class="btn btn-sm btn-teal">Add Balance</button>
+            </div>
           </div>
+
           <div class="stat-box">
-            <div class="stat-label">Completed Orders</div>
-            <div class="stat-val">${Number(cust.completedStep || 0)}</div>
+            <div>
+              <div class="stat-label">Completed Orders</div>
+              <div class="stat-val">${Number(cust.completedStep || 0)}</div>
+            </div>
           </div>
+
           <div class="stat-box">
-            <div class="stat-label">Daily Profit</div>
-            <div class="stat-val">&#2547;${Number(cust.dailyProfit || 0).toFixed(2)}</div>
+            <div>
+              <div class="stat-label">Daily Profit</div>
+              <div class="stat-val">&#2547;${Number(cust.dailyProfit || 0).toFixed(2)}</div>
+            </div>
           </div>
+
           <div class="stat-box">
-            <div class="stat-label">Assigned Queue</div>
-            <div class="stat-val" style="font-size:13px;">${esc(assignedSummary)}</div>
+            <div>
+              <div class="stat-label">Assigned Queue</div>
+              <div class="stat-val" style="font-size:13px;">${esc(assignedSummary)}</div>
+            </div>
+            <div class="card-btn-row">
+              <button type="button" id="openAddOrderBtn" class="btn btn-sm btn-amber">Add Order</button>
+              <button type="button" id="openSendNoticeBtn" class="btn btn-sm btn-blue">Send Notice</button>
+            </div>
           </div>
         </div>
       `;
+
+      document.getElementById("openAddBalanceBtn").addEventListener("click", () => openBalanceModal(cust));
+      document.getElementById("openAddOrderBtn").addEventListener("click", () => openOrderModal(cust));
+      document.getElementById("openSendNoticeBtn").addEventListener("click", () => openNoticeModal(cust));
+      document.getElementById("toggleLockBtn").addEventListener("click", () => toggleCustomerLock(cust));
+
+      renderCustomerHistory(cust);
     }
 
     function runCustomerSearch() {
       const rawQuery = String(document.getElementById("customerSearchInput").value || "").trim();
       const feedback = document.getElementById("searchFeedback");
       const card = document.getElementById("customerDetailCard");
+      const historyBox = document.getElementById("customerHistorySection");
 
       if (!rawQuery) {
         feedback.textContent = "Enter a customer Name, Phone, or UID and click Search.";
         card.style.display = "none";
+        historyBox.style.display = "none";
         selectedCustomer = null;
         return;
       }
@@ -661,6 +997,7 @@
 
       if (!found) {
         card.style.display = "none";
+        historyBox.style.display = "none";
         selectedCustomer = null;
         feedback.innerHTML = `<span style="color:#b91c1c; font-weight:600;">No customer found for "${esc(rawQuery)}".</span>`;
         return;
@@ -670,32 +1007,10 @@
       renderCustomerDetail(found);
     }
 
-    function updateProfitPreview() {
-      const cnt = Math.max(1, Number(document.getElementById("orderCountInput").value || 1));
-      const prof = Number(document.getElementById("totalProfitInput").value || 0);
-      const ratios = parseRatios(document.getElementById("commissionRatioInput")?.value || "");
-
-      if (ratios.length > 0) {
-        const weights = Array.from({ length: cnt }, (_, i) => ratios[i] ?? 1);
-        const sum = weights.reduce((a, b) => a + b, 0);
-        const firstShare = ((prof * weights[0]) / sum).toFixed(2);
-        const lastShare = ((prof * weights[cnt - 1]) / sum).toFixed(2);
-        document.getElementById("profitPreviewBox").innerHTML =
-          `Ratio Split across <strong>${cnt}</strong> orders &bull; Order #1: <strong>&#2547;${firstShare}</strong>, Last Order: <strong>&#2547;${lastShare}</strong> &bull; Total: <strong>&#2547;${prof.toFixed(2)}</strong>`;
-      } else {
-        const per = Math.round(((prof / cnt) + Number.EPSILON) * 100) / 100;
-        document.getElementById("profitPreviewBox").innerHTML =
-          `Equal Split Preview: <strong>&#2547;${per.toFixed(2)}</strong> &times; <strong>${cnt}</strong> orders = <strong>&#2547;${prof.toFixed(2)}</strong>`;
-      }
-    }
-
     document.getElementById("customerSearchForm").addEventListener("submit", (e) => {
       e.preventDefault();
       runCustomerSearch();
     });
-    document.getElementById("orderCountInput").addEventListener("input", updateProfitPreview);
-    document.getElementById("totalProfitInput").addEventListener("input", updateProfitPreview);
-    document.getElementById("commissionRatioInput").addEventListener("input", updateProfitPreview);
 
     document.getElementById("adminLoginForm").addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -719,7 +1034,6 @@
         dashboardSection.style.display = "block";
         logoutBtn.style.display = "inline-block";
         rebuildCustomersList(latestCustomersVal);
-        updateProfitPreview();
         startSync();
       } else {
         loginSection.style.display = "block";
@@ -728,81 +1042,12 @@
       }
     });
 
-    document.getElementById("balanceAdjustForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const nameVal = String(document.getElementById("balTargetName").value || "").trim();
-      const phoneKey = normalizePhone(document.getElementById("balTargetPhone").value);
-      const action = document.getElementById("balActionType").value === "deduct" ? "deduct" : "add";
-      const amount = Math.round((Number(document.getElementById("balAmountInput").value || 0) + Number.EPSILON) * 100) / 100;
-
-      if (!phoneKey) return alert("Enter a valid customer phone number.");
-      if (!(amount > 0)) return alert("Enter an amount greater than 0.");
-
-      await push(ref(db, "user_balance_adjustments"), {
-        name: nameVal || selectedCustomer?.name || "",
-        phone: phoneKey,
-        action,
-        amount,
-        createdAt: new Date().toISOString()
-      });
-
-      const notice = document.getElementById("balActionNotice");
-      notice.style.display = "block";
-      notice.textContent = `${action === "add" ? "Added" : "Deducted"} ৳${amount.toFixed(2)} for ${nameVal || phoneKey}.`;
-      document.getElementById("balAmountInput").value = "";
-    });
-
-    document.getElementById("assignOrderForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const nameVal = String(document.getElementById("targetName").value || "").trim();
-      const phoneKey = normalizePhone(document.getElementById("targetPhone").value);
-      const orderCount = Math.max(1, Number(document.getElementById("orderCountInput").value || 25));
-      const totalProfit = Number(document.getElementById("totalProfitInput").value || 0);
-      const requiredBalance = Number(document.getElementById("reqBalanceInput").value || 0);
-      const commissionRatios = parseRatios(document.getElementById("commissionRatioInput")?.value || "");
-
-      if (!phoneKey) return alert("Enter a valid customer phone number.");
-
-      await set(ref(db, `user_order_assignments/${phoneKey}`), {
-        name: nameVal || selectedCustomer?.name || "",
-        phone: phoneKey,
-        orderCount,
-        totalProfit,
-        requiredBalance,
-        commissionRatios: commissionRatios.length ? commissionRatios : null,
-        updatedAt: new Date().toISOString()
-      });
-
-      alert(`Assigned ${orderCount} orders with ৳${totalProfit.toFixed(2)} commission to ${nameVal || phoneKey}!`);
-    });
-
-    document.getElementById("customNoteForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const phoneKey = normalizePhone(document.getElementById("noteTargetPhone").value);
-      const title = String(document.getElementById("noteTitleInput").value || "").trim();
-      const details = String(document.getElementById("noteBodyInput").value || "").trim();
-
-      if (!phoneKey || !title || !details) return alert("Fill in phone, title, and details.");
-
-      await push(ref(db, "customer_custom_notes"), {
-        name: selectedCustomer?.name || "",
-        phone: phoneKey,
-        title,
-        details,
-        createdAt: new Date().toISOString()
-      });
-
-      document.getElementById("noteTitleInput").value = "";
-      document.getElementById("noteBodyInput").value = "";
-      alert("Custom note saved!");
-    });
-
     document.getElementById("supportForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const telegramUrl = document.getElementById("tgInput").value.trim();
       const whatsappNumber = document.getElementById("waInput").value.trim().replace(/\D/g, "");
       await set(ref(db, "support_config"), { telegramUrl, whatsappNumber });
-      alert("Contact channels updated!");
+      showNotice("Contact channels updated.");
     });
 
     document.getElementById("addProdForm").addEventListener("submit", async (e) => {
@@ -815,7 +1060,7 @@
         description: document.getElementById("pDesc").value.trim()
       });
       e.target.reset();
-      alert("Item published!");
+      showNotice("Item published.");
     });
 
     function startSync() {
@@ -825,12 +1070,16 @@
       });
 
       onValue(ref(db, "user_balance_adjustments"), (snap) => {
+        adjustmentsMap = snap.exists() ? snap.val() : {};
+        if (selectedCustomer) renderCustomerHistory(selectedCustomer);
+
         const box = document.getElementById("balanceLogBox");
-        if (!snap.exists()) {
+        const entries = Object.entries(adjustmentsMap);
+        if (!entries.length) {
           box.innerHTML = `<p class="muted">No balance adjustments yet.</p>`;
           return;
         }
-        box.innerHTML = Object.entries(snap.val())
+        box.innerHTML = entries
           .reverse()
           .slice(0, 12)
           .map(([id, item]) => {
@@ -840,9 +1089,9 @@
               <div class="item-row">
                 <div>
                   <strong>${isDeduct ? "-" : "+"}&#2547;${Number(item.amount || 0).toFixed(2)}</strong>
-                  <div class="muted">${labelName} &bull; ${isDeduct ? "Deducted" : "Added"}</div>
+                  <div class="muted">${labelName} &bull; ${isDeduct ? "Deducted" : "Deposit"}</div>
                 </div>
-                <button class="btn btn-maroon" data-del-bal="${esc(id)}">Remove</button>
+                <button class="btn btn-sm btn-maroon" data-del-bal="${esc(id)}">Remove</button>
               </div>
             `;
           })
@@ -854,7 +1103,9 @@
 
       onValue(ref(db, "user_order_assignments"), (snap) => {
         assignmentsMap = snap.exists() ? snap.val() : {};
-        if (selectedCustomer) renderCustomerDetail(selectedCustomer);
+        if (selectedCustomer) {
+          renderCustomerDetail(selectedCustomer);
+        }
 
         const box = document.getElementById("assignedUsersBox");
         const entries = Object.entries(assignmentsMap);
@@ -867,16 +1118,13 @@
             const cnt = Number(item.orderCount || 25);
             const prof = Number(item.totalProfit || 0);
             const labelName = item.name ? `${esc(item.name)} (+${esc(key)})` : `+${esc(key)}`;
-            const ratioText = Array.isArray(item.commissionRatios) && item.commissionRatios.length
-              ? `Ratio: [${item.commissionRatios.join(",")}]`
-              : `Equal: &#2547;${(prof / Math.max(1, cnt)).toFixed(2)}/order`;
             return `
               <div class="item-row">
                 <div>
                   <strong>${labelName}</strong>
-                  <div class="muted">${cnt} Orders &bull; Total: &#2547;${prof.toFixed(2)} (${ratioText}) &bull; Req Fund: &#2547;${Number(item.requiredBalance || 0).toFixed(2)}</div>
+                  <div class="muted">${cnt} Orders &bull; Total: &#2547;${prof.toFixed(2)} &bull; Req Fund: &#2547;${Number(item.requiredBalance || 0).toFixed(2)}</div>
                 </div>
-                <button class="btn btn-maroon" data-del-assign="${esc(key)}">Remove</button>
+                <button class="btn btn-sm btn-maroon" data-del-assign="${esc(key)}">Remove</button>
               </div>
             `;
           })
@@ -887,12 +1135,16 @@
       });
 
       onValue(ref(db, "customer_custom_notes"), (snap) => {
+        notesMap = snap.exists() ? snap.val() : {};
+        if (selectedCustomer) renderCustomerHistory(selectedCustomer);
+
         const box = document.getElementById("customNotesBox");
-        if (!snap.exists()) {
+        const entries = Object.entries(notesMap);
+        if (!entries.length) {
           box.innerHTML = `<p class="muted">No custom notes yet.</p>`;
           return;
         }
-        box.innerHTML = Object.entries(snap.val())
+        box.innerHTML = entries
           .reverse()
           .slice(0, 12)
           .map(
@@ -902,7 +1154,7 @@
                   <strong>${esc(n.title)}</strong>
                   <div class="muted">${n.name ? `${esc(n.name)} ` : ""}(+${esc(n.phone)}) &bull; ${esc(n.details)}</div>
                 </div>
-                <button class="btn btn-maroon" data-del-note="${esc(id)}">Delete</button>
+                <button class="btn btn-sm btn-maroon" data-del-note="${esc(id)}">Delete</button>
               </div>
             `
           )
@@ -930,7 +1182,7 @@
             ([id, p]) => `
               <div class="item-row">
                 <div><strong>${esc(p.name)}</strong><div class="muted">${esc(p.category)} &bull; $${Number(p.price).toFixed(2)}</div></div>
-                <button class="btn btn-maroon" data-del="${esc(id)}">Delete</button>
+                <button class="btn btn-sm btn-maroon" data-del="${esc(id)}">Delete</button>
               </div>
             `
           )
@@ -941,12 +1193,16 @@
       });
 
       onValue(ref(db, "payouts"), (snap) => {
+        payoutsMap = snap.exists() ? snap.val() : {};
+        if (selectedCustomer) renderCustomerHistory(selectedCustomer);
+
         const box = document.getElementById("payoutsBox");
-        if (!snap.exists()) {
+        const vals = Object.values(payoutsMap);
+        if (!vals.length) {
           box.innerHTML = `<p class="muted">No payout requests yet.</p>`;
           return;
         }
-        box.innerHTML = Object.values(snap.val())
+        box.innerHTML = vals
           .reverse()
           .slice(0, 12)
           .map(

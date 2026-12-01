@@ -1700,7 +1700,7 @@ export function initFirebaseSync() {
           addHistory(`Admin Deducted -৳${amt.toFixed(2)}`);
         } else {
           state.session.balance = roundMoney(Number(state.session.balance || 0) + amt);
-          addHistory(`Admin Added +৳${amt.toFixed(2)}`);
+          addHistory(`Deposit +৳${amt.toFixed(2)}`);
         }
         changed = true;
       });
