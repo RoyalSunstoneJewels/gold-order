@@ -1843,6 +1843,244 @@ function setupRegisterFirstAuthLayout() {
   showRegisterView();
 }
 
+/* =========================================================
+   ROYAL SUNSTONE GOLD — COMPLETE UI ENHANCEMENTS
+   1. Favicon Logo
+   2. Header Brand Title & Subtitle
+   3. Register-First Auth Layout + Multi-Country Codes
+   4. Full-Width Navy & Gold Daily Slideshow (5s Horizontal)
+   ========================================================= */
+
+// 1. Browser Tab Favicon Logo
+function applySiteFavicon(customLogoUrl = "") {
+  const svgIcon = `
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+      <defs>
+        <linearGradient id="rsGemGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#facc15" />
+          <stop offset="55%" stop-color="#d4a349" />
+          <stop offset="100%" stop-color="#7c2d12" />
+        </linearGradient>
+      </defs>
+      <rect width="64" height="64" rx="14" fill="#0c172a" />
+      <polygon points="32,10 52,26 32,54 12,26" fill="url(#rsGemGrad)" stroke="#fef08a" stroke-width="2" />
+      <polygon points="32,10 42,26 32,54 22,26" fill="#ffffff" fill-opacity="0.22" />
+    </svg>
+  `.trim();
+
+  const href = customLogoUrl
+    ? customLogoUrl
+    : `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgIcon)}`;
+
+  let link = document.querySelector("link[rel~='icon']");
+  if (!link) {
+    link = document.createElement("link");
+    link.rel = "icon";
+    document.head.appendChild(link);
+  }
+  link.type = customLogoUrl ? "image/png" : "image/svg+xml";
+  link.href = href;
+}
+
+// 2. Header Brand Name & Subtitle
+function applyHeaderBrandGoldAndSubtitle() {
+  const styleId = "rs-header-brand-gold-style";
+  if (!document.getElementById(styleId)) {
+    const style = document.createElement("style");
+    style.id = styleId;
+    style.textContent = `
+      .rs-brand-stack {
+        display: inline-flex;
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: center;
+        line-height: 1.05;
+        text-decoration: none !important;
+        white-space: nowrap;
+      }
+      .rs-brand-main-title {
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 18px;
+        font-weight: 900;
+        letter-spacing: 0.5px;
+        color: #0c172a;
+      }
+      .rs-brand-subtitle {
+        margin-top: 3px;
+        font-size: 9px;
+        font-weight: 800;
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+        color: #9a6b26;
+      }
+    `;
+    document.head.appendChild(style);
+  }
+
+  const headerRoots = Array.from(document.querySelectorAll("header, nav"));
+  const candidates = headerRoots.flatMap((root) =>
+    Array.from(root.querySelectorAll("a, div, span, h1, h2, h3, strong, p"))
+  );
+
+  const brandEl = candidates.find((el) => {
+    if (el.closest(".rs-brand-stack") || el.querySelector(".rs-brand-stack")) return false;
+    const rawText = (el.textContent || "").replace(/\s+/g, " ").trim().toUpperCase();
+    const rect = el.getBoundingClientRect();
+    const isTargetName =
+      rawText === "ROYAL SUNSTONE" ||
+      rawText === "ROYAL SUNSTONE JEWELS" ||
+      rawText === "ROYAL SUNSTONE GOLD";
+
+    return (
+      isTargetName &&
+      rect.width > 0 &&
+      rect.height > 0 &&
+      rect.top >= 0 &&
+      rect.top < 140 &&
+      !el.querySelector("button, input, nav, ul")
+    );
+  });
+
+  if (!brandEl) return;
+
+  brandEl.classList.add("rs-brand-stack");
+  brandEl.innerHTML = `
+    <span class="rs-brand-main-title">ROYAL SUNSTONE GOLD</span>
+    <span class="rs-brand-subtitle">YOUR JEWELRY SOLUTION</span>
+  `;
+}
+
+// 3. Country Codes & Register-First Auth Modal
+const COUNTRY_CODES_LIST = [
+  { code: "+880", label: "BAN (+880)" },
+  { code: "+91", label: "IND (+91)" },
+  { code: "+92", label: "PAK (+92)" },
+  { code: "+966", label: "KSA (+966)" },
+  { code: "+971", label: "UAE (+971)" },
+  { code: "+974", label: "QAT (+974)" },
+  { code: "+965", label: "KWT (+965)" },
+  { code: "+968", label: "OMN (+968)" },
+  { code: "+973", label: "BHR (+973)" },
+  { code: "+60", label: "MYS (+60)" },
+  { code: "+65", label: "SGP (+65)" },
+  { code: "+44", label: "UK (+44)" },
+  { code: "+1", label: "USA/CAN (+1)" },
+  { code: "+61", label: "AUS (+61)" },
+  { code: "+39", label: "ITA (+39)" },
+  { code: "+49", label: "DEU (+49)" },
+  { code: "+33", label: "FRA (+33)" },
+  { code: "+34", label: "ESP (+34)" },
+  { code: "+81", label: "JPN (+81)" },
+  { code: "+82", label: "KOR (+82)" },
+  { code: "+90", label: "TUR (+90)" },
+  { code: "+20", label: "EGY (+20)" },
+  { code: "+27", label: "ZAF (+27)" },
+  { code: "+62", label: "IDN (+62)" },
+  { code: "+66", label: "THA (+66)" },
+  { code: "+977", label: "NPL (+977)" },
+  { code: "+94", label: "LKA (+94)" }
+];
+
+function populateAllCountrySelects(root = document) {
+  const selects = root.querySelectorAll("select");
+  selects.forEach((sel) => {
+    const firstOpt = sel.options[0]?.textContent || "";
+    const isPhoneCodeSelect =
+      sel.dataset.countrySelect === "1" ||
+      firstOpt.includes("+880") ||
+      firstOpt.includes("BAN");
+
+    if (!isPhoneCodeSelect || sel.dataset.populated === "1") return;
+
+    const currentVal = sel.value || "+880";
+    sel.innerHTML = COUNTRY_CODES_LIST.map(
+      (c) => `<option value="${c.code}">${c.label}</option>`
+    ).join("");
+    sel.value = COUNTRY_CODES_LIST.some((c) => c.code === currentVal)
+      ? currentVal
+      : "+880";
+    sel.dataset.populated = "1";
+  });
+}
+
+function setupRegisterFirstAuthLayout() {
+  populateAllCountrySelects(document);
+
+  const forms = Array.from(document.querySelectorAll("form")).filter((f) => {
+    const hasPassword = Boolean(f.querySelector("input[type='password']"));
+    const hasNameInput = Boolean(
+      f.querySelector("input[placeholder*='name' i], input[name*='name' i], input[id*='name' i]")
+    );
+    return hasPassword || hasNameInput;
+  });
+
+  if (forms.length < 2) return;
+
+  const modalBox =
+    forms[0].closest(".modal, .modal-card, .modal-content, .auth-modal, .dialog, [role='dialog']") ||
+    forms[0].parentElement;
+
+  if (!modalBox || modalBox.dataset.authArranged === "1") return;
+
+  const loginForm =
+    forms.find(
+      (f) => !f.querySelector("input[placeholder*='name' i], input[name*='name' i], input[id*='name' i]")
+    ) || forms[0];
+  const registerForm = forms.find((f) => f !== loginForm) || forms[1];
+
+  Array.from(modalBox.children).forEach((child) => {
+    const txt = (child.textContent || "").trim();
+    if (
+      child !== loginForm &&
+      child !== registerForm &&
+      !child.contains(loginForm) &&
+      !child.contains(registerForm) &&
+      (txt.includes("Don't have an account") || txt.includes("Already have an account"))
+    ) {
+      child.style.display = "none";
+    }
+  });
+
+  const switchBar = document.createElement("div");
+  switchBar.style.cssText =
+    "margin-top: 14px; padding-top: 12px; border-top: 1px solid #e5e7eb; text-align: center; font-size: 13.5px; color: #374151;";
+
+  function setModalHeading(text) {
+    const headings = Array.from(modalBox.querySelectorAll("h1, h2, h3, h4"));
+    const mainHeading =
+      headings.find((h) => {
+        const t = (h.textContent || "").trim().toLowerCase();
+        return t === "login" || t === "register" || t === "sign in";
+      }) || headings[0];
+    if (mainHeading) mainHeading.textContent = text;
+  }
+
+  function showRegisterView() {
+    setModalHeading("Register");
+    registerForm.style.display = "block";
+    loginForm.style.display = "none";
+    switchBar.innerHTML = `Already have an account? <button type="button" id="rsSwitchToLogin" style="background:none;border:none;color:#0f172a;font-weight:700;text-decoration:underline;cursor:pointer;padding:0 2px;">Login</button>`;
+    document.getElementById("rsSwitchToLogin").onclick = showLoginView;
+  }
+
+  function showLoginView() {
+    setModalHeading("Login");
+    loginForm.style.display = "block";
+    registerForm.style.display = "none";
+    switchBar.innerHTML = `Don't have an account? <button type="button" id="rsSwitchToRegister" style="background:none;border:none;color:#0f172a;font-weight:700;text-decoration:underline;cursor:pointer;padding:0 2px;">Register</button>`;
+    document.getElementById("rsSwitchToRegister").onclick = showRegisterView;
+  }
+
+  if (registerForm.parentNode === loginForm.parentNode) {
+    registerForm.parentNode.insertBefore(registerForm, loginForm);
+  }
+  loginForm.parentNode.appendChild(switchBar);
+  modalBox.dataset.authArranged = "1";
+
+  showRegisterView();
+}
+
+// 4. Full-Width Navy & Gold Daily Slideshow (Serif Font + 5s Horizontal Slide)
 const DAILY_SLIDESHOW_THEMES = [
   {
     dayName: "SUNDAY",
@@ -2123,6 +2361,12 @@ const DAILY_SLIDESHOW_THEMES = [
   }
 ];
 
+let rsHeroTimer = null;
+let rsActiveDayIndex = new Date().getDay();
+let rsActiveSlideIndex = 0;
+let rsIsPaused = false;
+let rsIsAnimating = false;
+
 function injectDailySlideshowStyles() {
   if (document.getElementById("rs-daily-slideshow-style")) return;
   const style = document.createElement("style");
@@ -2293,107 +2537,216 @@ function injectDailySlideshowStyles() {
   document.head.appendChild(style);
 }
 
-function applySiteFavicon(customLogoUrl = "") {
-  const svgIcon = `
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-      <defs>
-        <linearGradient id="rsGemGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stop-color="#facc15" />
-          <stop offset="55%" stop-color="#d4a349" />
-          <stop offset="100%" stop-color="#7c2d12" />
-        </linearGradient>
-      </defs>
-      <rect width="64" height="64" rx="14" fill="#0c172a" />
-      <polygon points="32,10 52,26 32,54 12,26" fill="url(#rsGemGrad)" stroke="#fef08a" stroke-width="2" />
-      <polygon points="32,10 42,26 32,54 22,26" fill="#ffffff" fill-opacity="0.22" />
-    </svg>
-  `.trim();
-
-  const href = customLogoUrl
-    ? customLogoUrl
-    : `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgIcon)}`;
-
-  let link = document.querySelector("link[rel~='icon']");
-  if (!link) {
-    link = document.createElement("link");
-    link.rel = "icon";
-    document.head.appendChild(link);
-  }
-  link.type = customLogoUrl ? "image/png" : "image/svg+xml";
-  link.href = href;
-}
-
-document.addEventListener("DOMContentLoaded", () => applySiteFavicon());
-window.addEventListener("load", () => applySiteFavicon());
-setTimeout(() => applySiteFavicon(), 200);
-
-function applyHeaderBrandGoldAndSubtitle() {
-  const styleId = "rs-header-brand-gold-style";
-  if (!document.getElementById(styleId)) {
-    const style = document.createElement("style");
-    style.id = styleId;
-    style.textContent = `
-      .rs-brand-stack {
-        display: inline-flex;
-        flex-direction: column;
-        align-items: flex-start;
-        justify-content: center;
-        line-height: 1.05;
-        text-decoration: none !important;
-        white-space: nowrap;
-      }
-      .rs-brand-main-title {
-        font-size: 18px;
-        font-weight: 900;
-        letter-spacing: 0.5px;
-        color: #0c172a;
-      }
-      .rs-brand-subtitle {
-        margin-top: 3px;
-        font-size: 9px;
-        font-weight: 800;
-        letter-spacing: 1.5px;
-        text-transform: uppercase;
-        color: #9a6b26;
-      }
-    `;
-    document.head.appendChild(style);
-  }
-
-  const headerRoots = Array.from(document.querySelectorAll("header, nav"));
-  const candidates = headerRoots.flatMap((root) =>
-    Array.from(root.querySelectorAll("a, div, span, h1, h2, h3, strong, p"))
+function findFullHeroSection() {
+  const headings = Array.from(document.querySelectorAll("h1, h2"));
+  const heroHeading = headings.find((h) =>
+    (h.textContent || "").toLowerCase().includes("sunstone jewelry")
   );
+  if (heroHeading) {
+    let el = heroHeading.parentElement;
+    while (el && el !== document.body) {
+      const rect = el.getBoundingClientRect();
+      if (rect.width >= window.innerWidth * 0.85 && rect.height >= 260) {
+        return el;
+      }
+      el = el.parentElement;
+    }
+    return heroHeading.closest("section") || heroHeading.parentElement;
+  }
 
-  const brandEl = candidates.find((el) => {
-    if (el.closest(".rs-brand-stack") || el.querySelector(".rs-brand-stack")) return false;
-    const rawText = (el.textContent || "").replace(/\s+/g, " ").trim().toUpperCase();
+  const blocks = Array.from(document.querySelectorAll("section, div"));
+  return blocks.find((el) => {
     const rect = el.getBoundingClientRect();
-    const isTargetName =
-      rawText === "ROYAL SUNSTONE" ||
-      rawText === "ROYAL SUNSTONE JEWELS" ||
-      rawText === "ROYAL SUNSTONE GOLD";
-
     return (
-      isTargetName &&
-      rect.width > 0 &&
-      rect.height > 0 &&
-      rect.top >= 0 &&
-      rect.top < 140 &&
-      !el.querySelector("button, input, nav, ul")
+      !el.closest("header, nav") &&
+      rect.width >= window.innerWidth * 0.85 &&
+      rect.top >= 40 &&
+      rect.top < 240 &&
+      rect.height >= 260
     );
   });
-
-  if (!brandEl) return;
-
-  brandEl.classList.add("rs-brand-stack");
-  brandEl.innerHTML = `
-    <span class="rs-brand-main-title">ROYAL SUNSTONE GOLD</span>
-    <span class="rs-brand-subtitle">YOUR JEWELRY SOLUTION</span>
-  `;
 }
 
-document.addEventListener("DOMContentLoaded", applyHeaderBrandGoldAndSubtitle);
-window.addEventListener("load", applyHeaderBrandGoldAndSubtitle);
-setTimeout(applyHeaderBrandGoldAndSubtitle, 250);
-setTimeout(applyHeaderBrandGoldAndSubtitle, 800);
+function updateDotsOnly() {
+  const dots = document.querySelectorAll("#rsCarouselDots [data-slide-idx]");
+  dots.forEach((dot) => {
+    const idx = Number(dot.dataset.slideIdx);
+    dot.classList.toggle("active", idx === rsActiveSlideIndex);
+  });
+}
+
+function buildSlideshowTrack() {
+  injectDailySlideshowStyles();
+  const target = findFullHeroSection();
+  if (!target) return;
+
+  const dayTheme = DAILY_SLIDESHOW_THEMES[rsActiveDayIndex % DAILY_SLIDESHOW_THEMES.length];
+  const slides = dayTheme.slides;
+
+  let viewport = document.getElementById("rsCarouselViewport");
+  if (!viewport) {
+    viewport = document.createElement("div");
+    viewport.id = "rsCarouselViewport";
+    viewport.className = "rs-carousel-viewport";
+    target.innerHTML = "";
+    target.style.padding = "0";
+    target.style.margin = "0";
+    target.style.maxWidth = "100%";
+    target.style.width = "100%";
+    target.appendChild(viewport);
+
+    viewport.addEventListener("mouseenter", () => {
+      rsIsPaused = true;
+    });
+    viewport.addEventListener("mouseleave", () => {
+      rsIsPaused = false;
+    });
+  }
+
+  const renderSlides = [...slides, slides[0]];
+
+  viewport.innerHTML = `
+    <div id="rsCarouselTrack" class="rs-carousel-track" style="transform: translateX(-${rsActiveSlideIndex * 100}%);">
+      ${renderSlides
+        .map(
+          (slide) => `
+            <div class="rs-carousel-slide" style="background-image: url('${slide.bgImage}');">
+              <div class="rs-slide-overlay" style="background: ${slide.overlay};"></div>
+              <div class="rs-slide-inner">
+                <div class="rs-slide-badge">${slide.badge}</div>
+                <div class="rs-slide-headline">${slide.headline}</div>
+                <div class="rs-slide-offer-block">
+                  <span class="rs-slide-subtop">${slide.subTop}</span>
+                  <span class="rs-slide-big" style="color: ${slide.accent};">${slide.bigText}</span>
+                  <span class="rs-slide-bottom">${slide.bottomText}</span>
+                </div>
+                <p class="rs-slide-desc">${slide.desc}</p>
+                <div class="rs-slide-cta-row">
+                  <button type="button" class="rs-slide-btn-gold rs-shop-trigger">Shop Collection</button>
+                  <button type="button" class="rs-slide-btn-white rs-gallery-trigger">Explore Gallery &darr;</button>
+                </div>
+              </div>
+            </div>
+          `
+        )
+        .join("")}
+    </div>
+    <div id="rsCarouselDots" class="rs-carousel-dots">
+      ${slides
+        .map(
+          (_, i) =>
+            `<button type="button" class="rs-slide-dot ${i === rsActiveSlideIndex ? "active" : ""}" data-slide-idx="${i}" aria-label="Slide ${i + 1}"></button>`
+        )
+        .join("")}
+    </div>
+  `;
+
+  viewport.querySelectorAll(".rs-shop-trigger").forEach((btn) => {
+    btn.onclick = () => {
+      const el = document.querySelector("[class*='showcase'], main, #products") || document.body;
+      el.scrollIntoView({ behavior: "smooth" });
+    };
+  });
+
+  viewport.querySelectorAll(".rs-gallery-trigger").forEach((btn) => {
+    btn.onclick = () => {
+      const el = document.querySelector("[class*='gallery'], [class*='showcase']") || document.body;
+      el.scrollIntoView({ behavior: "smooth" });
+    };
+  });
+
+  viewport.querySelectorAll("[data-slide-idx]").forEach((dot) => {
+    dot.addEventListener("click", () => {
+      if (rsIsAnimating) return;
+      rsActiveSlideIndex = Number(dot.dataset.slideIdx);
+      const track = document.getElementById("rsCarouselTrack");
+      if (track) {
+        track.style.transition = "transform 0.75s cubic-bezier(0.22, 1, 0.36, 1)";
+        track.style.transform = `translateX(-${rsActiveSlideIndex * 100}%)`;
+      }
+      updateDotsOnly();
+    });
+  });
+}
+
+function advanceSlideHorizontal() {
+  if (rsIsPaused || rsIsAnimating) return;
+  const target = findFullHeroSection();
+  if (!target) return;
+
+  const todayIndex = new Date().getDay();
+  if (todayIndex !== rsActiveDayIndex) {
+    rsActiveDayIndex = todayIndex;
+    rsActiveSlideIndex = 0;
+    buildSlideshowTrack();
+    return;
+  }
+
+  let track = document.getElementById("rsCarouselTrack");
+  if (!track) {
+    buildSlideshowTrack();
+    track = document.getElementById("rsCarouselTrack");
+    if (!track) return;
+  }
+
+  const totalSlides = DAILY_SLIDESHOW_THEMES[rsActiveDayIndex].slides.length;
+  const nextIndex = rsActiveSlideIndex + 1;
+  rsIsAnimating = true;
+
+  track.style.transition = "transform 0.75s cubic-bezier(0.22, 1, 0.36, 1)";
+  track.style.transform = `translateX(-${nextIndex * 100}%)`;
+
+  if (nextIndex >= totalSlides) {
+    rsActiveSlideIndex = 0;
+    updateDotsOnly();
+    setTimeout(() => {
+      track.style.transition = "none";
+      track.style.transform = "translateX(0%)";
+      void track.offsetWidth;
+      track.style.transition = "transform 0.75s cubic-bezier(0.22, 1, 0.36, 1)";
+      rsIsAnimating = false;
+    }, 770);
+  } else {
+    rsActiveSlideIndex = nextIndex;
+    updateDotsOnly();
+    setTimeout(() => {
+      rsIsAnimating = false;
+    }, 770);
+  }
+}
+
+function startDailyBannerSlideshow(intervalMs = 5000) {
+  rsActiveDayIndex = new Date().getDay();
+  rsActiveSlideIndex = 0;
+  buildSlideshowTrack();
+
+  if (rsHeroTimer) clearInterval(rsHeroTimer);
+  rsHeroTimer = setInterval(advanceSlideHorizontal, intervalMs);
+}
+
+// 5. Initialize Everything Cleanly
+function initRoyalSunstoneGoldUI() {
+  applySiteFavicon();
+  applyHeaderBrandGoldAndSubtitle();
+  setupRegisterFirstAuthLayout();
+  startDailyBannerSlideshow(5000);
+}
+
+const rsUiObserver = new MutationObserver(() => {
+  applyHeaderBrandGoldAndSubtitle();
+  setupRegisterFirstAuthLayout();
+});
+
+document.addEventListener("DOMContentLoaded", () => {
+  initRoyalSunstoneGoldUI();
+  rsUiObserver.observe(document.body, { childList: true, subtree: true });
+});
+
+window.addEventListener("load", () => {
+  applySiteFavicon();
+  applyHeaderBrandGoldAndSubtitle();
+  setupRegisterFirstAuthLayout();
+  if (!document.getElementById("rsCarouselViewport")) {
+    startDailyBannerSlideshow(5000);
+  }
+});
