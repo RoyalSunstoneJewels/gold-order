@@ -1843,244 +1843,6 @@ function setupRegisterFirstAuthLayout() {
   showRegisterView();
 }
 
-/* =========================================================
-   ROYAL SUNSTONE GOLD — COMPLETE UI ENHANCEMENTS
-   1. Favicon Logo
-   2. Header Brand Title & Subtitle
-   3. Register-First Auth Layout + Multi-Country Codes
-   4. Full-Width Navy & Gold Daily Slideshow (5s Horizontal)
-   ========================================================= */
-
-// 1. Browser Tab Favicon Logo
-function applySiteFavicon(customLogoUrl = "") {
-  const svgIcon = `
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-      <defs>
-        <linearGradient id="rsGemGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stop-color="#facc15" />
-          <stop offset="55%" stop-color="#d4a349" />
-          <stop offset="100%" stop-color="#7c2d12" />
-        </linearGradient>
-      </defs>
-      <rect width="64" height="64" rx="14" fill="#0c172a" />
-      <polygon points="32,10 52,26 32,54 12,26" fill="url(#rsGemGrad)" stroke="#fef08a" stroke-width="2" />
-      <polygon points="32,10 42,26 32,54 22,26" fill="#ffffff" fill-opacity="0.22" />
-    </svg>
-  `.trim();
-
-  const href = customLogoUrl
-    ? customLogoUrl
-    : `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgIcon)}`;
-
-  let link = document.querySelector("link[rel~='icon']");
-  if (!link) {
-    link = document.createElement("link");
-    link.rel = "icon";
-    document.head.appendChild(link);
-  }
-  link.type = customLogoUrl ? "image/png" : "image/svg+xml";
-  link.href = href;
-}
-
-// 2. Header Brand Name & Subtitle
-function applyHeaderBrandGoldAndSubtitle() {
-  const styleId = "rs-header-brand-gold-style";
-  if (!document.getElementById(styleId)) {
-    const style = document.createElement("style");
-    style.id = styleId;
-    style.textContent = `
-      .rs-brand-stack {
-        display: inline-flex;
-        flex-direction: column;
-        align-items: flex-start;
-        justify-content: center;
-        line-height: 1.05;
-        text-decoration: none !important;
-        white-space: nowrap;
-      }
-      .rs-brand-main-title {
-        font-family: Georgia, "Times New Roman", serif;
-        font-size: 18px;
-        font-weight: 900;
-        letter-spacing: 0.5px;
-        color: #0c172a;
-      }
-      .rs-brand-subtitle {
-        margin-top: 3px;
-        font-size: 9px;
-        font-weight: 800;
-        letter-spacing: 1.5px;
-        text-transform: uppercase;
-        color: #9a6b26;
-      }
-    `;
-    document.head.appendChild(style);
-  }
-
-  const headerRoots = Array.from(document.querySelectorAll("header, nav"));
-  const candidates = headerRoots.flatMap((root) =>
-    Array.from(root.querySelectorAll("a, div, span, h1, h2, h3, strong, p"))
-  );
-
-  const brandEl = candidates.find((el) => {
-    if (el.closest(".rs-brand-stack") || el.querySelector(".rs-brand-stack")) return false;
-    const rawText = (el.textContent || "").replace(/\s+/g, " ").trim().toUpperCase();
-    const rect = el.getBoundingClientRect();
-    const isTargetName =
-      rawText === "ROYAL SUNSTONE" ||
-      rawText === "ROYAL SUNSTONE JEWELS" ||
-      rawText === "ROYAL SUNSTONE GOLD";
-
-    return (
-      isTargetName &&
-      rect.width > 0 &&
-      rect.height > 0 &&
-      rect.top >= 0 &&
-      rect.top < 140 &&
-      !el.querySelector("button, input, nav, ul")
-    );
-  });
-
-  if (!brandEl) return;
-
-  brandEl.classList.add("rs-brand-stack");
-  brandEl.innerHTML = `
-    <span class="rs-brand-main-title">ROYAL SUNSTONE GOLD</span>
-    <span class="rs-brand-subtitle">YOUR JEWELRY SOLUTION</span>
-  `;
-}
-
-// 3. Country Codes & Register-First Auth Modal
-const COUNTRY_CODES_LIST = [
-  { code: "+880", label: "BAN (+880)" },
-  { code: "+91", label: "IND (+91)" },
-  { code: "+92", label: "PAK (+92)" },
-  { code: "+966", label: "KSA (+966)" },
-  { code: "+971", label: "UAE (+971)" },
-  { code: "+974", label: "QAT (+974)" },
-  { code: "+965", label: "KWT (+965)" },
-  { code: "+968", label: "OMN (+968)" },
-  { code: "+973", label: "BHR (+973)" },
-  { code: "+60", label: "MYS (+60)" },
-  { code: "+65", label: "SGP (+65)" },
-  { code: "+44", label: "UK (+44)" },
-  { code: "+1", label: "USA/CAN (+1)" },
-  { code: "+61", label: "AUS (+61)" },
-  { code: "+39", label: "ITA (+39)" },
-  { code: "+49", label: "DEU (+49)" },
-  { code: "+33", label: "FRA (+33)" },
-  { code: "+34", label: "ESP (+34)" },
-  { code: "+81", label: "JPN (+81)" },
-  { code: "+82", label: "KOR (+82)" },
-  { code: "+90", label: "TUR (+90)" },
-  { code: "+20", label: "EGY (+20)" },
-  { code: "+27", label: "ZAF (+27)" },
-  { code: "+62", label: "IDN (+62)" },
-  { code: "+66", label: "THA (+66)" },
-  { code: "+977", label: "NPL (+977)" },
-  { code: "+94", label: "LKA (+94)" }
-];
-
-function populateAllCountrySelects(root = document) {
-  const selects = root.querySelectorAll("select");
-  selects.forEach((sel) => {
-    const firstOpt = sel.options[0]?.textContent || "";
-    const isPhoneCodeSelect =
-      sel.dataset.countrySelect === "1" ||
-      firstOpt.includes("+880") ||
-      firstOpt.includes("BAN");
-
-    if (!isPhoneCodeSelect || sel.dataset.populated === "1") return;
-
-    const currentVal = sel.value || "+880";
-    sel.innerHTML = COUNTRY_CODES_LIST.map(
-      (c) => `<option value="${c.code}">${c.label}</option>`
-    ).join("");
-    sel.value = COUNTRY_CODES_LIST.some((c) => c.code === currentVal)
-      ? currentVal
-      : "+880";
-    sel.dataset.populated = "1";
-  });
-}
-
-function setupRegisterFirstAuthLayout() {
-  populateAllCountrySelects(document);
-
-  const forms = Array.from(document.querySelectorAll("form")).filter((f) => {
-    const hasPassword = Boolean(f.querySelector("input[type='password']"));
-    const hasNameInput = Boolean(
-      f.querySelector("input[placeholder*='name' i], input[name*='name' i], input[id*='name' i]")
-    );
-    return hasPassword || hasNameInput;
-  });
-
-  if (forms.length < 2) return;
-
-  const modalBox =
-    forms[0].closest(".modal, .modal-card, .modal-content, .auth-modal, .dialog, [role='dialog']") ||
-    forms[0].parentElement;
-
-  if (!modalBox || modalBox.dataset.authArranged === "1") return;
-
-  const loginForm =
-    forms.find(
-      (f) => !f.querySelector("input[placeholder*='name' i], input[name*='name' i], input[id*='name' i]")
-    ) || forms[0];
-  const registerForm = forms.find((f) => f !== loginForm) || forms[1];
-
-  Array.from(modalBox.children).forEach((child) => {
-    const txt = (child.textContent || "").trim();
-    if (
-      child !== loginForm &&
-      child !== registerForm &&
-      !child.contains(loginForm) &&
-      !child.contains(registerForm) &&
-      (txt.includes("Don't have an account") || txt.includes("Already have an account"))
-    ) {
-      child.style.display = "none";
-    }
-  });
-
-  const switchBar = document.createElement("div");
-  switchBar.style.cssText =
-    "margin-top: 14px; padding-top: 12px; border-top: 1px solid #e5e7eb; text-align: center; font-size: 13.5px; color: #374151;";
-
-  function setModalHeading(text) {
-    const headings = Array.from(modalBox.querySelectorAll("h1, h2, h3, h4"));
-    const mainHeading =
-      headings.find((h) => {
-        const t = (h.textContent || "").trim().toLowerCase();
-        return t === "login" || t === "register" || t === "sign in";
-      }) || headings[0];
-    if (mainHeading) mainHeading.textContent = text;
-  }
-
-  function showRegisterView() {
-    setModalHeading("Register");
-    registerForm.style.display = "block";
-    loginForm.style.display = "none";
-    switchBar.innerHTML = `Already have an account? <button type="button" id="rsSwitchToLogin" style="background:none;border:none;color:#0f172a;font-weight:700;text-decoration:underline;cursor:pointer;padding:0 2px;">Login</button>`;
-    document.getElementById("rsSwitchToLogin").onclick = showLoginView;
-  }
-
-  function showLoginView() {
-    setModalHeading("Login");
-    loginForm.style.display = "block";
-    registerForm.style.display = "none";
-    switchBar.innerHTML = `Don't have an account? <button type="button" id="rsSwitchToRegister" style="background:none;border:none;color:#0f172a;font-weight:700;text-decoration:underline;cursor:pointer;padding:0 2px;">Register</button>`;
-    document.getElementById("rsSwitchToRegister").onclick = showRegisterView;
-  }
-
-  if (registerForm.parentNode === loginForm.parentNode) {
-    registerForm.parentNode.insertBefore(registerForm, loginForm);
-  }
-  loginForm.parentNode.appendChild(switchBar);
-  modalBox.dataset.authArranged = "1";
-
-  showRegisterView();
-}
-
-// 4. Full-Width Navy & Gold Daily Slideshow (Serif Font + 5s Horizontal Slide)
 const DAILY_SLIDESHOW_THEMES = [
   {
     dayName: "SUNDAY",
@@ -2091,9 +1853,9 @@ const DAILY_SLIDESHOW_THEMES = [
         subTop: "UP TO",
         bigText: "45% OFF*",
         bottomText: "HANDCRAFTED RINGS & NECKLACES",
-        desc: "Luminous sunstone jewelry crafted for royalty with exclusive weekend privileges.",
-        accent: "#facc15",
-        overlay: "linear-gradient(125deg, rgba(12, 23, 42, 0.84), rgba(184, 138, 59, 0.52))",
+        desc: "Exclusive Sunday sparkle across luminous sunstone pieces.",
+        accent: "#f59e0b",
+        overlay: "linear-gradient(125deg, rgba(12, 23, 42, 0.78), rgba(107, 17, 27, 0.62))",
         bgImage: "./images/product-1.jpg"
       },
       {
@@ -2103,8 +1865,8 @@ const DAILY_SLIDESHOW_THEMES = [
         bigText: "SUNSTONE",
         bottomText: "PRECISION CUT & RADIANT FINISH",
         desc: "Every piece is crafted to catch light from every angle.",
-        accent: "#fde047",
-        overlay: "linear-gradient(135deg, rgba(15, 31, 61, 0.85), rgba(212, 163, 73, 0.48))",
+        accent: "#fbbf24",
+        overlay: "linear-gradient(125deg, rgba(24, 16, 6, 0.8), rgba(180, 138, 59, 0.56))",
         bgImage: "./images/product-6.jpg"
       },
       {
@@ -2114,8 +1876,8 @@ const DAILY_SLIDESHOW_THEMES = [
         bigText: "BONUS*",
         bottomText: "DAILY ORDER & COLLECTION PERKS",
         desc: "Unlock smooth order confirmations and curated daily privileges.",
-        accent: "#f59e0b",
-        overlay: "linear-gradient(120deg, rgba(10, 20, 38, 0.86), rgba(184, 138, 59, 0.55))",
+        accent: "#38bdf8",
+        overlay: "linear-gradient(125deg, rgba(15, 23, 42, 0.82), rgba(30, 58, 138, 0.58))",
         bgImage: "./images/product-14.jpg"
       },
       {
@@ -2125,8 +1887,8 @@ const DAILY_SLIDESHOW_THEMES = [
         bigText: "JEWELRY",
         bottomText: "BRACELETS, EARRINGS & PENDANTS",
         desc: "Sophisticated designs made to elevate your signature style.",
-        accent: "#fcd34d",
-        overlay: "linear-gradient(130deg, rgba(13, 27, 54, 0.84), rgba(196, 150, 62, 0.5))",
+        accent: "#fda4af",
+        overlay: "linear-gradient(125deg, rgba(28, 14, 24, 0.8), rgba(136, 19, 55, 0.6))",
         bgImage: "./images/product-22.jpg"
       }
     ]
@@ -2140,9 +1902,9 @@ const DAILY_SLIDESHOW_THEMES = [
         subTop: "FLAT",
         bigText: "35% OFF*",
         bottomText: "FINE GOLD & SUNSTONE EDIT",
-        desc: "Start your week with radiant sunstone brilliance and special rewards.",
-        accent: "#facc15",
-        overlay: "linear-gradient(125deg, rgba(12, 23, 42, 0.84), rgba(184, 138, 59, 0.52))",
+        desc: "Kick off Monday with bold brilliance and special savings.",
+        accent: "#fbbf24",
+        overlay: "linear-gradient(125deg, rgba(24, 16, 6, 0.8), rgba(180, 138, 59, 0.6))",
         bgImage: "./images/product-12.jpg"
       },
       {
@@ -2152,8 +1914,8 @@ const DAILY_SLIDESHOW_THEMES = [
         bigText: "200 ITEMS",
         bottomText: "SIGNATURE GEMSTONE GALLERY",
         desc: "Explore freshly curated rings and statement pieces.",
-        accent: "#fde047",
-        overlay: "linear-gradient(135deg, rgba(15, 31, 61, 0.85), rgba(212, 163, 73, 0.48))",
+        accent: "#f59e0b",
+        overlay: "linear-gradient(125deg, rgba(12, 23, 42, 0.78), rgba(15, 118, 110, 0.58))",
         bgImage: "./images/product-18.jpg"
       },
       {
@@ -2163,8 +1925,8 @@ const DAILY_SLIDESHOW_THEMES = [
         bigText: "25 ORDERS",
         bottomText: "SMOOTH & REWARDING WORKFLOW",
         desc: "Confirm orders effortlessly with real-time progress.",
-        accent: "#f59e0b",
-        overlay: "linear-gradient(120deg, rgba(10, 20, 38, 0.86), rgba(184, 138, 59, 0.55))",
+        accent: "#5eead4",
+        overlay: "linear-gradient(125deg, rgba(10, 15, 29, 0.82), rgba(12, 74, 110, 0.6))",
         bgImage: "./images/product-31.jpg"
       }
     ]
@@ -2179,8 +1941,8 @@ const DAILY_SLIDESHOW_THEMES = [
         bigText: "50% OFF*",
         bottomText: "EARRINGS, CHAINS & BRACELETS",
         desc: "High-impact Tuesday offers on luminous statement jewelry.",
-        accent: "#facc15",
-        overlay: "linear-gradient(125deg, rgba(12, 23, 42, 0.84), rgba(184, 138, 59, 0.52))",
+        accent: "#38bdf8",
+        overlay: "linear-gradient(125deg, rgba(15, 23, 42, 0.8), rgba(30, 58, 138, 0.62))",
         bgImage: "./images/product-25.jpg"
       },
       {
@@ -2190,8 +1952,8 @@ const DAILY_SLIDESHOW_THEMES = [
         bigText: "ROYALTY",
         bottomText: "WARM TONES & TIMELESS CHARM",
         desc: "Crafted for unforgettable occasions and everyday elegance.",
-        accent: "#fde047",
-        overlay: "linear-gradient(135deg, rgba(15, 31, 61, 0.85), rgba(212, 163, 73, 0.48))",
+        accent: "#facc15",
+        overlay: "linear-gradient(125deg, rgba(28, 18, 8, 0.8), rgba(146, 64, 14, 0.62))",
         bgImage: "./images/product-37.jpg"
       },
       {
@@ -2201,8 +1963,8 @@ const DAILY_SLIDESHOW_THEMES = [
         bigText: "VIP HELP",
         bottomText: "INSTANT GUIDANCE & ASSISTANCE",
         desc: "Dedicated support whenever you need help with orders or account.",
-        accent: "#f59e0b",
-        overlay: "linear-gradient(120deg, rgba(10, 20, 38, 0.86), rgba(184, 138, 59, 0.55))",
+        accent: "#a5f3fc",
+        overlay: "linear-gradient(125deg, rgba(12, 23, 42, 0.8), rgba(107, 17, 27, 0.6))",
         bgImage: "./images/product-45.jpg"
       }
     ]
@@ -2217,8 +1979,8 @@ const DAILY_SLIDESHOW_THEMES = [
         bigText: "40% OFF*",
         bottomText: "NECKLACES & PENDANT SETS",
         desc: "Midweek brilliance designed to brighten your showcase.",
-        accent: "#facc15",
-        overlay: "linear-gradient(125deg, rgba(12, 23, 42, 0.84), rgba(184, 138, 59, 0.52))",
+        accent: "#fda4af",
+        overlay: "linear-gradient(125deg, rgba(20, 12, 28, 0.8), rgba(136, 19, 55, 0.62))",
         bgImage: "./images/product-40.jpg"
       },
       {
@@ -2228,8 +1990,8 @@ const DAILY_SLIDESHOW_THEMES = [
         bigText: "SHIMMER",
         bottomText: "NATURAL GOLDEN REFLECTIONS",
         desc: "Authentic sunstone beauty paired with refined settings.",
-        accent: "#fde047",
-        overlay: "linear-gradient(135deg, rgba(15, 31, 61, 0.85), rgba(212, 163, 73, 0.48))",
+        accent: "#fcd34d",
+        overlay: "linear-gradient(125deg, rgba(12, 23, 42, 0.78), rgba(180, 138, 59, 0.58))",
         bgImage: "./images/product-52.jpg"
       },
       {
@@ -2239,8 +2001,8 @@ const DAILY_SLIDESHOW_THEMES = [
         bigText: "REWARDS",
         bottomText: "DAILY CHECK-IN & ORDER FLOW",
         desc: "Keep your streak active and enjoy steady daily benefits.",
-        accent: "#f59e0b",
-        overlay: "linear-gradient(120deg, rgba(10, 20, 38, 0.86), rgba(184, 138, 59, 0.55))",
+        accent: "#86efac",
+        overlay: "linear-gradient(125deg, rgba(15, 23, 42, 0.8), rgba(22, 101, 52, 0.58))",
         bgImage: "./images/product-64.jpg"
       }
     ]
@@ -2255,8 +2017,8 @@ const DAILY_SLIDESHOW_THEMES = [
         bigText: "30% OFF*",
         bottomText: "BRIDAL & GALA COLLECTIONS",
         desc: "Regal pieces crafted for grand moments and celebrations.",
-        accent: "#facc15",
-        overlay: "linear-gradient(125deg, rgba(12, 23, 42, 0.84), rgba(184, 138, 59, 0.52))",
+        accent: "#5eead4",
+        overlay: "linear-gradient(125deg, rgba(12, 23, 42, 0.78), rgba(15, 118, 110, 0.6))",
         bgImage: "./images/product-58.jpg"
       },
       {
@@ -2266,8 +2028,8 @@ const DAILY_SLIDESHOW_THEMES = [
         bigText: "EDITION",
         bottomText: "BOLD CONTRAST & LUXURY FEEL",
         desc: "Standout designs with rich depth and polished shine.",
-        accent: "#fde047",
-        overlay: "linear-gradient(135deg, rgba(15, 31, 61, 0.85), rgba(212, 163, 73, 0.48))",
+        accent: "#f59e0b",
+        overlay: "linear-gradient(125deg, rgba(24, 16, 6, 0.8), rgba(107, 17, 27, 0.62))",
         bgImage: "./images/product-71.jpg"
       },
       {
@@ -2277,8 +2039,8 @@ const DAILY_SLIDESHOW_THEMES = [
         bigText: "EXPERIENCE",
         bottomText: "INSTANT BALANCE & PROFIT VIEW",
         desc: "Track completed orders and daily profit effortlessly.",
-        accent: "#f59e0b",
-        overlay: "linear-gradient(120deg, rgba(10, 20, 38, 0.86), rgba(184, 138, 59, 0.55))",
+        accent: "#93c5fd",
+        overlay: "linear-gradient(125deg, rgba(12, 23, 42, 0.8), rgba(30, 58, 138, 0.58))",
         bgImage: "./images/product-82.jpg"
       }
     ]
@@ -2293,8 +2055,8 @@ const DAILY_SLIDESHOW_THEMES = [
         bigText: "55% OFF*",
         bottomText: "ALL SIGNATURE JEWELRY",
         desc: "Our biggest Friday showcase with luminous gemstone deals.",
-        accent: "#facc15",
-        overlay: "linear-gradient(125deg, rgba(12, 23, 42, 0.84), rgba(184, 138, 59, 0.52))",
+        accent: "#fcd34d",
+        overlay: "linear-gradient(125deg, rgba(28, 18, 8, 0.8), rgba(146, 64, 14, 0.65))",
         bgImage: "./images/product-75.jpg"
       },
       {
@@ -2304,8 +2066,8 @@ const DAILY_SLIDESHOW_THEMES = [
         bigText: "200 PIECES",
         bottomText: "RINGS, NECKLACES & EARRINGS",
         desc: "Browse our full collection crafted with care.",
-        accent: "#fde047",
-        overlay: "linear-gradient(135deg, rgba(15, 31, 61, 0.85), rgba(212, 163, 73, 0.48))",
+        accent: "#f59e0b",
+        overlay: "linear-gradient(125deg, rgba(12, 23, 42, 0.78), rgba(107, 17, 27, 0.6))",
         bgImage: "./images/product-88.jpg"
       },
       {
@@ -2315,8 +2077,8 @@ const DAILY_SLIDESHOW_THEMES = [
         bigText: "OFFERS*",
         bottomText: "LIMITED TIME FRIDAY HIGHLIGHT",
         desc: "Don't miss today's standout styles and offers.",
-        accent: "#f59e0b",
-        overlay: "linear-gradient(120deg, rgba(10, 20, 38, 0.86), rgba(184, 138, 59, 0.55))",
+        accent: "#fde047",
+        overlay: "linear-gradient(125deg, rgba(20, 12, 28, 0.8), rgba(180, 138, 59, 0.6))",
         bgImage: "./images/product-96.jpg"
       }
     ]
@@ -2332,7 +2094,7 @@ const DAILY_SLIDESHOW_THEMES = [
         bottomText: "EXCLUSIVE WEEKEND JEWELRY",
         desc: "Eye-catching brilliance and bold offers all Saturday long.",
         accent: "#facc15",
-        overlay: "linear-gradient(125deg, rgba(12, 23, 42, 0.84), rgba(184, 138, 59, 0.52))",
+        overlay: "linear-gradient(125deg, rgba(10, 15, 29, 0.82), rgba(184, 138, 59, 0.62))",
         bgImage: "./images/product-90.jpg"
       },
       {
@@ -2342,8 +2104,8 @@ const DAILY_SLIDESHOW_THEMES = [
         bigText: "PERFECTION",
         bottomText: "LUMINOUS STONE & MODERN CLASS",
         desc: "Designed for people who love bold, refined elegance.",
-        accent: "#fde047",
-        overlay: "linear-gradient(135deg, rgba(15, 31, 61, 0.85), rgba(212, 163, 73, 0.48))",
+        accent: "#38bdf8",
+        overlay: "linear-gradient(125deg, rgba(15, 23, 42, 0.8), rgba(30, 58, 138, 0.6))",
         bgImage: "./images/product-105.jpg"
       },
       {
@@ -2353,8 +2115,8 @@ const DAILY_SLIDESHOW_THEMES = [
         bigText: "COLLECTION",
         bottomText: "INSTANT PREVIEW & ORDER FLOW",
         desc: "Step into the weekend with radiant gemstone pieces.",
-        accent: "#f59e0b",
-        overlay: "linear-gradient(120deg, rgba(10, 20, 38, 0.86), rgba(184, 138, 59, 0.55))",
+        accent: "#fda4af",
+        overlay: "linear-gradient(125deg, rgba(28, 14, 24, 0.8), rgba(136, 19, 55, 0.6))",
         bgImage: "./images/product-118.jpg"
       }
     ]
@@ -2380,8 +2142,7 @@ function injectDailySlideshowStyles() {
       overflow: hidden;
       margin: 0;
       padding: 0;
-      background: linear-gradient(125deg, #0c172a 0%, #162642 55%, #8a6220 100%);
-      font-family: Georgia, "Times New Roman", serif;
+      background: #0c172a;
     }
     .rs-carousel-track {
       display: flex;
@@ -2405,7 +2166,6 @@ function injectDailySlideshowStyles() {
       background-position: center;
       padding: 56px 24px;
       overflow: hidden;
-      font-family: Georgia, "Times New Roman", serif;
     }
     .rs-slide-overlay {
       position: absolute;
@@ -2417,67 +2177,57 @@ function injectDailySlideshowStyles() {
       z-index: 2;
       max-width: 1060px;
       width: 100%;
-      font-family: Georgia, "Times New Roman", serif;
     }
     .rs-slide-badge {
       display: inline-block;
-      padding: 5px 15px;
+      padding: 5px 14px;
       border-radius: 999px;
       font-size: 11.5px;
-      font-weight: 700;
-      letter-spacing: 2px;
-      background: linear-gradient(90deg, rgba(12, 23, 42, 0.72), rgba(184, 138, 59, 0.55));
-      border: 1px solid rgba(250, 204, 21, 0.45);
-      color: #fde68a;
+      font-weight: 800;
+      letter-spacing: 1.8px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.28);
       margin-bottom: 12px;
+      backdrop-filter: blur(4px);
     }
     .rs-slide-headline {
-      font-family: Georgia, "Times New Roman", serif;
-      font-size: clamp(38px, 7.2vw, 78px);
-      font-weight: 700;
-      line-height: 1.04;
-      letter-spacing: -0.01em;
+      font-size: clamp(40px, 7.8vw, 88px);
+      font-weight: 900;
+      line-height: 0.96;
+      letter-spacing: -0.02em;
       text-transform: uppercase;
-      color: #ffffff;
-      text-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+      text-shadow: 0 12px 30px rgba(0, 0, 0, 0.48);
     }
     .rs-slide-offer-block {
       margin-top: 14px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 3px;
+      gap: 2px;
     }
     .rs-slide-subtop {
-      font-family: Georgia, "Times New Roman", serif;
-      font-size: clamp(13px, 1.8vw, 17px);
-      font-weight: 700;
-      letter-spacing: 2.8px;
+      font-size: clamp(13px, 1.9vw, 17px);
+      font-weight: 800;
+      letter-spacing: 3px;
       text-transform: uppercase;
-      color: #fef3c7;
     }
     .rs-slide-big {
-      font-family: Georgia, "Times New Roman", serif;
-      font-size: clamp(44px, 7.8vw, 84px);
-      font-weight: 700;
-      line-height: 1.02;
-      text-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+      font-size: clamp(46px, 8.2vw, 90px);
+      font-weight: 900;
+      line-height: 1;
+      text-shadow: 0 12px 32px rgba(0, 0, 0, 0.52);
     }
     .rs-slide-bottom {
       margin-top: 6px;
-      font-family: Georgia, "Times New Roman", serif;
       font-size: clamp(12px, 1.7vw, 15.5px);
-      font-weight: 700;
-      letter-spacing: 2px;
+      font-weight: 800;
+      letter-spacing: 2.2px;
       text-transform: uppercase;
-      color: #f8fafc;
     }
     .rs-slide-desc {
       max-width: 620px;
       margin: 14px auto 22px;
-      font-family: Georgia, "Times New Roman", serif;
       font-size: 15px;
-      line-height: 1.55;
       color: rgba(255, 255, 255, 0.92);
     }
     .rs-slide-cta-row {
@@ -2487,24 +2237,22 @@ function injectDailySlideshowStyles() {
       flex-wrap: wrap;
     }
     .rs-slide-btn-gold {
-      background: linear-gradient(135deg, #c8963e, #a97624);
+      background: #d4a349;
       color: #ffffff;
-      border: 1px solid rgba(254, 240, 138, 0.35);
+      border: none;
       padding: 12px 24px;
       border-radius: 8px;
-      font-family: Georgia, "Times New Roman", serif;
-      font-weight: 700;
+      font-weight: 800;
       font-size: 14px;
       cursor: pointer;
     }
     .rs-slide-btn-white {
       background: #ffffff;
-      color: #0c172a;
+      color: #0f172a;
       border: none;
       padding: 12px 22px;
       border-radius: 8px;
-      font-family: Georgia, "Times New Roman", serif;
-      font-weight: 700;
+      font-weight: 800;
       font-size: 14px;
       cursor: pointer;
     }
@@ -2531,7 +2279,7 @@ function injectDailySlideshowStyles() {
     }
     .rs-slide-dot.active {
       width: 26px;
-      background: #facc15;
+      background: #ffffff;
     }
   `;
   document.head.appendChild(style);
@@ -2724,29 +2472,6 @@ function startDailyBannerSlideshow(intervalMs = 5000) {
   rsHeroTimer = setInterval(advanceSlideHorizontal, intervalMs);
 }
 
-// 5. Initialize Everything Cleanly
-function initRoyalSunstoneGoldUI() {
-  applySiteFavicon();
-  applyHeaderBrandGoldAndSubtitle();
-  setupRegisterFirstAuthLayout();
-  startDailyBannerSlideshow(5000);
-}
-
-const rsUiObserver = new MutationObserver(() => {
-  applyHeaderBrandGoldAndSubtitle();
-  setupRegisterFirstAuthLayout();
-});
-
-document.addEventListener("DOMContentLoaded", () => {
-  initRoyalSunstoneGoldUI();
-  rsUiObserver.observe(document.body, { childList: true, subtree: true });
-});
-
-window.addEventListener("load", () => {
-  applySiteFavicon();
-  applyHeaderBrandGoldAndSubtitle();
-  setupRegisterFirstAuthLayout();
-  if (!document.getElementById("rsCarouselViewport")) {
-    startDailyBannerSlideshow(5000);
-  }
-});
+document.addEventListener("DOMContentLoaded", () => startDailyBannerSlideshow(5000));
+window.addEventListener("load", () => startDailyBannerSlideshow(5000));
+setTimeout(() => startDailyBannerSlideshow(5000), 250);
