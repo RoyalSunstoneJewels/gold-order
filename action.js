@@ -2634,3 +2634,40 @@ function renderRoyalSunstoneOrderScreen({
 
   paint();
 }
+
+function autoHookRoyalSunstoneOrderScreen() {
+  const candidates = Array.from(document.querySelectorAll("section, div, main"));
+  const orderBox = candidates.find((el) => {
+    if (el.id === "rsOrderHookApplied" || el.querySelector("#rsStartStepBtn")) return false;
+    const text = el.textContent || "";
+    const hasOrderContext =
+      (text.includes("Royal Sunstone Order") || text.includes("Snatch Orders") || text.includes("Progress:")) &&
+      (text.includes("/ 25") || text.includes("/ 50") || text.includes("Start "));
+    const rect = el.getBoundingClientRect();
+    return hasOrderContext && rect.width > 300 && rect.height > 200;
+  });
+
+  if (!orderBox) return;
+
+  const fullText = orderBox.textContent || "";
+  const matchTotal = fullText.match(/Progress:\s*\d+\s*\/\s*(\d+)/i) || fullText.match(/Start\s+\d+\s*\/\s*(\d+)/i);
+  const detectedTotal = matchTotal ? Number(matchTotal[1]) : 25;
+
+  orderBox.id = "rsOrderHookApplied";
+  renderRoyalSunstoneOrderScreen({
+    totalOrders: detectedTotal || 25,
+    containerSelector: "#rsOrderHookApplied"
+  });
+}
+
+const rsOrderObserver = new MutationObserver(() => {
+  autoHookRoyalSunstoneOrderScreen();
+});
+
+document.addEventListener("DOMContentLoaded", () => {
+  autoHookRoyalSunstoneOrderScreen();
+  rsOrderObserver.observe(document.body, { childList: true, subtree: true });
+});
+
+setTimeout(autoHookRoyalSunstoneOrderScreen, 300);
+setTimeout(autoHookRoyalSunstoneOrderScreen, 900);
