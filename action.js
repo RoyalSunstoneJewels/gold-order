@@ -2475,3 +2475,199 @@ function startDailyBannerSlideshow(intervalMs = 5000) {
 document.addEventListener("DOMContentLoaded", () => startDailyBannerSlideshow(5000));
 window.addEventListener("load", () => startDailyBannerSlideshow(5000));
 setTimeout(() => startDailyBannerSlideshow(5000), 250);
+
+function renderRoyalSunstoneOrderScreen({
+  totalOrders = 25,
+  targetProfit = 500,
+  testCredit = 10000,
+  walletBalance = 5500,
+  products = [],
+  containerSelector = "#snatchOrderScreen, .snatch-order-container, main"
+} = {}) {
+  const container = document.querySelector(containerSelector);
+  if (!container) return;
+
+  const count = Math.max(1, Number(totalOrders) || 25);
+  let completed = 0;
+
+  const orders = Array.from({ length: count }, (_, i) => {
+    const p = products[i % Math.max(1, products.length)] || {};
+    const orderFund = Number(p.orderFund || p.price) || (300 + ((i * 45) % 350));
+    const commission = Number(p.commission) || 20;
+    const reviews = Number(p.reviews) || (2400 + ((i * 1937) % 16000));
+    return {
+      index: i + 1,
+      title: p.title || p.name || `Royal Sunstone Piece — Allocation #${i + 1}`,
+      image: p.image || `./images/product-${(i % 120) + 1}.jpg`,
+      reviews: reviews.toLocaleString(),
+      orderFund: orderFund.toFixed(2),
+      commission: commission.toFixed(2),
+      status: "pending"
+    };
+  });
+
+  function getFiveRows() {
+    return orders.filter((item) => item.status === "pending").slice(0, 5);
+  }
+
+  function paint() {
+    const visibleFive = getFiveRows();
+    const currentProfit = (completed * (Number(targetProfit) / count)).toFixed(2);
+    const nextStep = Math.min(completed + 1, count);
+
+    container.innerHTML = `
+      <div style="max-width: 980px; margin: 18px auto; padding: 0 14px; font-family: system-ui, -apple-system, sans-serif; color: #0f172a;">
+        <div style="font-size: 12px; color: #64748b; margin-bottom: 6px;">Home &gt; Snatch Orders</div>
+        <h2 style="font-size: 28px; font-weight: 800; margin: 0 0 16px;">Royal Sunstone Order</h2>
+
+        <div style="display: flex; gap: 10px; margin-bottom: 18px; border-bottom: 1px solid #e2e8f0; padding-bottom: 12px;">
+          <button type="button" id="rsTabCollection" style="background: #0f172a; color: #ffffff; border: none; padding: 9px 16px; border-radius: 8px; font-weight: 700; font-size: 13px; cursor: pointer;">
+            Collection (${count})
+          </button>
+          <button type="button" id="rsTabDescription" style="background: #f1f5f9; color: #1e293b; border: none; padding: 9px 16px; border-radius: 8px; font-weight: 700; font-size: 13px; cursor: pointer;">
+            Description
+          </button>
+        </div>
+
+        <div id="rsOrderItemsPanel">
+          ${
+            visibleFive.length
+              ? visibleFive
+                  .map(
+                    (item, idx) => `
+                  <div class="rs-order-row" data-order-index="${item.index}" style="display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 14px 6px; border-bottom: 1px solid #e2e8f0; cursor: pointer;">
+                    <div style="display: flex; align-items: center; gap: 14px; min-width: 0;">
+                      <span style="width: 26px; height: 26px; border-radius: 999px; background: #0f172a; color: #ffffff; font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                        ${idx + 1}
+                      </span>
+                      <img src="${item.image}" alt="${item.title}" style="width: 54px; height: 54px; object-fit: cover; border-radius: 8px; flex-shrink: 0; border: 1px solid #e2e8f0;" />
+                      <div style="min-width: 0;">
+                        <div style="font-size: 15px; font-weight: 700; color: #0f172a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                          ${item.title}
+                        </div>
+                        <div style="font-size: 12.5px; color: #475569; margin-top: 3px;">
+                          &#9733; ${item.reviews} Reviews &bull; Order Fund: &#2547;${item.orderFund} &bull; Commission: +&#2547;${item.commission}
+                        </div>
+                      </div>
+                    </div>
+                    <span style="color: #64748b; font-size: 18px; flex-shrink: 0;">&rsaquo;</span>
+                  </div>
+                `
+                  )
+                  .join("")
+              : `<div style="padding: 24px; text-align: center; font-weight: 700; color: #0f172a; border-bottom: 1px solid #e2e8f0;">
+                  All ${count} orders completed.
+                </div>`
+          }
+        </div>
+
+        <div id="rsOrderDescPanel" style="display: none; padding: 16px; background: #f8fafc; border-radius: 8px; margin-top: 8px; font-size: 14px; color: #334155;">
+          Batch size: <strong>${count} Orders</strong>. Up to <strong>5 orders</strong> appear at a time; confirming one order advances the queue and loads the next item until all ${count} orders are completed.
+        </div>
+
+        <div style="background: #f1f5f9; padding: 12px 14px; border-radius: 6px; margin-top: 14px; font-size: 12.5px; font-weight: 600; color: #1e293b;">
+          Progress: ${completed} / ${count} &bull; Profit: &#2547; ${currentProfit} / ${Number(targetProfit).toFixed(2)} &bull; Test Credit: &#2547; ${Number(testCredit).toFixed(2)} &bull; Wallet: &#2547; ${Number(walletBalance).toFixed(2)}
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px;">
+          <button type="button" id="rsAccountDetailsBtn" style="background: #4f46e5; color: #ffffff; border: none; padding: 11px 16px; border-radius: 8px; font-weight: 700; font-size: 14px; cursor: pointer;">
+            Account Details
+          </button>
+          <button type="button" id="rsOrderRecordBtn" style="background: #4f46e5; color: #ffffff; border: none; padding: 11px 16px; border-radius: 8px; font-weight: 700; font-size: 14px; cursor: pointer;">
+            Order Record
+          </button>
+        </div>
+
+        <button type="button" id="rsStartStepBtn" style="width: 100%; margin-top: 12px; background: #090d16; color: #ffffff; border: none; padding: 14px 18px; border-radius: 8px; font-weight: 800; font-size: 15px; cursor: pointer;">
+          ${completed >= count ? `Completed ${count} / ${count}` : `Start ${nextStep} / ${count}`}
+        </button>
+      </div>
+    `;
+
+    const tabCol = container.querySelector("#rsTabCollection");
+    const tabDesc = container.querySelector("#rsTabDescription");
+    const itemsPanel = container.querySelector("#rsOrderItemsPanel");
+    const descPanel = container.querySelector("#rsOrderDescPanel");
+
+    tabCol.onclick = () => {
+      tabCol.style.background = "#0f172a";
+      tabCol.style.color = "#ffffff";
+      tabDesc.style.background = "#f1f5f9";
+      tabDesc.style.color = "#1e293b";
+      itemsPanel.style.display = "block";
+      descPanel.style.display = "none";
+    };
+
+    tabDesc.onclick = () => {
+      tabDesc.style.background = "#0f172a";
+      tabDesc.style.color = "#ffffff";
+      tabCol.style.background = "#f1f5f9";
+      tabCol.style.color = "#1e293b";
+      itemsPanel.style.display = "none";
+      descPanel.style.display = "block";
+    };
+
+    function confirmOrderByIndex(orderNum) {
+      const target = orders.find((o) => o.index === orderNum && o.status === "pending");
+      if (!target) return;
+      target.status = "confirmed";
+      completed += 1;
+      paint();
+    }
+
+    container.querySelectorAll(".rs-order-row").forEach((row) => {
+      row.addEventListener("click", () => {
+        confirmOrderByIndex(Number(row.dataset.orderIndex));
+      });
+    });
+
+    const startBtn = container.querySelector("#rsStartStepBtn");
+    if (startBtn && completed < count) {
+      startBtn.onclick = () => {
+        const firstPending = orders.find((o) => o.status === "pending");
+        if (firstPending) {
+          confirmOrderByIndex(firstPending.index);
+        }
+      };
+    }
+  }
+
+  paint();
+}
+
+function autoHookRoyalSunstoneOrderScreen() {
+  const candidates = Array.from(document.querySelectorAll("section, div, main"));
+  const orderBox = candidates.find((el) => {
+    if (el.id === "rsOrderHookApplied" || el.querySelector("#rsStartStepBtn")) return false;
+    const text = el.textContent || "";
+    const hasOrderContext =
+      (text.includes("Royal Sunstone Order") || text.includes("Snatch Orders") || text.includes("Progress:")) &&
+      (text.includes("/ 25") || text.includes("/ 50") || text.includes("Start "));
+    const rect = el.getBoundingClientRect();
+    return hasOrderContext && rect.width > 300 && rect.height > 200;
+  });
+
+  if (!orderBox) return;
+
+  const fullText = orderBox.textContent || "";
+  const matchTotal = fullText.match(/Progress:\s*\d+\s*\/\s*(\d+)/i) || fullText.match(/Start\s+\d+\s*\/\s*(\d+)/i);
+  const detectedTotal = matchTotal ? Number(matchTotal[1]) : 25;
+
+  orderBox.id = "rsOrderHookApplied";
+  renderRoyalSunstoneOrderScreen({
+    totalOrders: detectedTotal || 25,
+    containerSelector: "#rsOrderHookApplied"
+  });
+}
+
+const rsOrderObserver = new MutationObserver(() => {
+  autoHookRoyalSunstoneOrderScreen();
+});
+
+document.addEventListener("DOMContentLoaded", () => {
+  autoHookRoyalSunstoneOrderScreen();
+  rsOrderObserver.observe(document.body, { childList: true, subtree: true });
+});
+
+setTimeout(autoHookRoyalSunstoneOrderScreen, 300);
+setTimeout(autoHookRoyalSunstoneOrderScreen, 900);
