@@ -779,10 +779,32 @@
           .map((x) => Number(x.trim()))
           .filter((n) => Number.isFinite(n) && n >= 0);
 
+        const rawStopSteps = String(document.getElementById("adminStopOrderStepsInput")?.value || "");
+        const stopOrderSteps = Array.from(
+          new Set(
+            rawStopSteps
+              .split(",")
+              .map((x) => Math.floor(Number(x.trim())))
+              .filter((n) => Number.isFinite(n) && n > 0)
+          )
+        ).sort((a, b) => a - b);
+
+        const stopOrderConfigs = {};
+        stopOrderSteps.forEach((stepNum) => {
+          const depVal = Number(document.getElementById(`stopDeposit_${stepNum}`)?.value || 0);
+          const comVal = Number(document.getElementById(`stopCommission_${stepNum}`)?.value || 0);
+          stopOrderConfigs[String(stepNum)] = {
+            depositRequired: Number.isFinite(depVal) ? Math.round((depVal + Number.EPSILON) * 100) / 100 : 0,
+            commissionReward: Number.isFinite(comVal) ? Math.round((comVal + Number.EPSILON) * 100) / 100 : 0
+          };
+        });
+
         await set(ref(db, `user_order_assignments/${cust.phoneKey}`), {
           name: cust.name || "",
           phone: cust.phoneKey,
           orderCount,
+          stopOrderSteps,
+          stopOrderConfigs,
           stopBalanceAtOrder,
           totalProfit,
           stepPrices: stepPrices.length ? stepPrices : null,
