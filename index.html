@@ -4,11 +4,15 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ROYAL SUNSTONE JEWELS — Fine Jewelry &amp; Snatch Orders</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800;900&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&display=swap" rel="stylesheet" />
   <style>
     :root {
       --navy: #0b1628;
       --navy-2: #142238;
       --gold: #c69c53;
+      --gold-light: #e7cfa0;
       --cream: #f7f4ee;
       --ink: #141414;
       --muted: #66625c;
@@ -23,7 +27,7 @@
     }
 
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-family: "Montserrat", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--cream);
       color: var(--ink);
       line-height: 1.5;
@@ -62,7 +66,7 @@
     .site-header {
       background: var(--white);
       border-bottom: 1px solid var(--border);
-      padding: 14px 22px;
+      padding: 12px 22px;
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -71,17 +75,58 @@
       position: sticky;
       top: 0;
       z-index: 40;
+      box-shadow: 0 2px 12px rgba(11, 22, 40, 0.04);
+    }
+
+    .brand-lockup {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-logo-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: none;
+      border: none;
+      text-align: left;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .brand-logo-img {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      object-fit: cover;
+      border: 1px solid #e2d4b7;
+      background: #faf6ee;
+      flex-shrink: 0;
+    }
+
+    .brand-text-col {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
     }
 
     .brand-logo {
-      background: none;
-      border: none;
-      font-family: Georgia, "Times New Roman", serif;
-      font-size: 20px;
-      font-weight: 700;
-      letter-spacing: 1.5px;
+      font-family: "Playfair Display", Georgia, "Times New Roman", serif;
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: 1.4px;
       color: var(--navy);
-      cursor: pointer;
+    }
+
+    .brand-sub {
+      font-family: "Montserrat", sans-serif;
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 1.8px;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-top: 2px;
     }
 
     .top-cat-nav {
@@ -98,6 +143,7 @@
       color: #27272a;
       cursor: pointer;
       padding: 4px 2px;
+      transition: color 0.2s ease;
     }
 
     .top-cat-nav button:hover {
@@ -122,6 +168,12 @@
       align-items: center;
       justify-content: center;
       gap: 6px;
+      transition: all 0.2s ease;
+      font-family: inherit;
+    }
+
+    .btn:hover {
+      transform: translateY(-1px);
     }
 
     .btn-navy {
@@ -153,19 +205,22 @@
       font-size: 14px;
       background: #fff;
       color: var(--ink);
+      font-family: inherit;
     }
 
     /* Main Storefront Sections */
     .hero-banner {
       background: linear-gradient(120deg, #0b1628 0%, #1d2f4d 60%, #3b2a14 100%);
       color: #fff;
-      padding: 64px 24px;
+      padding: 0;
       text-align: center;
+      width: 100%;
     }
 
     .hero-inner {
       max-width: 780px;
       margin: 0 auto;
+      padding: 64px 24px;
     }
 
     .hero-kicker {
@@ -178,7 +233,7 @@
     }
 
     .hero-title {
-      font-family: Georgia, "Times New Roman", serif;
+      font-family: "Playfair Display", Georgia, "Times New Roman", serif;
       font-size: 38px;
       line-height: 1.2;
       margin-bottom: 14px;
@@ -207,7 +262,7 @@
     }
 
     .section-title {
-      font-family: Georgia, "Times New Roman", serif;
+      font-family: "Playfair Display", Georgia, "Times New Roman", serif;
       font-size: 26px;
       color: var(--navy);
     }
@@ -273,7 +328,7 @@
     }
 
     .exclusive-overlay-text h3 {
-      font-family: Georgia, "Times New Roman", serif;
+      font-family: "Playfair Display", Georgia, "Times New Roman", serif;
       font-size: 28px;
       line-height: 1.25;
       margin-bottom: 16px;
@@ -516,11 +571,12 @@
       cursor: not-allowed;
     }
 
-    /* Drawer */
+    /* Attractive 3-Line Popup Menu Drawer */
     .drawer-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.45);
+      background: rgba(11, 22, 40, 0.58);
+      backdrop-filter: blur(4px);
       display: none;
       z-index: 70;
     }
@@ -531,22 +587,46 @@
 
     .side-drawer {
       position: fixed;
-      top: 0;
-      left: 0;
-      width: 340px;
-      max-width: 92vw;
-      height: 100vh;
-      background: #fff;
+      top: 12px;
+      left: 12px;
+      width: 356px;
+      max-width: calc(100vw - 24px);
+      height: calc(100vh - 24px);
+      background: linear-gradient(180deg, #ffffff 0%, #faf6ee 100%);
+      border: 1px solid #e3d6bc;
+      border-radius: 20px;
       z-index: 80;
-      transform: translateX(-100%);
-      transition: transform 0.22s ease;
+      transform: translateX(calc(-100% - 28px));
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
       overflow-y: auto;
       padding: 20px;
-      box-shadow: 6px 0 24px rgba(0, 0, 0, 0.16);
+      box-shadow: 0 22px 50px rgba(11, 22, 40, 0.28);
     }
 
     .side-drawer.open {
       transform: translateX(0);
+    }
+
+    .drawer-profile-banner {
+      background: linear-gradient(135deg, var(--navy) 0%, var(--navy-2) 100%);
+      color: #fff;
+      border-radius: 15px;
+      padding: 15px 16px;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      box-shadow: 0 8px 18px rgba(11, 22, 40, 0.16);
+    }
+
+    .drawer-sub-tag {
+      font-size: 9px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--gold-light);
+      font-weight: 700;
+      margin-top: 2px;
     }
 
     .drawer-tiles {
@@ -557,46 +637,61 @@
     }
 
     .drawer-tile {
-      border: 1px solid #e5e7eb;
-      background: #faf8f5;
-      border-radius: 10px;
-      padding: 10px 6px;
+      border: 1px solid #e2d8c5;
+      background: #ffffff;
+      color: var(--navy);
+      border-radius: 12px;
+      padding: 12px 6px;
       font-size: 12px;
-      font-weight: 700;
+      font-weight: 800;
       cursor: pointer;
+      box-shadow: 0 2px 8px rgba(11, 22, 40, 0.05);
+      transition: all 0.2s ease;
+    }
+
+    .drawer-tile:hover {
+      background: var(--navy);
+      color: #fff;
+      border-color: var(--navy);
+      transform: translateY(-1px);
     }
 
     .menu-row-btn {
       width: 100%;
-      background: #f9fafb;
-      border: 1px solid #e5e7eb;
-      border-radius: 9px;
-      padding: 11px 12px;
+      background: #ffffff;
+      color: var(--navy);
+      border: 1px solid #e5dfd3;
+      border-radius: 11px;
+      padding: 12px 14px;
       font-size: 13px;
       font-weight: 700;
       text-align: left;
       cursor: pointer;
       margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: all 0.2s ease;
     }
 
-    .acc-panel {
-      display: none;
-      border: 1px solid #e5e7eb;
-      border-radius: 9px;
-      padding: 12px;
-      margin-bottom: 10px;
-      background: #fff;
+    .menu-row-btn:hover {
+      border-color: var(--gold);
+      background: #fffdf9;
     }
 
-    .acc-panel.open {
-      display: block;
+    .menu-row-btn::after {
+      content: "↗";
+      font-size: 13px;
+      color: var(--gold);
+      font-weight: 800;
     }
 
     /* Modal & Overlays */
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.55);
+      background: rgba(11, 22, 40, 0.62);
+      backdrop-filter: blur(3px);
       display: none;
       align-items: center;
       justify-content: center;
@@ -610,11 +705,13 @@
 
     .modal-box {
       width: 100%;
-      max-width: 460px;
+      max-width: 470px;
+      max-height: 88vh;
+      overflow-y: auto;
       background: #fff;
-      border-radius: 14px;
-      overflow: hidden;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+      border-radius: 16px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.28);
+      border: 1px solid #eadec6;
     }
 
     .anim-overlay {
@@ -668,6 +765,9 @@
       .hero-title {
         font-size: 28px;
       }
+      .brand-logo {
+        font-size: 16px;
+      }
     }
   </style>
 </head>
@@ -687,9 +787,15 @@
     </div>
 
     <header class="site-header">
-      <div style="display:flex; align-items:center; gap:12px;">
+      <div class="brand-lockup">
         <button type="button" class="btn btn-outline" id="menu3LineBtn" aria-label="Open Menu">&#9776;</button>
-        <button type="button" class="brand-logo" id="brandHomeBtn">ROYAL SUNSTONE</button>
+        <button type="button" class="brand-logo-wrap" id="brandHomeBtn">
+          <img id="brandLogoImg" src="./images/logo.png" alt="Royal Sunstone Logo" class="brand-logo-img" />
+          <span class="brand-text-col">
+            <span class="brand-logo">ROYAL SUNSTONE</span>
+            <span class="brand-sub">YOUR JEWELRY SOLUTION</span>
+          </span>
+        </button>
       </div>
 
       <nav class="top-cat-nav" aria-label="Categories">
@@ -816,7 +922,8 @@
     <footer class="site-footer">
       <div class="footer-inner">
         <div>
-          <div style="font-family:Georgia, serif; font-size:20px; font-weight:700; margin-bottom:8px;">ROYAL SUNSTONE JEWELS</div>
+          <div style="font-family:'Playfair Display', Georgia, serif; font-size:20px; font-weight:700; margin-bottom:2px;">ROYAL SUNSTONE JEWELS</div>
+          <div style="font-size:10px; letter-spacing:1.8px; text-transform:uppercase; color:#e7cfa0; font-weight:700; margin-bottom:8px;">YOUR JEWELRY SOLUTION</div>
           <p style="font-size:13px; color:#d6cfc2; margin-bottom:14px;">
             Subscribe for new jewelry releases and member announcements.
           </p>
@@ -865,19 +972,20 @@
     </div>
   </section>
 
-  <!-- Side Drawer -->
+  <!-- Attractive 3-Line Menu Drawer (Every button opens a separate popup page) -->
   <div id="drawerBackdrop" class="drawer-backdrop"></div>
   <aside id="sideDrawer" class="side-drawer" aria-label="Member Drawer">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+    <div class="drawer-profile-banner">
       <div>
         <div id="drawerName" style="font-weight:800; font-size:17px;">Guest</div>
-        <div id="drawerUid" style="font-size:12px; color:#6b7280;">UID:2410380</div>
+        <div id="drawerUid" style="font-size:12px; color:#cbd5e1; margin-top:2px;">UID:2410380</div>
+        <div class="drawer-sub-tag">ROYAL SUNSTONE • YOUR JEWELRY SOLUTION</div>
       </div>
-      <button type="button" id="closeDrawerBtn" class="btn btn-outline" style="padding:5px 10px;">&times;</button>
+      <button type="button" id="closeDrawerBtn" class="btn btn-outline" style="padding:4px 10px; font-size:16px;">&times;</button>
     </div>
 
-    <button type="button" class="btn btn-navy" id="drawerBuyInBtn" style="width:100%; padding:11px;">
-      Snatch Orders Queue
+    <button type="button" class="btn btn-gold" id="drawerBuyInBtn" style="width:100%; padding:12px; font-size:14px;">
+      Snatch Orders Queue (25 Orders)
     </button>
 
     <div class="drawer-tiles">
@@ -886,48 +994,17 @@
       <button type="button" class="drawer-tile" id="drawerAccountTile">Account</button>
     </div>
 
-    <button type="button" class="menu-row-btn" data-acc="bind">Bind Payment Account</button>
-    <div id="acc-bind" class="acc-panel">
-      <form id="bindAccountForm">
-        <label style="display:block; font-size:12px; font-weight:700; margin-bottom:5px;">Method</label>
-        <select id="bindMethod" class="input" style="margin-bottom:8px;">
-          <option value="">Select Payment Method</option>
-          <option value="bkash">bKash</option>
-          <option value="nagad">Nagad</option>
-          <option value="rocket">Rocket</option>
-          <option value="upay">Upay</option>
-          <option value="bank">Bank</option>
-        </select>
-        <label style="display:block; font-size:12px; font-weight:700; margin-bottom:5px;">Account Number</label>
-        <input type="text" id="bindAddress" class="input" placeholder="Enter wallet/account number" style="margin-bottom:8px;" />
-        <button type="submit" class="btn btn-navy" style="width:100%;">Save Account</button>
-      </form>
-    </div>
-
-    <button type="button" class="menu-row-btn" data-acc="checkin">Daily Check-In</button>
-    <div id="acc-checkin" class="acc-panel">
-      <button type="button" class="btn btn-gold" id="checkInBtn" style="width:100%;">Claim +৳10.00</button>
-    </div>
-
-    <button type="button" class="menu-row-btn" data-acc="history">Activity History</button>
-    <div id="acc-history" class="acc-panel">
-      <div id="historyListBox" style="font-size:12px; color:#374151;">No history yet.</div>
-    </div>
-
-    <button type="button" class="menu-row-btn" data-acc="password">Change Password</button>
-    <div id="acc-password" class="acc-panel">
-      <form id="changePassForm">
-        <input type="password" id="newPassField" class="input" required minlength="6" placeholder="New password (6+ chars)" style="margin-bottom:8px;" />
-        <button type="submit" class="btn btn-navy" style="width:100%;">Update Password</button>
-      </form>
-    </div>
+    <button type="button" class="menu-row-btn" data-popup-action="bind">Bind Payment Account</button>
+    <button type="button" class="menu-row-btn" data-popup-action="checkin">Daily Check-In (+৳10.00)</button>
+    <button type="button" class="menu-row-btn" data-popup-action="history">Activity History</button>
+    <button type="button" class="menu-row-btn" data-popup-action="password">Change Password</button>
 
     <button type="button" class="btn btn-outline" id="drawerSignOutBtn" style="width:100%; margin-top:10px;">
       Sign Out
     </button>
   </aside>
 
-  <!-- Modal -->
+  <!-- Modal Popup -->
   <div id="appModal" class="modal-backdrop">
     <div id="modalBox" class="modal-box"></div>
   </div>
