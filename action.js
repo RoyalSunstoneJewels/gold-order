@@ -648,55 +648,6 @@ function isPhoneAlreadyRegistered(fullPhone, cleanPhone) {
   return false;
 }
 
-function applyUserOrderAssignment() {
-  const phoneKey = normalizePhone(state.session.fullPhone || state.session.phone);
-  const custom = phoneKey ? state.assignedOrdersMap[phoneKey] : null;
-  const fullPhone = state.session.fullPhone;
-
-  if (custom) {
-    state.targetCount = Math.max(1, Number(custom.orderCount || DEFAULT_BATCH_COUNT));
-    state.targetProfit = roundMoney(custom.totalProfit ?? DEFAULT_BATCH_PROFIT);
-    state.requiredBalancePerOrder = roundMoney(custom.requiredBalance || 0);
-
-    const ratios = Array.isArray(custom.commissionRatios) ? custom.commissionRatios : null;
-    state.activeQueue = buildAssignedQueue(
-      state.products,
-      state.targetCount,
-      state.targetProfit,
-      state.requiredBalancePerOrder,
-      ratios
-    );
-
-    if (fullPhone && state.userProfilesMap[fullPhone]) {
-      const prof = state.userProfilesMap[fullPhone];
-      const stamp = String(custom.updatedAt || "");
-      if (stamp && prof.lastAssignmentStamp !== stamp) {
-        prof.lastAssignmentStamp = stamp;
-        prof.completedStep = 0;
-        prof.dailyProfit = 0;
-        prof.outOfFunds = 0;
-        state.completedStep = 0;
-        state.dailyProfit = 0;
-        state.outOfFunds = 0;
-      }
-    }
-  } else {
-    state.targetCount = DEFAULT_BATCH_COUNT;
-    state.targetProfit = DEFAULT_BATCH_PROFIT;
-    state.requiredBalancePerOrder = 0;
-    state.activeQueue = buildAssignedQueue(
-      state.products,
-      state.targetCount,
-      state.targetProfit,
-      state.requiredBalancePerOrder,
-      null
-    );
-  }
-
-  if (state.completedStep > state.targetCount) {
-    state.completedStep = state.targetCount;
-  }
-}
 
 function saveCurrentProfile() {
   const fullPhone = state.session.fullPhone;
