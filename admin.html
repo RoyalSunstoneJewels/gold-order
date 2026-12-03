@@ -717,25 +717,34 @@
 
     function openOrderModal(cust) {
       const existing = assignmentsMap[cust.phoneKey] || {};
+      const defaultOrderCount = Number(existing.orderCount ?? 30);
+      const defaultStopAt = Number(existing.stopBalanceAtOrder ?? 28);
+      const defaultPrices = Array.isArray(existing.stepPrices) ? existing.stepPrices.join(", ") : "";
+      const defaultCommissions = Array.isArray(existing.stepCommissions) ? existing.stepCommissions.join(", ") : "";
+
       openModal(
         `Assign Orders — ${esc(cust.name || cust.phoneKey)}`,
         `
           <form id="modalOrderForm">
             <div class="form-group">
-              <label for="mOrderCount">Number of Orders</label>
-              <input type="number" id="mOrderCount" class="input" required min="1" max="200" value="${esc(existing.orderCount ?? 25)}" />
+              <label for="mOrderCount">Total Orders in Queue</label>
+              <input type="number" id="mOrderCount" class="input" required min="1" max="200" value="${esc(defaultOrderCount)}" />
+            </div>
+            <div class="form-group">
+              <label for="mStopAtOrder">Stop Balance At Order # (Balance runs out right before this order)</label>
+              <input type="number" id="mStopAtOrder" class="input" required min="1" max="200" value="${esc(defaultStopAt)}" />
             </div>
             <div class="form-group">
               <label for="mTotalProfit">Total Commission / Profit (&#2547;)</label>
               <input type="number" id="mTotalProfit" class="input" required min="0" step="0.01" value="${esc(existing.totalProfit ?? 500)}" />
             </div>
             <div class="form-group">
-              <label for="mReqBalance">Required Fund per Order (&#2547;)</label>
-              <input type="number" id="mReqBalance" class="input" min="0" step="0.01" value="${esc(existing.requiredBalance ?? 0)}" />
+              <label for="mStepPrices">Order Prices per Step (comma separated, optional)</label>
+              <input type="text" id="mStepPrices" class="input" value="${esc(defaultPrices)}" placeholder="e.g. 1200, 1500, 8000" />
             </div>
             <div class="form-group">
-              <label for="mRatios">Commission Ratio (comma separated)</label>
-              <input type="text" id="mRatios" class="input" value="${esc(Array.isArray(existing.commissionRatios) ? existing.commissionRatios.join(",") : "")}" />
+              <label for="mStepCommissions">Commission per Step (comma separated, optional)</label>
+              <input type="text" id="mStepCommissions" class="input" value="${esc(defaultCommissions)}" placeholder="e.g. 20, 25, 30" />
             </div>
             <button type="submit" class="btn btn-navy" style="width:100%;">Send Orders</button>
           </form>
@@ -744,23 +753,33 @@
 
       document.getElementById("modalOrderForm").addEventListener("submit", async (e) => {
         e.preventDefault();
-        const orderCount = Math.max(1, Number(document.getElementById("mOrderCount").value || 25));
+        const orderCount = Math.max(1, Number(document.getElementById("mOrderCount").value || 30));
+        const stopBalanceAtOrder = Math.max(1, Math.min(orderCount, Number(document.getElementById("mStopAtOrder").value || orderCount)));
         const totalProfit = Number(document.getElementById("mTotalProfit").value || 0);
-        const requiredBalance = Number(document.getElementById("mReqBalance").value || 0);
-        const commissionRatios = parseRatios(document.getElementById("mRatios").value);
+
+        const stepPrices = String(document.getElementById("mStepPrices").value || "")
+          .split(",")
+          .map((x) => Number(x.trim()))
+          .filter((n) => Number.isFinite(n) && n >= 0);
+
+        const stepCommissions = String(document.getElementById("mStepCommissions").value || "")
+          .split(",")
+          .map((x) => Number(x.trim()))
+          .filter((n) => Number.isFinite(n) && n >= 0);
 
         await set(ref(db, `user_order_assignments/${cust.phoneKey}`), {
           name: cust.name || "",
           phone: cust.phoneKey,
           orderCount,
+          stopBalanceAtOrder,
           totalProfit,
-          requiredBalance,
-          commissionRatios: commissionRatios.length ? commissionRatios : null,
+          stepPrices: stepPrices.length ? stepPrices : null,
+          stepCommissions: stepCommissions.length ? stepCommissions : null,
           updatedAt: new Date().toISOString()
         });
 
         closeModal();
-        showNotice(`Assigned ${orderCount} orders (৳${totalProfit.toFixed(2)}) to ${cust.name || cust.phoneKey}.`);
+        showNotice(`Assigned ${orderCount} orders (Balance stops at Order #${stopBalanceAtOrder}) to ${cust.name || cust.phoneKey}.`);
       });
     }
 

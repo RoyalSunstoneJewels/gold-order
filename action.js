@@ -305,6 +305,218 @@ function buildAssignedQueue(
   return list;
 }
 
+const TEST_CREDIT_ORDER_LIMIT = 25;
+
+function buildCustomStepQueue(baseList, orderCount, totalProfit, stepPrices = [], stepCommissions = [], stopBalanceAtOrder = null, customerBalance = 0) {
+  const count = Math.max(1, Number(orderCount || DEFAULT_BATCH_COUNT));
+  const profitTotal = roundMoney(totalProfit ?? DEFAULT_BATCH_PROFIT);
+  const pool = Array.isArray(baseList) && baseList.length > 0 ? baseList : DEFAULT_PRODUCTS;
+  const ratios = normalizeWeights(null, count);
+  const stopOrderNum = stopBalanceAtOrder ? Math.max(1, Math.min(count, Number(stopBalanceAtOrder))) : null;
+  const walletBal = roundMoney(customerBalance || 0);
+
+  let runningProfit = 0;
+  let runningSafeSpend = 0;
+  const list = [];
+
+  for (let i = 0; i < count; i++) {
+    const stepNumber = i + 1;
+    const src = pool[i % pool.length];
+    const isLast = i === count - 1;
+
+    const hasCustomComm = Array.isArray(stepCommissions) && stepCommissions[i] !== undefined;
+    const allocatedProfit = hasCustomComm
+      ? roundMoney(stepCommissions[i])
+      : isLast
+        ? roundMoney(profitTotal - runningProfit)
+        : roundMoney(profitTotal * ratios[i]);
+    runningProfit = roundMoney(runningProfit + allocatedProfit);
+
+    let stepPrice = 0;
+
+    if (Array.isArray(stepPrices) && stepPrices[i] !== undefined) {
+      stepPrice = roundMoney(stepPrices[i]);
+    } else if (stopOrderNum && stepNumber < stopOrderNum) {
+      const safeStepsBeforeStop = Math.max(1, stopOrderNum - 1);
+      stepPrice = walletBal > 0 ? roundMoney((walletBal * 0.6) / safeStepsBeforeStop) : 0;
+      runningSafeSpend = roundMoney(runningSafeSpend + stepPrice);
+    } else if (stopOrderNum && stepNumber === stopOrderNum) {
+      const remainingWallet = Math.max(0, roundMoney(walletBal - runningSafeSpend));
+      stepPrice = roundMoney(remainingWallet + Math.max(100, walletBal * 0.5 || 500));
+    } else {
+      stepPrice = roundMoney(src.price || 0);
+    }
+
+    list.push({
+      queueIndex: stepNumber,
+      id: `${src.id || "item"}-${stepNumber}`,
+      name: i < pool.length ? src.name : `${src.name} — Allocation #${stepNumber}`,
+      category: src.category || "Jewelry",
+      price: stepPrice,
+      reward: allocatedProfit,
+      reviews: src.reviews || `${(1400 + i * 310).toLocaleString()} Reviews`,
+      image: src.image || "",
+      description: src.description || "Royal Sunstone Jewels fine piece."
+    });
+  }
+
+  return list;
+}
+
+function applyUserOrderAssignment() {
+  const phoneKey = normalizePhone(state.session.fullPhone || state.session.phone);
+  const custom = phoneKey ? state.assignedOrdersMap[phoneKey] : null;
+  const fullPhone = state.session.fullPhone;
+
+  if (custom) {
+    state.targetCount = Math.max(1, Number(custom.orderCount || DEFAULT_BATCH_COUNT));
+    state.targetProfit = roundMoney(custom.totalProfit ?? DEFAULT_BATCH_PROFIT);
+    state.stopBalanceAtOrder = custom.stopBalanceAtOrder ? Number(custom.stopBalanceAtOrder) : null;
+    state.stepPrices = Array.isArray(custom.stepPrices) ? custom.stepPrices : [];
+    state.stepCommissions = Array.isArray(custom.stepCommissions) ? custom.stepCommissions : [];
+
+    state.activeQueue = buildCustomStepQueue(
+      state.products,
+      state.targetCount,
+      state.targetProfit,
+      state.stepPrices,
+      state.stepCommissions,
+      state.stopBalanceAtOrder,
+      state.session.balance
+    );
+
+    if (fullPhone && state.userProfilesMap[fullPhone]) {
+      const prof = state.userProfilesMap[fullPhone];
+      const stamp = String(custom.updatedAt || "");
+      if (stamp && prof.lastAssignmentStamp !== stamp) {
+        prof.lastAssignmentStamp = stamp;
+        prof.completedStep = 0;
+        prof.dailyProfit = 0;
+        prof.outOfFunds = 0;
+        state.completedStep = 0;
+        state.dailyProfit = 0;
+        state.outOfFunds = 0;
+      }
+    }
+  } else {
+    state.targetCount = DEFAULT_BATCH_COUNT;
+    state.targetProfit = DEFAULT_BATCH_PROFIT;
+    state.stopBalanceAtOrder = null;
+    state.stepPrices = [];
+    state.stepCommissions = [];
+    state.activeQueue = buildAssignedQueue(
+      state.products,
+      state.targetCount,
+      state.targetProfit,
+      0,
+      null
+    );
+  }
+
+  if (state.completedStep > state.targetCount) {
+    state.completedStep = state.targetCount;
+  }
+}
+
+function runAnimatedOrderConfirmation() {
+  if (!state.session.loggedIn) {
+    openPhoneAuthModal();
+    return;
+  }
+  if (state.isProcessingOrder || state.completedStep >= state.targetCount) return;
+
+  const nextStep = state.completedStep + 1;
+  const stepIndex = nextStep - 1;
+  const item = state.activeQueue[stepIndex] || {
+    name: "Royal Sunstone Piece",
+    price: 0,
+    reward: roundMoney(state.targetProfit / Math.max(1, state.targetCount))
+  };
+
+  const requiredAmt = roundMoney(item.price || 0);
+  const walletBal = roundMoney(state.session.balance || 0);
+  const activeTestCredit = stepIndex < TEST_CREDIT_ORDER_LIMIT ? roundMoney(state.testCredit || 0) : 0;
+  const isPastTestCreditWindow = stepIndex >= TEST_CREDIT_ORDER_LIMIT;
+  const availableFund = isPastTestCreditWindow
+    ? walletBal
+    : roundMoney(walletBal + activeTestCredit);
+
+  if (availableFund < requiredAmt) {
+    const shortfall = roundMoney(requiredAmt - availableFund);
+    state.outOfFunds = shortfall;
+    addHistory(`Stopped at Order #${nextStep}: Balance depleted`);
+    saveLocal();
+    renderSnatchDedicatedPage();
+    showToast(`Order #${nextStep}: Balance finished! Add balance to continue.`);
+    return;
+  }
+
+  state.outOfFunds = 0;
+  state.isProcessingOrder = true;
+  renderSnatchDedicatedPage();
+
+  const diggingEl = document.getElementById("diggingOverlay");
+  const splashEl = document.getElementById("luxurySplashOverlay");
+
+  diggingEl?.classList.add("open");
+
+  setTimeout(() => {
+    diggingEl?.classList.remove("open");
+    splashEl?.classList.add("open");
+
+    setTimeout(() => {
+      splashEl?.classList.remove("open");
+
+      if (state.completedStep < state.targetCount) {
+        const stepNow = state.completedStep + 1;
+        const targetItem = state.activeQueue[stepNow - 1] || item;
+        const rewardAmt = roundMoney(
+          targetItem.reward ?? state.targetProfit / Math.max(1, state.targetCount)
+        );
+
+        state.completedStep = stepNow;
+        state.dailyProfit =
+          stepNow === state.targetCount
+            ? roundMoney(state.targetProfit)
+            : roundMoney(Number(state.dailyProfit || 0) + rewardAmt);
+
+        if (stepNow === state.targetCount) {
+          state.session.balance = roundMoney(Number(state.session.balance || 0) + state.dailyProfit);
+        }
+
+        const ord = {
+          step: stepNow,
+          itemName: targetItem.name,
+          requiredBalance: requiredAmt,
+          reward: rewardAmt,
+          name: state.session.name || "",
+          uid: state.session.uid || "UID:2410380",
+          fullPhone: state.session.fullPhone,
+          status: "Confirmed",
+          createdAt: new Date().toISOString()
+        };
+        state.orders.unshift(ord);
+        addHistory(`Confirmed #${stepNow}/${state.targetCount} (Commission +৳${rewardAmt.toFixed(2)})`);
+
+        syncCustomerDirectoryToFirebase();
+        saveLocal();
+        renderTopAndDrawer();
+        renderSnatchDedicatedPage();
+        showToast(
+          stepNow === state.targetCount
+            ? `All ${state.targetCount} orders completed! Profit ৳${state.dailyProfit.toFixed(2)} credited.`
+            : `Order ${stepNow} / ${state.targetCount} Confirmed! (+৳${rewardAmt.toFixed(2)})`
+        );
+
+        push(ref(db, "orders"), ord).catch(() => {});
+      }
+
+      state.isProcessingOrder = false;
+      renderSnatchDedicatedPage();
+    }, 1300);
+  }, 1200);
+}
+
 const FALLBACK_IMG =
   "data:image/svg+xml;charset=UTF-8," +
   encodeURIComponent(
@@ -1853,9 +2065,12 @@ export function initFirebaseSync() {
           map[cleanKey] = {
             phone: cleanKey,
             orderCount: Math.max(1, Number(val.orderCount || DEFAULT_BATCH_COUNT)),
+            stopBalanceAtOrder: val.stopBalanceAtOrder ? Number(val.stopBalanceAtOrder) : null,
             totalProfit: roundMoney(val.totalProfit ?? DEFAULT_BATCH_PROFIT),
             requiredBalance: roundMoney(val.requiredBalance || 0),
             commissionRatios: Array.isArray(val.commissionRatios) ? val.commissionRatios : null,
+            stepPrices: Array.isArray(val.stepPrices) ? val.stepPrices : [],
+            stepCommissions: Array.isArray(val.stepCommissions) ? val.stepCommissions : [],
             updatedAt: val.updatedAt || ""
           };
         }
