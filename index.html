@@ -941,7 +941,7 @@
 }
 
 .rs-modern-drawer #drawerName {
-  color: #ffffff !important;
+  color: #0b1628 !important;
   font-size: 15px !important;
   font-weight: 800 !important;
   white-space: nowrap;
@@ -1301,9 +1301,11 @@
       <div id="historyListBox" style="font-size:12px; color:#374151;">No history yet.</div>
     </div>
 
-    <button type="button" class="menu-row-btn" data-acc="password">Change Password</button>
+  
+        <button type="button" class="menu-row-btn" data-acc="password">Change Password</button>
     <div id="acc-password" class="acc-panel">
       <form id="changePassForm">
+        <input type="password" id="currentPassField" class="input" required placeholder="Current password" style="margin-bottom:8px;" />
         <input type="password" id="newPassField" class="input" required minlength="6" placeholder="New password (6+ chars)" style="margin-bottom:8px;" />
         <button type="submit" class="btn btn-navy" style="width:100%;">Update Password</button>
       </form>

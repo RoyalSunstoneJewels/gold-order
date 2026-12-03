@@ -1683,10 +1683,26 @@ function bindEvents() {
 
   document.getElementById("changePassForm")?.addEventListener("submit", (e) => {
     e.preventDefault();
-    const p = document.getElementById("newPassField").value;
-    if (state.session.fullPhone && state.userProfilesMap[state.session.fullPhone]) {
-      state.userProfilesMap[state.session.fullPhone].password = p;
+    if (!state.session.loggedIn || !state.session.fullPhone) {
+      showToast("Please login first.");
+      return;
     }
+
+    const prof = state.userProfilesMap[state.session.fullPhone];
+    const currentInput = document.getElementById("currentPassField")?.value || "";
+    const newPass = document.getElementById("newPassField")?.value || "";
+
+    if (!prof || prof.password !== currentInput) {
+      showToast("Current password is incorrect.");
+      return;
+    }
+
+    if (newPass.length < 6) {
+      showToast("New password must be at least 6 characters.");
+      return;
+    }
+
+    prof.password = newPass;
     e.target.reset();
     addHistory("Password changed");
     saveLocal();
