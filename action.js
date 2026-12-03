@@ -19,6 +19,27 @@ const PAYMENT_METHODS = [
   { value: "bank", label: "Bank" }
 ];
 
+const FALLBACK_IMG =
+  "data:image/svg+xml;charset=UTF-8," +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400" viewBox="0 0 600 400">' +
+      '<rect width="600" height="400" fill="#efebe3"/>' +
+      '<polygon points="300,90 355,165 300,240 245,165" fill="#142238"/>' +
+      '<circle cx="300" cy="165" r="22" fill="#c69c53"/>' +
+      '<text x="300" y="295" font-family="Georgia, serif" font-size="18" fill="#141414" text-anchor="middle">ROYAL SUNSTONE JEWELS</text>' +
+    "</svg>"
+  );
+
+const FALLBACK_LOGO =
+  "data:image/svg+xml;charset=UTF-8," +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">' +
+      '<rect width="96" height="96" rx="20" fill="#0b1628"/>' +
+      '<polygon points="48,16 74,48 48,80 22,48" fill="none" stroke="#c69c53" stroke-width="4"/>' +
+      '<circle cx="48" cy="48" r="10" fill="#e7cfa0"/>' +
+    "</svg>"
+  );
+
 const DEFAULT_PRODUCTS = Array.from({ length: 200 }, (_, idx) => {
   const num = idx + 1;
   const categories = ["Bracelets", "Necklaces", "Earrings", "Rings"];
@@ -30,7 +51,7 @@ const DEFAULT_PRODUCTS = Array.from({ length: 200 }, (_, idx) => {
     price: 310 + idx * 15,
     reviews: `${(1420 + idx * 45).toLocaleString()} Reviews`,
     tag: tags[idx % tags.length],
-    image: `./images/product-${num}.jpg`,
+    image: FALLBACK_IMG,
     description: `Handcrafted sunstone fine jewelry piece #${num}.`
   };
 });
@@ -41,21 +62,21 @@ const EXCLUSIVE_SLIDES = [
     subtitle: "ONLY AT ROYAL SUNSTONE • YOUR JEWELRY SOLUTION",
     cta: "SHOP THE COLLECTION ->",
     filterCategory: "Necklaces",
-    image: "./images/necklace-1.jpg"
+    image: FALLBACK_IMG
   },
   {
     title: "A LUMINOUS EXPRESSION OF DIMENSIONAL FORM",
     subtitle: "WOVEN PAVÉ COLLECTION",
     cta: "SHOP THE COLLECTION ->",
     filterCategory: "Rings",
-    image: "./images/ring-1.jpg"
+    image: FALLBACK_IMG
   },
   {
     title: "RADIANT SUNSTONE BRILLIANCE",
     subtitle: "LIMITED EDITION SERIES",
     cta: "SHOP THE COLLECTION ->",
     filterCategory: "Bracelets",
-    image: "./images/bracelet-1.jpg"
+    image: FALLBACK_IMG
   }
 ];
 
@@ -111,33 +132,12 @@ function buildAssignedQueue(
       price: itemPrice,
       reward: allocatedProfit,
       reviews: src.reviews || `${(1420 + i * 45).toLocaleString()} Reviews`,
-      image: src.image || "",
+      image: src.image || FALLBACK_IMG,
       description: src.description || "Royal Sunstone Jewels fine piece."
     });
   }
   return list;
 }
-
-const FALLBACK_IMG =
-  "data:image/svg+xml;charset=UTF-8," +
-  encodeURIComponent(
-    '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400" viewBox="0 0 600 400">' +
-      '<rect width="600" height="400" fill="#efebe3"/>' +
-      '<polygon points="300,90 355,165 300,240 245,165" fill="#142238"/>' +
-      '<circle cx="300" cy="165" r="22" fill="#c69c53"/>' +
-      '<text x="300" y="295" font-family="Georgia, serif" font-size="18" fill="#141414" text-anchor="middle">ROYAL SUNSTONE JEWELS</text>' +
-    "</svg>"
-  );
-
-const FALLBACK_LOGO =
-  "data:image/svg+xml;charset=UTF-8," +
-  encodeURIComponent(
-    '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">' +
-      '<rect width="96" height="96" rx="20" fill="#0b1628"/>' +
-      '<polygon points="48,16 74,48 48,80 22,48" fill="none" stroke="#c69c53" stroke-width="4"/>' +
-      '<circle cx="48" cy="48" r="10" fill="#e7cfa0"/>' +
-    "</svg>"
-  );
 
 const STORAGE_KEY = "royal_sunstone_per_user_v5";
 
@@ -225,19 +225,11 @@ function validatePhoneByCountry(code, rawInput) {
     };
   }
 
-  if (code === "+91") {
+  if (code === "+91" || code === "+1") {
     return {
       valid: clean.length === 10,
       clean,
-      message: "India phone number must be 10 digits."
-    };
-  }
-
-  if (code === "+1") {
-    return {
-      valid: clean.length === 10,
-      clean,
-      message: "US/Canada phone number must be 10 digits."
+      message: "Phone number must be 10 digits."
     };
   }
 
@@ -511,11 +503,7 @@ function switchToMainPage() {
 function applyLogoImage() {
   const logoImg = document.getElementById("brandLogoImg");
   if (!logoImg) return;
-  logoImg.src = "./images/logo.png";
-  logoImg.onerror = () => {
-    logoImg.onerror = null;
-    logoImg.src = FALLBACK_LOGO;
-  };
+  logoImg.src = FALLBACK_LOGO;
 }
 
 function renderTopAndDrawer() {
@@ -524,7 +512,9 @@ function renderTopAndDrawer() {
   const loggedIn = Boolean(state.session.loggedIn);
   const bal = roundMoney(state.session.balance || 0);
   const displayName = loggedIn
-    ? (state.session.name ? `${state.session.name} (${state.session.fullPhone})` : state.session.fullPhone)
+    ? state.session.name
+      ? `${state.session.name} (${state.session.fullPhone})`
+      : state.session.fullPhone
     : "Member: Guest";
 
   setText("statusSummary", `${displayName} • Wallet: ৳ ${bal.toFixed(2)}`);
@@ -536,7 +526,7 @@ function renderTopAndDrawer() {
   setText("snatchBadge", `${state.completedStep} / ${state.targetCount}`);
   if (authBtn) authBtn.textContent = loggedIn ? "Logout" : "Login / Register";
 
-  setText("drawerName", loggedIn ? (state.session.name || state.session.fullPhone) : "Guest");
+  setText("drawerName", loggedIn ? state.session.name || state.session.fullPhone : "Guest");
   setText("drawerUid", state.session.uid || "UID:2410380");
 }
 
@@ -794,7 +784,7 @@ function renderSnatchDedicatedPage() {
 
     body.innerHTML = `
       <div style="font-size:12px; color:#6b7280; margin-bottom:8px;">Snatch Orders &gt; Contact Us</div>
-      <div style="position:relative; border-radius:10px; overflow:hidden; min-height:200px; display:grid; place-items:center; text-align:center; color:#fff; background:linear-gradient(rgba(30,27,24,0.58),rgba(30,27,24,0.68)), url('${state.products[3]?.image || FALLBACK_IMG}') center/cover; padding:22px; margin-bottom:18px;">
+      <div style="position:relative; border-radius:10px; overflow:hidden; min-height:200px; display:grid; place-items:center; text-align:center; color:#fff; background:linear-gradient(rgba(30,27,24,0.58),rgba(30,27,24,0.68)), url('${FALLBACK_IMG}') center/cover; padding:22px; margin-bottom:18px;">
         <div style="background:rgba(120,118,115,0.72); border-radius:12px; padding:16px 20px; max-width:480px;">
           <h2 style="font-size:22px; font-weight:800; margin-bottom:6px;">Royal Sunstone Help Center</h2>
           <p style="font-size:13px;">Reach our official Telegram and WhatsApp support channels configured in Control Panel.</p>
@@ -1041,7 +1031,7 @@ function openPhoneAuthModal() {
     <div style="padding:18px 22px; border-bottom:1px solid #e5e7eb; display:flex; justify-content:space-between; align-items:center;">
       <div>
         <h3 style="font-size:21px; font-weight:800;">Register</h3>
-        <div style="font-size:10px; letter-spacing:1.5px; text-transform:uppercase; color:#b88a3b; font-weight:700;">ROYAL SUNSTONE • YOUR JEWELRY SOLUTION</div>
+        <div style="font-size:10px; letter-spacing:1.5px; text-transform:uppercase; color:#b88a3b; font-weight:700;">ROYAL SUNSTONE &bull; YOUR JEWELRY SOLUTION</div>
       </div>
       <button type="button" id="modalCloseX" style="background:none; border:none; font-size:24px; cursor:pointer;">&times;</button>
     </div>
@@ -1190,15 +1180,15 @@ function openAccountDetailsModal() {
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:18px 24px; margin-bottom:22px;">
         <div>
           <div style="font-size:12px; color:#4b5563;">Available Balance</div>
-          <div style="font-size:17px; font-weight:700;">৳ ${bal.toFixed(2)}</div>
+          <div style="font-size:17px; font-weight:700;">&#2547; ${bal.toFixed(2)}</div>
         </div>
         <div>
           <div style="font-size:12px; color:#4b5563;">Daily Profit</div>
-          <div style="font-size:17px; font-weight:700;">৳ ${profit.toFixed(2)}</div>
+          <div style="font-size:17px; font-weight:700;">&#2547; ${profit.toFixed(2)}</div>
         </div>
         <div>
           <div style="font-size:12px; color:#4b5563;">Out of funds</div>
-          <div style="font-size:17px; font-weight:700;">৳ ${outAmt.toFixed(2)}</div>
+          <div style="font-size:17px; font-weight:700;">&#2547; ${outAmt.toFixed(2)}</div>
         </div>
         <div>
           <div style="font-size:12px; color:#4b5563;">Current Order Progress</div>
@@ -1206,7 +1196,7 @@ function openAccountDetailsModal() {
         </div>
         <div>
           <div style="font-size:12px; color:#4b5563;">Test Credit</div>
-          <div style="font-size:17px; font-weight:700;">৳ ${creditAmt.toLocaleString("en-US", { minimumFractionDigits: 2 })}</div>
+          <div style="font-size:17px; font-weight:700;">&#2547; ${creditAmt.toLocaleString("en-US", { minimumFractionDigits: 2 })}</div>
         </div>
       </div>
       <button type="button" class="btn btn-navy" id="accCloseBtn" style="width:100%; padding:13px; font-size:15px;">Close</button>
@@ -1222,7 +1212,7 @@ function openOrderRecordModal() {
           (o) => `
             <div style="border:1px solid #e5e7eb; border-radius:8px; padding:10px; margin-bottom:8px; background:#faf8f5;">
               <div style="font-weight:700; font-size:13px;">#${escapeHtml(o.step)} ${escapeHtml(o.itemName)}</div>
-              <div style="font-size:12px; color:#4b5563;">Confirmed &bull; Commission: +৳${roundMoney(o.reward).toFixed(2)}</div>
+              <div style="font-size:12px; color:#4b5563;">Confirmed &bull; Commission: +&#2547;${roundMoney(o.reward).toFixed(2)}</div>
             </div>
           `
         )
@@ -1248,7 +1238,7 @@ function openDrawerPopupPage(action) {
       <div style="background:#0b1628; color:#fff; padding:16px 20px; display:flex; justify-content:space-between; align-items:center;">
         <div>
           <h3 style="font-size:18px; font-weight:700;">Bind Payment Account</h3>
-          <div style="font-size:11px; color:#e7cfa0;">bKash • Nagad • Rocket • Upay • Bank</div>
+          <div style="font-size:11px; color:#e7cfa0;">bKash &bull; Nagad &bull; Rocket &bull; Upay &bull; Bank</div>
         </div>
         <button type="button" id="modalCloseX" style="background:none; color:#fff; border:none; font-size:22px; cursor:pointer;">&times;</button>
       </div>
@@ -1282,464 +1272,3 @@ function openDrawerPopupPage(action) {
       syncCustomerDirectoryToFirebase();
       saveLocal();
       renderTopAndDrawer();
-      if (state.pageMode === "snatch") renderSnatchDedicatedPage();
-      closeModal();
-      showToast("Payment account saved.");
-    });
-    return;
-  }
-
-  if (action === "checkin") {
-    openModal(`
-      <div style="background:#0b1628; color:#fff; padding:16px 20px; display:flex; justify-content:space-between; align-items:center;">
-        <h3 style="font-size:18px; font-weight:700;">Daily Check-In</h3>
-        <button type="button" id="modalCloseX" style="background:none; color:#fff; border:none; font-size:22px; cursor:pointer;">&times;</button>
-      </div>
-      <div style="padding:22px; text-align:center;">
-        <div style="font-size:36px; margin-bottom:10px;">&#10024;</div>
-        <div style="font-size:16px; font-weight:800; color:#0b1628; margin-bottom:6px;">Claim Your Daily Bonus</div>
-        <p style="font-size:13px; color:#4b5563; margin-bottom:18px;">Add +৳10.00 directly to your Royal Sunstone wallet.</p>
-        <button type="button" class="btn btn-gold" id="popupCheckInBtn" style="width:100%; padding:13px; font-size:14px;">Claim +৳10.00</button>
-      </div>
-    `);
-
-    document.getElementById("popupCheckInBtn")?.addEventListener("click", () => {
-      state.session.balance = roundMoney(Number(state.session.balance || 0) + 10);
-      addHistory("Check In +৳10.00");
-      syncCustomerDirectoryToFirebase();
-      saveLocal();
-      renderTopAndDrawer();
-      if (state.pageMode === "snatch") renderSnatchDedicatedPage();
-      closeModal();
-      showToast("Daily check-in claimed (+৳10.00)");
-    });
-    return;
-  }
-
-  if (action === "history") {
-    const histHtml = state.history.length
-      ? state.history
-          .map(
-            (h) =>
-              `<div style="padding:8px 10px; border-bottom:1px solid #eceef2; font-size:13px; display:flex; justify-content:space-between; gap:10px;">
-                <span>${escapeHtml(h.text)}</span>
-                <span style="color:#6b7280; font-size:12px; white-space:nowrap;">${escapeHtml(h.time)}</span>
-              </div>`
-          )
-          .join("")
-      : `<p style="font-size:13px; color:#6b7280; text-align:center; padding:14px;">No activity history yet.</p>`;
-
-    openModal(`
-      <div style="background:#0b1628; color:#fff; padding:16px 20px; display:flex; justify-content:space-between; align-items:center;">
-        <h3 style="font-size:18px; font-weight:700;">Activity History</h3>
-        <button type="button" id="modalCloseX" style="background:none; color:#fff; border:none; font-size:22px; cursor:pointer;">&times;</button>
-      </div>
-      <div style="padding:18px; max-height:360px; overflow-y:auto;">
-        ${histHtml}
-        <button type="button" class="btn btn-navy" id="popupHistClose" style="width:100%; margin-top:14px;">Close</button>
-      </div>
-    `);
-    document.getElementById("popupHistClose")?.addEventListener("click", closeModal);
-    return;
-  }
-
-  if (action === "password") {
-    openModal(`
-      <div style="background:#0b1628; color:#fff; padding:16px 20px; display:flex; justify-content:space-between; align-items:center;">
-        <h3 style="font-size:18px; font-weight:700;">Change Password</h3>
-        <button type="button" id="modalCloseX" style="background:none; color:#fff; border:none; font-size:22px; cursor:pointer;">&times;</button>
-      </div>
-      <div style="padding:20px;">
-        <form id="popupChangePassForm">
-          <label style="display:block; font-size:12.5px; font-weight:700; margin-bottom:6px;">New Password</label>
-          <input type="password" id="popupNewPassField" class="input" required minlength="6" placeholder="New password (6+ chars)" style="margin-bottom:14px;" />
-          <button type="submit" class="btn btn-navy" style="width:100%; padding:12px;">Update Password</button>
-        </form>
-      </div>
-    `);
-
-    document.getElementById("popupChangePassForm")?.addEventListener("submit", (e) => {
-      e.preventDefault();
-      const p = document.getElementById("popupNewPassField").value;
-      if (state.session.fullPhone && state.userProfilesMap[state.session.fullPhone]) {
-        state.userProfilesMap[state.session.fullPhone].password = p;
-      }
-      addHistory("Password changed");
-      saveLocal();
-      closeModal();
-      showToast("Password updated.");
-    });
-  }
-}
-
-function handleLogoutAction() {
-  saveLocal();
-  resetGuestViewState();
-  switchToMainPage();
-  saveLocal();
-  renderTopAndDrawer();
-  showToast("Logged out.");
-}
-
-function bindEvents() {
-  if (bindEvents._bound) return;
-  bindEvents._bound = true;
-
-  loadLocal();
-
-  const drawer = document.getElementById("sideDrawer");
-  const backdrop = document.getElementById("drawerBackdrop");
-  const openDrawer = () => {
-    renderTopAndDrawer();
-    drawer?.classList.add("open");
-    backdrop?.classList.add("open");
-  };
-  const closeDrawer = () => {
-    drawer?.classList.remove("open");
-    backdrop?.classList.remove("open");
-  };
-
-  document.getElementById("menu3LineBtn")?.addEventListener("click", openDrawer);
-  document.getElementById("snatchPageMenuBtn")?.addEventListener("click", openDrawer);
-  document.getElementById("closeDrawerBtn")?.addEventListener("click", closeDrawer);
-  backdrop?.addEventListener("click", closeDrawer);
-
-  document.getElementById("backToStoreBtn")?.addEventListener("click", switchToMainPage);
-  document.getElementById("brandHomeBtn")?.addEventListener("click", switchToMainPage);
-
-  document.getElementById("heroShopNowBtn")?.addEventListener("click", () => {
-    document.getElementById("craftedSection")?.scrollIntoView({ behavior: "smooth" });
-  });
-  document.getElementById("heroScrollDownBtn")?.addEventListener("click", () => {
-    document.getElementById("craftedSection")?.scrollIntoView({ behavior: "smooth" });
-  });
-
-  document.querySelectorAll(".top-cat-nav [data-cat]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      state.selectedCategory = btn.dataset.cat || "All";
-      renderMainSections();
-      document.getElementById("craftedSection")?.scrollIntoView({ behavior: "smooth" });
-    });
-  });
-
-  document.querySelectorAll("[data-filter-scroll]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      state.selectedCategory = btn.dataset.filterScroll || "All";
-      renderMainSections();
-      document.getElementById("craftedSection")?.scrollIntoView({ behavior: "smooth" });
-    });
-  });
-
-  document.getElementById("prevSlideBtn")?.addEventListener("click", () => {
-    state.slideIndex = (state.slideIndex - 1 + EXCLUSIVE_SLIDES.length) % EXCLUSIVE_SLIDES.length;
-    renderMainSections();
-  });
-  document.getElementById("nextSlideBtn")?.addEventListener("click", () => {
-    state.slideIndex = (state.slideIndex + 1) % EXCLUSIVE_SLIDES.length;
-    renderMainSections();
-  });
-  document.querySelectorAll(".carousel-dot").forEach((dot) => {
-    dot.addEventListener("click", () => {
-      state.slideIndex = Number(dot.dataset.slide || 0);
-      renderMainSections();
-    });
-  });
-
-  const requireLogin = (fn) => {
-    if (!state.session.loggedIn) {
-      openPhoneAuthModal();
-      return;
-    }
-    fn();
-  };
-
-  document.getElementById("topAuthBtn")?.addEventListener("click", () => {
-    if (state.session.loggedIn) {
-      handleLogoutAction();
-    } else {
-      openPhoneAuthModal();
-    }
-  });
-
-  document.getElementById("topSnatchBtn")?.addEventListener("click", () => requireLogin(() => switchToSnatchPage("queue")));
-  document.getElementById("navSnatchOrdersBtn")?.addEventListener("click", () => requireLogin(() => switchToSnatchPage("queue")));
-  document.getElementById("footerSnatchLink")?.addEventListener("click", () => requireLogin(() => switchToSnatchPage("queue")));
-
-  document.getElementById("headerContactBtn")?.addEventListener("click", () => switchToSnatchPage("contact"));
-  document.getElementById("navContactUsBtn")?.addEventListener("click", () => switchToSnatchPage("contact"));
-  document.getElementById("footerContactLink")?.addEventListener("click", () => switchToSnatchPage("contact"));
-
-  document.getElementById("drawerBuyInBtn")?.addEventListener("click", () => {
-    closeDrawer();
-    requireLogin(() => switchToSnatchPage("queue"));
-  });
-  document.getElementById("drawerPayOutTile")?.addEventListener("click", () => {
-    closeDrawer();
-    requireLogin(() => switchToSnatchPage("payout"));
-  });
-  document.getElementById("drawerContactTile")?.addEventListener("click", () => {
-    closeDrawer();
-    switchToSnatchPage("contact");
-  });
-  document.getElementById("drawerAccountTile")?.addEventListener("click", () => {
-    closeDrawer();
-    requireLogin(() => openAccountDetailsModal());
-  });
-
-  document.querySelectorAll(".menu-row-btn[data-popup-action]").forEach((row) => {
-    row.addEventListener("click", () => {
-      const action = row.dataset.popupAction;
-      closeDrawer();
-      requireLogin(() => openDrawerPopupPage(action));
-    });
-  });
-
-  document.getElementById("drawerSignOutBtn")?.addEventListener("click", () => {
-    closeDrawer();
-    handleLogoutAction();
-  });
-
-  document.getElementById("newsletterForm")?.addEventListener("submit", (e) => {
-    e.preventDefault();
-    const email = document.getElementById("newsletterEmail").value.trim();
-    if (!email) return;
-    e.target.reset();
-    showToast("Subscribed to Royal Sunstone updates.");
-    push(ref(db, "newsletter"), { email, at: new Date().toISOString() }).catch(() => {});
-  });
-
-  document.getElementById("appModal")?.addEventListener("click", (e) => {
-    if (e.target.id === "appModal") closeModal();
-  });
-}
-
-export function renderAllViews() {
-  bindEvents();
-  renderTopAndDrawer();
-  renderMainSections();
-  if (state.pageMode === "snatch") renderSnatchDedicatedPage();
-}
-
-export function initChatListener() {}
-
-export function initFirebaseSync() {
-  try {
-    onValue(ref(db, "registered_customers"), (snap) => {
-      const map = {};
-      if (snap.exists()) {
-        Object.entries(snap.val()).forEach(([key, val]) => {
-          if (!val) return;
-          const pKey = normalizePhone(val.phone || key);
-          if (pKey) {
-            map[pKey] = {
-              name: String(val.name || "").trim(),
-              uid: String(val.uid || "UID:2410380").trim(),
-              phone: pKey,
-              fullPhone: val.fullPhone || `+${pKey}`,
-              balance: roundMoney(val.balance || 0),
-              completedStep: Number(val.completedStep || 0)
-            };
-          }
-        });
-      }
-      state.remoteCustomersMap = map;
-    });
-
-    onValue(ref(db, "support_config"), (snap) => {
-      if (!snap.exists()) return;
-      const cfg = snap.val();
-      state.supportConfig = {
-        telegramUrl: cfg.telegramUrl || state.supportConfig.telegramUrl,
-        whatsappNumber: cfg.whatsappNumber || state.supportConfig.whatsappNumber
-      };
-      saveLocal();
-      if (state.pageMode === "snatch" && state.snatchSubMode === "contact") {
-        renderSnatchDedicatedPage();
-      }
-    });
-
-    onValue(ref(db, "products"), (snap) => {
-      if (!snap.exists()) return;
-      const raw = snap.val();
-      const list = Array.isArray(raw)
-        ? raw.filter(Boolean)
-        : Object.entries(raw).map(([id, item]) => ({ id, ...item }));
-      if (list.length > 0) {
-        state.products = list;
-        applyUserOrderAssignment();
-        saveLocal();
-        renderMainSections();
-        if (state.pageMode === "snatch") renderSnatchDedicatedPage();
-      }
-    });
-
-    onValue(ref(db, "user_order_assignments"), (snap) => {
-      if (!snap.exists()) return;
-      const raw = snap.val();
-      const map = {};
-      Object.entries(raw).forEach(([key, val]) => {
-        if (!val) return;
-        const cleanKey = normalizePhone(val.phone || key);
-        if (cleanKey) {
-          map[cleanKey] = {
-            phone: cleanKey,
-            orderCount: Math.max(1, Number(val.orderCount || DEFAULT_BATCH_COUNT)),
-            totalProfit: roundMoney(val.totalProfit ?? DEFAULT_BATCH_PROFIT),
-            requiredBalance: roundMoney(val.requiredBalance || 0),
-            commissionRatios: Array.isArray(val.commissionRatios) ? val.commissionRatios : null,
-            updatedAt: val.updatedAt || ""
-          };
-        }
-      });
-      state.assignedOrdersMap = map;
-      applyUserOrderAssignment();
-      saveLocal();
-      renderTopAndDrawer();
-      if (state.pageMode === "snatch") renderSnatchDedicatedPage();
-    });
-
-    onValue(ref(db, "user_balance_adjustments"), (snap) => {
-      if (!snap.exists() || !state.session.loggedIn) return;
-      const phoneKey = normalizePhone(state.session.fullPhone || state.session.phone);
-      if (!phoneKey) return;
-
-      const fullPhone = state.session.fullPhone;
-      const prof = state.userProfilesMap[fullPhone];
-      const appliedIds = new Set(Array.isArray(prof?.appliedAdjustmentIds) ? prof.appliedAdjustmentIds : []);
-
-      let changed = false;
-      Object.entries(snap.val()).forEach(([adjId, adj]) => {
-        if (!adj || appliedIds.has(adjId)) return;
-        const targetPhone = normalizePhone(adj.phone);
-        if (targetPhone !== phoneKey) return;
-
-        const amt = roundMoney(adj.amount || 0);
-        if (!(amt > 0)) return;
-
-        appliedIds.add(adjId);
-        if (adj.action === "deduct") {
-          state.session.balance = Math.max(0, roundMoney(Number(state.session.balance || 0) - amt));
-          addHistory(`Admin Deducted -৳${amt.toFixed(2)}`);
-        } else {
-          state.session.balance = roundMoney(Number(state.session.balance || 0) + amt);
-          addHistory(`Deposit +৳${amt.toFixed(2)}`);
-        }
-        changed = true;
-      });
-
-      if (changed) {
-        if (state.userProfilesMap[fullPhone]) {
-          state.userProfilesMap[fullPhone].appliedAdjustmentIds = Array.from(appliedIds);
-        }
-        syncCustomerDirectoryToFirebase();
-        saveLocal();
-        renderTopAndDrawer();
-        if (state.pageMode === "snatch") renderSnatchDedicatedPage();
-      }
-    });
-  } catch (_) {}
-}
-
-const COUNTRY_CODES_LIST = [
-  { code: "+880", label: "BAN (+880)" },
-  { code: "+91", label: "IND (+91)" },
-  { code: "+92", label: "PAK (+92)" },
-  { code: "+966", label: "KSA (+966)" },
-  { code: "+971", label: "UAE (+971)" },
-  { code: "+974", label: "QAT (+974)" },
-  { code: "+965", label: "KWT (+965)" },
-  { code: "+968", label: "OMN (+968)" },
-  { code: "+973", label: "BHR (+973)" },
-  { code: "+60", label: "MYS (+60)" },
-  { code: "+65", label: "SGP (+65)" },
-  { code: "+44", label: "UK (+44)" },
-  { code: "+1", label: "USA/CAN (+1)" },
-  { code: "+61", label: "AUS (+61)" },
-  { code: "+39", label: "ITA (+39)" },
-  { code: "+49", label: "DEU (+49)" },
-  { code: "+33", label: "FRA (+33)" },
-  { code: "+34", label: "ESP (+34)" },
-  { code: "+81", label: "JPN (+81)" },
-  { code: "+82", label: "KOR (+82)" },
-  { code: "+90", label: "TUR (+90)" },
-  { code: "+20", label: "EGY (+20)" },
-  { code: "+27", label: "ZAF (+27)" },
-  { code: "+62", label: "IDN (+62)" },
-  { code: "+66", label: "THA (+66)" },
-  { code: "+977", label: "NPL (+977)" },
-  { code: "+94", label: "LKA (+94)" }
-];
-
-function populateAllCountrySelects(root = document) {
-  const selects = root.querySelectorAll("select");
-  selects.forEach((sel) => {
-    const firstOpt = sel.options[0]?.textContent || "";
-    const isPhoneCodeSelect =
-      sel.dataset.countrySelect === "1" ||
-      firstOpt.includes("+880") ||
-      firstOpt.includes("BAN");
-
-    if (!isPhoneCodeSelect || sel.dataset.populated === "1") return;
-
-    const currentVal = sel.value || "+880";
-    sel.innerHTML = COUNTRY_CODES_LIST.map(
-      (c) => `<option value="${c.code}">${c.label}</option>`
-    ).join("");
-    sel.value = COUNTRY_CODES_LIST.some((c) => c.code === currentVal)
-      ? currentVal
-      : "+880";
-    sel.dataset.populated = "1";
-  });
-}
-
-const DAILY_SLIDESHOW_THEMES = [
-  {
-    dayName: "SUNDAY",
-    slides: [
-      {
-        badge: "SUNDAY ROYAL OFFER",
-        headline: "ROYAL SUNSTONE",
-        subTop: "UP TO",
-        bigText: "45% OFF*",
-        bottomText: "HANDCRAFTED RINGS & NECKLACES",
-        desc: "Exclusive Sunday sparkle across luminous sunstone pieces.",
-        accent: "#f59e0b",
-        overlay: "linear-gradient(125deg, rgba(12, 23, 42, 0.78), rgba(107, 17, 27, 0.62))",
-        bgImage: "./images/product-1.jpg"
-      },
-      {
-        badge: "CURATED SHOWCASE",
-        headline: "TIMELESS CRAFT",
-        subTop: "LIMITED EDITION",
-        bigText: "SUNSTONE",
-        bottomText: "PRECISION CUT & RADIANT FINISH",
-        desc: "Every piece is crafted to catch light from every angle.",
-        accent: "#fbbf24",
-        overlay: "linear-gradient(125deg, rgba(24, 16, 6, 0.8), rgba(180, 138, 59, 0.56))",
-        bgImage: "./images/product-6.jpg"
-      },
-      {
-        badge: "MEMBER PRIVILEGE",
-        headline: "VIP REWARDS",
-        subTop: "EARN EXTRA",
-        bigText: "BONUS*",
-        bottomText: "DAILY ORDER & COLLECTION PERKS",
-        desc: "Unlock smooth order confirmations and curated daily privileges.",
-        accent: "#38bdf8",
-        overlay: "linear-gradient(125deg, rgba(15, 23, 42, 0.82), rgba(30, 58, 138, 0.58))",
-        bgImage: "./images/product-14.jpg"
-      }
-    ]
-  },
-  {
-    dayName: "MONDAY",
-    slides: [
-      {
-        badge: "MONDAY FLASH DEAL",
-        headline: "GOLDEN WEEK",
-        subTop: "FLAT",
-        bigText: "35% OFF*",
-        bottomText: "FINE GOLD & SUNSTONE EDIT",
-        desc: "Kick off Monday with bold brilliance and special savings.",
-        accent: "#fbbf24",
-        overlay: "linear-gradient(125deg, rgba(2

@@ -4,6 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ROYAL SUNSTONE JEWELS — Fine Jewelry &amp; Snatch Orders</title>
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1628'/%3E%3Cpolygon points='32,10 50,32 32,54 14,32' fill='none' stroke='%23c69c53' stroke-width='4'/%3E%3Ccircle cx='32' cy='32' r='7' fill='%23e7cfa0'/%3E%3C/svg%3E"
+  />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800;900&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&display=swap" rel="stylesheet" />
@@ -43,7 +48,6 @@
       display: none !important;
     }
 
-    /* Top Utility & Header */
     .top-status-bar {
       background: var(--navy);
       color: #f3ead8;
@@ -208,7 +212,6 @@
       font-family: inherit;
     }
 
-    /* Main Storefront Sections */
     .hero-banner {
       background: linear-gradient(120deg, #0b1628 0%, #1d2f4d 60%, #3b2a14 100%);
       color: #fff;
@@ -272,7 +275,6 @@
       font-size: 13.5px;
     }
 
-    /* Lower Showcase & Media Sections */
     .showcase-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -401,7 +403,6 @@
       gap: 10px;
     }
 
-    /* Footer */
     .site-footer {
       background: var(--navy);
       color: #f5efe4;
@@ -434,7 +435,6 @@
       text-align: left;
     }
 
-    /* Snatch Dedicated Page */
     .snatch-page {
       display: none;
       min-height: 100vh;
@@ -571,7 +571,6 @@
       cursor: not-allowed;
     }
 
-    /* Attractive 3-Line Popup Menu Drawer */
     .drawer-backdrop {
       position: fixed;
       inset: 0;
@@ -680,13 +679,12 @@
     }
 
     .menu-row-btn::after {
-      content: "↗";
+      content: "\2197";
       font-size: 13px;
       color: var(--gold);
       font-weight: 800;
     }
 
-    /* Modal & Overlays */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -772,10 +770,9 @@
   </style>
 </head>
 <body>
-  <!-- Main Storefront View -->
   <div id="mainStorefrontView">
     <div class="top-status-bar">
-      <div id="statusSummary">Member: Guest • Wallet: ৳ 0.00</div>
+      <div id="statusSummary">Member: Guest &bull; Wallet: &#2547; 0.00</div>
       <div class="top-status-actions">
         <button type="button" class="btn btn-gold" id="topSnatchBtn" style="display:none; padding:5px 11px; font-size:12px;">
           Snatch Orders (<span id="snatchBadge">0 / 25</span>)
@@ -790,7 +787,12 @@
       <div class="brand-lockup">
         <button type="button" class="btn btn-outline" id="menu3LineBtn" aria-label="Open Menu">&#9776;</button>
         <button type="button" class="brand-logo-wrap" id="brandHomeBtn">
-          <img id="brandLogoImg" src="./images/logo.png" alt="Royal Sunstone Logo" class="brand-logo-img" />
+          <img
+            id="brandLogoImg"
+            src="data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96'%3E%3Crect width='96' height='96' rx='20' fill='%230b1628'/%3E%3Cpolygon points='48,16 74,48 48,80 22,48' fill='none' stroke='%23c69c53' stroke-width='4'/%3E%3Ccircle cx='48' cy='48' r='10' fill='%23e7cfa0'/%3E%3C/svg%3E"
+            alt="Royal Sunstone Logo"
+            class="brand-logo-img"
+          />
           <span class="brand-text-col">
             <span class="brand-logo">ROYAL SUNSTONE</span>
             <span class="brand-sub">YOUR JEWELRY SOLUTION</span>
@@ -813,7 +815,6 @@
     </header>
 
     <main>
-      <!-- Upper Hero Section -->
       <section class="hero-banner">
         <div class="hero-inner">
           <div class="hero-kicker">Fine Gemstones &amp; Timeless Craft</div>
@@ -832,7 +833,6 @@
         </div>
       </section>
 
-      <!-- Lower Showcase & Media Sections -->
       <section id="craftedSection" class="section-block">
         <div class="section-head">
           <div>
@@ -955,7 +955,6 @@
     </footer>
   </div>
 
-  <!-- Dedicated Snatch / Pay Out / Contact Page -->
   <section id="snatchDedicatedPage" class="snatch-page">
     <div class="snatch-topbar">
       <div style="display:flex; align-items:center; gap:10px;">
@@ -963,7 +962,7 @@
         <button type="button" class="btn btn-outline" id="backToStoreBtn">&larr; Back to Store</button>
       </div>
       <div style="font-weight:800; font-size:14px; color:var(--navy);">
-        Wallet: <span id="snatchPageBalance">৳ 0.00</span>
+        Wallet: <span id="snatchPageBalance">&#2547; 0.00</span>
       </div>
     </div>
 
@@ -972,14 +971,13 @@
     </div>
   </section>
 
-  <!-- Attractive 3-Line Menu Drawer (Every button opens a separate popup page) -->
   <div id="drawerBackdrop" class="drawer-backdrop"></div>
   <aside id="sideDrawer" class="side-drawer" aria-label="Member Drawer">
     <div class="drawer-profile-banner">
       <div>
         <div id="drawerName" style="font-weight:800; font-size:17px;">Guest</div>
         <div id="drawerUid" style="font-size:12px; color:#cbd5e1; margin-top:2px;">UID:2410380</div>
-        <div class="drawer-sub-tag">ROYAL SUNSTONE • YOUR JEWELRY SOLUTION</div>
+        <div class="drawer-sub-tag">ROYAL SUNSTONE &bull; YOUR JEWELRY SOLUTION</div>
       </div>
       <button type="button" id="closeDrawerBtn" class="btn btn-outline" style="padding:4px 10px; font-size:16px;">&times;</button>
     </div>
@@ -995,7 +993,7 @@
     </div>
 
     <button type="button" class="menu-row-btn" data-popup-action="bind">Bind Payment Account</button>
-    <button type="button" class="menu-row-btn" data-popup-action="checkin">Daily Check-In (+৳10.00)</button>
+    <button type="button" class="menu-row-btn" data-popup-action="checkin">Daily Check-In (+&#2547;10.00)</button>
     <button type="button" class="menu-row-btn" data-popup-action="history">Activity History</button>
     <button type="button" class="menu-row-btn" data-popup-action="password">Change Password</button>
 
@@ -1004,12 +1002,10 @@
     </button>
   </aside>
 
-  <!-- Modal Popup -->
   <div id="appModal" class="modal-backdrop">
     <div id="modalBox" class="modal-box"></div>
   </div>
 
-  <!-- Processing Animations -->
   <div id="diggingOverlay" class="anim-overlay">
     <div style="font-size:42px; margin-bottom:10px;">&#9874;</div>
     <div style="font-size:18px; font-weight:800;">Confirming Sunstone Order...</div>
