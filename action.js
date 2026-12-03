@@ -1212,46 +1212,141 @@ function closeModal() {
 }
 
 function openPhoneAuthModal() {
-  openModal(`
-    <div style="padding:18px 22px; border-bottom:1px solid #e5e7eb; display:flex; justify-content:space-between; align-items:center;">
-      <h3 style="font-size:21px; font-weight:800;">Login</h3>
-      <button type="button" id="modalCloseX" style="background:none; border:none; font-size:24px; cursor:pointer;">&times;</button>
-    </div>
-    <div style="padding:20px 22px;">
-      <form id="mLoginForm">
-        <label style="display:block; font-weight:700; font-size:13px; margin-bottom:6px;">Phone</label>
-        <div style="display:grid; grid-template-columns:120px 1fr; border:1px solid #cbd5e1; border-radius:8px; overflow:hidden; margin-bottom:14px;">
-          <select id="mLoginCode" style="background:#0b1628; color:#fff; border:none; padding:10px; font-weight:700;">
-            <option value="+880" selected>BAN (+880)</option>
-            <option value="+91">IND (+91)</option>
-            <option value="+1">USA (+1)</option>
-          </select>
-          <input type="tel" id="mLoginPhone" required placeholder="017XXXXXXXX" style="border:none; padding:10px 12px; font-size:14px; outline:none;" />
-        </div>
-        <label style="display:block; font-weight:700; font-size:13px; margin-bottom:6px;">Password</label>
-        <input type="password" id="mLoginPass" class="input" required placeholder="Password" style="margin-bottom:14px;" />
-        <button type="submit" class="btn btn-navy" style="width:100%; padding:13px; font-size:15px;">Sign In</button>
-      </form>
+    const backdrop = document.getElementById("appModal");
+  const box = document.getElementById("modalBox");
+  if (!backdrop || !box) return;
 
-      <div style="border-top:1px solid #e5e7eb; margin-top:18px; padding-top:16px;">
-        <div style="font-weight:700; font-size:14px; margin-bottom:8px;">Don't have an account? Register</div>
-        <form id="mRegForm">
-          <label style="display:block; font-weight:700; font-size:13px; margin-bottom:6px;">Full Name</label>
-          <input type="text" id="mRegName" class="input" required placeholder="Enter customer full name" style="margin-bottom:10px;" />
-          <div style="display:grid; grid-template-columns:120px 1fr; border:1px solid #cbd5e1; border-radius:8px; overflow:hidden; margin-bottom:10px;">
-            <select id="mRegCode" style="background:#0b1628; color:#fff; border:none; padding:10px; font-weight:700;">
+  box.classList.add("rs-auth-modal-box");
+  box.innerHTML = `
+    <div class="rs-auth-header">
+      <div>
+        <div class="rs-auth-kicker">Royal Sunstone Jewels</div>
+        <h3 id="rsAuthHeading" class="rs-auth-title">Member Access</h3>
+      </div>
+      <button type="button" id="modalCloseX" class="rs-auth-close" aria-label="Close">&times;</button>
+    </div>
+
+    <div class="rs-auth-body">
+      <div class="rs-auth-tabs" role="tablist">
+        <button type="button" id="rsTabLogin" class="rs-auth-tab-btn active">Sign In</button>
+        <button type="button" id="rsTabRegister" class="rs-auth-tab-btn">Create Account</button>
+      </div>
+
+      <form id="mLoginForm">
+        <div class="rs-field-group">
+          <label class="rs-field-label" for="mLoginPhone">Phone Number</label>
+          <div class="rs-phone-box">
+            <select id="mLoginCode" class="rs-phone-select" data-country-select="1">
               <option value="+880" selected>BAN (+880)</option>
               <option value="+91">IND (+91)</option>
               <option value="+1">USA (+1)</option>
             </select>
-            <input type="tel" id="mRegPhone" required placeholder="017XXXXXXXX" style="border:none; padding:10px 12px; font-size:14px; outline:none;" />
+            <input type="tel" id="mLoginPhone" class="rs-phone-input" required placeholder="017XXXXXXXX" />
           </div>
-          <input type="password" id="mRegPass" class="input" required minlength="6" placeholder="Create password (6+ chars)" style="margin-bottom:10px;" />
-          <button type="submit" class="btn btn-outline" style="width:100%; padding:11px;">Register</button>
-        </form>
-      </div>
+        </div>
+
+        <div class="rs-field-group">
+          <label class="rs-field-label" for="mLoginPass">Password</label>
+          <div class="rs-input-wrap">
+            <input type="password" id="mLoginPass" class="rs-modern-input" required placeholder="Enter your password" />
+            <button type="button" class="rs-eye-btn" data-toggle-pass="mLoginPass">Show</button>
+          </div>
+        </div>
+
+        <button type="submit" class="rs-submit-primary">Sign In</button>
+
+        <div class="rs-auth-switch-note">
+          New member?
+          <button type="button" id="rsGoRegister" class="rs-auth-link-btn">Register now</button>
+        </div>
+      </form>
+
+      <form id="mRegForm" style="display:none;">
+        <div class="rs-field-group">
+          <label class="rs-field-label" for="mRegName">Full Name</label>
+          <input type="text" id="mRegName" class="rs-modern-input" required placeholder="Enter customer full name" />
+        </div>
+
+        <div class="rs-field-group">
+          <label class="rs-field-label" for="mRegPhone">Phone Number</label>
+          <div class="rs-phone-box">
+            <select id="mRegCode" class="rs-phone-select" data-country-select="1">
+              <option value="+880" selected>BAN (+880)</option>
+              <option value="+91">IND (+91)</option>
+              <option value="+1">USA (+1)</option>
+            </select>
+            <input type="tel" id="mRegPhone" class="rs-phone-input" required placeholder="017XXXXXXXX" />
+          </div>
+        </div>
+
+        <div class="rs-field-group">
+          <label class="rs-field-label" for="mRegPass">Password</label>
+          <div class="rs-input-wrap">
+            <input type="password" id="mRegPass" class="rs-modern-input" required minlength="6" placeholder="Create password (6+ chars)" />
+            <button type="button" class="rs-eye-btn" data-toggle-pass="mRegPass">Show</button>
+          </div>
+        </div>
+
+        <div class="rs-field-group">
+          <label class="rs-field-label" for="mRegConfirmPass">Confirm Password</label>
+          <div class="rs-input-wrap">
+            <input type="password" id="mRegConfirmPass" class="rs-modern-input" required minlength="6" placeholder="Re-enter password" />
+            <button type="button" class="rs-eye-btn" data-toggle-pass="mRegConfirmPass">Show</button>
+          </div>
+        </div>
+
+        <button type="submit" class="rs-submit-gold">Create Account</button>
+
+        <div class="rs-auth-switch-note">
+          Already registered?
+          <button type="button" id="rsGoLogin" class="rs-auth-link-btn">Sign in</button>
+        </div>
+      </form>
     </div>
-  `);
+  `;
+
+  if (typeof populateAllCountrySelects === "function") {
+    populateAllCountrySelects(box);
+  }
+
+  backdrop.classList.add("open");
+
+  const loginForm = document.getElementById("mLoginForm");
+  const regForm = document.getElementById("mRegForm");
+  const tabLogin = document.getElementById("rsTabLogin");
+  const tabRegister = document.getElementById("rsTabRegister");
+  const heading = document.getElementById("rsAuthHeading");
+
+  function setAuthMode(mode) {
+    const isReg = mode === "register";
+    loginForm.style.display = isReg ? "none" : "block";
+    regForm.style.display = isReg ? "block" : "none";
+    tabLogin.classList.toggle("active", !isReg);
+    tabRegister.classList.toggle("active", isReg);
+    if (heading) {
+      heading.textContent = isReg ? "Create Account" : "Sign In";
+    }
+  }
+
+  tabLogin?.addEventListener("click", () => setAuthMode("login"));
+  tabRegister?.addEventListener("click", () => setAuthMode("register"));
+  document.getElementById("rsGoRegister")?.addEventListener("click", () => setAuthMode("register"));
+  document.getElementById("rsGoLogin")?.addEventListener("click", () => setAuthMode("login"));
+
+  box.querySelectorAll("[data-toggle-pass]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const targetInput = document.getElementById(btn.dataset.togglePass);
+      if (!targetInput) return;
+      const show = targetInput.type === "password";
+      targetInput.type = show ? "text" : "password";
+      btn.textContent = show ? "Hide" : "Show";
+    });
+  });
+
+  document.getElementById("modalCloseX")?.addEventListener("click", () => {
+    box.classList.remove("rs-auth-modal-box");
+    closeModal();
+  });
 
   const handleLogin = (code, rawPhone, pass) => {
     const check = validatePhoneByCountry(code, rawPhone);
@@ -1282,12 +1377,13 @@ function openPhoneAuthModal() {
     addHistory(`Login: ${state.session.name} (${fullPhone})`);
     saveLocal();
     renderTopAndDrawer();
+    box.classList.remove("rs-auth-modal-box");
     closeModal();
     switchToMainPage();
     showToast(`Welcome ${state.session.name}`);
   };
 
-  const handleRegister = (code, rawPhone, pass, customerName) => {
+  const handleRegister = (code, rawPhone, pass, confirmPass, customerName) => {
     const cleanName = String(customerName || "").trim();
     if (!cleanName) {
       showToast("Please enter your full name.");
@@ -1297,6 +1393,11 @@ function openPhoneAuthModal() {
     const check = validatePhoneByCountry(code, rawPhone);
     if (!check.valid) {
       showToast(check.message);
+      return;
+    }
+
+    if (pass !== confirmPass) {
+      showToast("Password and Confirm Password do not match.");
       return;
     }
 
@@ -1324,12 +1425,13 @@ function openPhoneAuthModal() {
     addHistory(`Register: ${cleanName} (${fullPhone})`);
     saveLocal();
     renderTopAndDrawer();
+    box.classList.remove("rs-auth-modal-box");
     closeModal();
     switchToMainPage();
     showToast(`Registered & welcome ${cleanName}`);
   };
 
-  document.getElementById("mLoginForm")?.addEventListener("submit", (e) => {
+  loginForm?.addEventListener("submit", (e) => {
     e.preventDefault();
     handleLogin(
       document.getElementById("mLoginCode").value,
@@ -1338,12 +1440,13 @@ function openPhoneAuthModal() {
     );
   });
 
-  document.getElementById("mRegForm")?.addEventListener("submit", (e) => {
+  regForm?.addEventListener("submit", (e) => {
     e.preventDefault();
     handleRegister(
       document.getElementById("mRegCode").value,
       document.getElementById("mRegPhone").value,
       document.getElementById("mRegPass").value,
+      document.getElementById("mRegConfirmPass").value,
       document.getElementById("mRegName").value
     );
   });
@@ -1767,6 +1870,7 @@ function populateAllCountrySelects(root = document) {
 }
 
 function setupRegisterFirstAuthLayout() {
+  if (document.querySelector(".rs-auth-modal-box")) return;
   populateAllCountrySelects(document);
 
   const forms = Array.from(document.querySelectorAll("form")).filter((f) => {

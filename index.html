@@ -669,6 +669,238 @@
         font-size: 28px;
       }
     }
+.rs-auth-modal-box {
+  max-width: 440px !important;
+  border-radius: 18px !important;
+  border: 1px solid #e7decb !important;
+  box-shadow: 0 24px 60px rgba(11, 22, 40, 0.28) !important;
+  background: #ffffff !important;
+}
+
+.rs-auth-header {
+  padding: 18px 22px 14px;
+  background: linear-gradient(135deg, #0b1628 0%, #172947 100%);
+  color: #ffffff;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.rs-auth-kicker {
+  font-size: 10.5px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: #e2be7a;
+  font-weight: 700;
+  margin-bottom: 2px;
+}
+
+.rs-auth-title {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 20px;
+  font-weight: 700;
+  margin: 0;
+}
+
+.rs-auth-close {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: all 0.2s ease;
+}
+
+.rs-auth-close:hover {
+  background: rgba(255, 255, 255, 0.18);
+  transform: rotate(90deg);
+}
+
+.rs-auth-body {
+  padding: 20px 22px 24px;
+  background: #fcfbf8;
+}
+
+.rs-auth-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  background: #efe9dc;
+  padding: 5px;
+  border-radius: 12px;
+  margin-bottom: 18px;
+}
+
+.rs-auth-tab-btn {
+  border: none;
+  background: transparent;
+  color: #4b5563;
+  font-size: 13.5px;
+  font-weight: 700;
+  padding: 9px 12px;
+  border-radius: 9px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.rs-auth-tab-btn.active {
+  background: #ffffff;
+  color: #0b1628;
+  box-shadow: 0 3px 10px rgba(11, 22, 40, 0.08);
+}
+
+.rs-field-group {
+  margin-bottom: 14px;
+}
+
+.rs-field-label {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #1f2937;
+  margin-bottom: 6px;
+}
+
+.rs-phone-box {
+  display: grid;
+  grid-template-columns: 124px 1fr;
+  border: 1.5px solid #dcd4c4;
+  border-radius: 11px;
+  overflow: hidden;
+  background: #ffffff;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.rs-phone-box:focus-within {
+  border-color: #c69c53;
+  box-shadow: 0 0 0 3px rgba(198, 156, 83, 0.18);
+}
+
+.rs-phone-select {
+  background: #0b1628;
+  color: #ffffff;
+  border: none;
+  padding: 11px 10px;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  outline: none;
+}
+
+.rs-phone-input {
+  border: none;
+  padding: 11px 13px;
+  font-size: 14px;
+  color: #111827;
+  background: transparent;
+  outline: none;
+  width: 100%;
+}
+
+.rs-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.rs-modern-input {
+  width: 100%;
+  padding: 11px 42px 11px 13px !important;
+  border: 1.5px solid #dcd4c4 !important;
+  border-radius: 11px !important;
+  font-size: 14px !important;
+  background: #ffffff !important;
+  color: #111827 !important;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.rs-modern-input:focus {
+  outline: none !important;
+  border-color: #c69c53 !important;
+  box-shadow: 0 0 0 3px rgba(198, 156, 83, 0.18) !important;
+}
+
+.rs-eye-btn {
+  position: absolute;
+  right: 10px;
+  background: none;
+  border: none;
+  color: #6b7280;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 4px 6px;
+}
+
+.rs-eye-btn:hover {
+  color: #0b1628;
+}
+
+.rs-submit-primary {
+  width: 100%;
+  margin-top: 6px;
+  padding: 13px 16px;
+  border: none;
+  border-radius: 11px;
+  background: linear-gradient(135deg, #0b1628 0%, #1b2f52 100%);
+  color: #ffffff;
+  font-size: 14.5px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  cursor: pointer;
+  box-shadow: 0 8px 18px rgba(11, 22, 40, 0.18);
+  transition: transform 0.15s ease, box-shadow 0.2s ease;
+}
+
+.rs-submit-primary:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 22px rgba(11, 22, 40, 0.24);
+}
+
+.rs-submit-gold {
+  width: 100%;
+  margin-top: 6px;
+  padding: 13px 16px;
+  border: none;
+  border-radius: 11px;
+  background: linear-gradient(135deg, #b88a3b 0%, #d5a856 100%);
+  color: #ffffff;
+  font-size: 14.5px;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+  cursor: pointer;
+  box-shadow: 0 8px 18px rgba(184, 138, 59, 0.25);
+  transition: transform 0.15s ease, box-shadow 0.2s ease;
+}
+
+.rs-submit-gold:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 22px rgba(184, 138, 59, 0.32);
+}
+
+.rs-auth-switch-note {
+  margin-top: 16px;
+  text-align: center;
+  font-size: 13px;
+  color: #4b5563;
+}
+
+.rs-auth-link-btn {
+  background: none;
+  border: none;
+  color: #0b1628;
+  font-weight: 800;
+  text-decoration: underline;
+  cursor: pointer;
+  padding: 0 3px;
+  font-size: 13px;
+}
   </style>
 </head>
 <body>
