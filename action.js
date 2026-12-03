@@ -1728,13 +1728,67 @@ function bindEvents() {
   });
 }
 
+function watchCustomerNotices() {
+  const fullPhone = state?.session?.fullPhone || "";
+  if (!state?.session?.loggedIn || !fullPhone) return;
+
+  const rawDigits = String(fullPhone).replace(/\D/g, "");
+  const normalizedKey = rawDigits.replace(/^0+/, "");
+  const candidateKeys = Array.from(new Set([normalizedKey, rawDigits].filter(Boolean)));
+
+  candidateKeys.forEach((pKey) => {
+    const noticeRef = ref(db, `customer_notices/${pKey}`);
+    onValue(noticeRef, (snap) => {
+      if (!snap.exists()) return;
+      const notice = snap.val();
+      const updatedAt = notice.updatedAt || "";
+      const seenKey = `rs_seen_notice_${pKey}`;
+      const lastSeen = localStorage.getItem(seenKey) || "";
+
+      if (updatedAt && updatedAt !== lastSeen) {
+        localStorage.setItem(seenKey, updatedAt);
+
+        const title = notice.title || "Admin Notice";
+        const message = notice.message || "";
+
+        if (typeof showToast === "function") {
+          showToast(`${title}: ${message}`);
+        }
+
+        const backdrop = document.getElementById("appModal");
+        const box = document.getElementById("modalBox");
+        if (backdrop && box) {
+          box.classList.remove("rs-auth-modal-box");
+          box.innerHTML = `
+            <div style="padding:4px 2px;">
+              <div style="font-size:11px; font-weight:800; letter-spacing:0.6px; text-transform:uppercase; color:#b88a3b; margin-bottom:4px;">Royal Sunstone Jewels</div>
+              <h3 style="margin:0 0 10px; font-size:18px; color:#0c172a;">${escapeHtml(title)}</h3>
+              <p style="margin:0 0 16px; font-size:14px; line-height:1.5; color:#27272a; white-space:pre-line;">${escapeHtml(message)}</p>
+              <button type="button" id="rsCloseNoticeBtn" class="btn btn-navy" style="width:100%;">Got It</button>
+            </div>
+          `;
+          backdrop.classList.add("open");
+          document.getElementById("rsCloseNoticeBtn")?.addEventListener("click", () => {
+            backdrop.classList.remove("open");
+          });
+        }
+
+        if (typeof addHistory === "function") {
+          addHistory(`Notice: ${title}`);
+          if (typeof saveLocal === "function") saveLocal();
+        }
+      }
+    });
+  });
+}
+
 export function renderAllViews() {
   bindEvents();
   renderTopAndDrawer();
+  watchCustomerNotices();
   renderMainSections();
   if (state.pageMode === "snatch") renderSnatchDedicatedPage();
 }
-
 export function initChatListener() {}
 
 export function initFirebaseSync() {
