@@ -701,8 +701,30 @@ function renderTopAndDrawer() {
   setText("snatchBadge", `${state.completedStep} / ${state.targetCount}`);
   if (authBtn) authBtn.textContent = loggedIn ? "Logout" : "Login / Register";
 
-  setText("drawerName", loggedIn ? (state.session.name || state.session.fullPhone) : "Guest");
+setText("drawerName", loggedIn ? (state.session.name || state.session.fullPhone) : "Guest");
   setText("drawerUid", state.session.uid || "UID:2410380");
+
+  const drawerEl = document.getElementById("sideDrawer");
+  if (drawerEl) {
+    drawerEl.classList.add("rs-modern-drawer");
+    const rawLabel = loggedIn ? (state.session.name || state.session.fullPhone || "M") : "G";
+    const initial = String(rawLabel).trim().charAt(0).toUpperCase() || "M";
+    let avatarEl = document.getElementById("rsDrawerAvatar");
+    const nameEl = document.getElementById("drawerName");
+    if (!avatarEl && nameEl && nameEl.parentElement) {
+      const wrap = document.createElement("div");
+      wrap.className = "rs-drawer-profile-left";
+      avatarEl = document.createElement("div");
+      avatarEl.id = "rsDrawerAvatar";
+      avatarEl.className = "rs-drawer-avatar";
+      nameEl.parentElement.insertBefore(wrap, nameEl);
+      wrap.appendChild(avatarEl);
+      wrap.appendChild(nameEl);
+      const uidEl = document.getElementById("drawerUid");
+      if (uidEl) wrap.appendChild(uidEl);
+    }
+    if (avatarEl) avatarEl.textContent = initial;
+  }
 
   const bindSel = document.getElementById("bindMethod");
   if (bindSel) bindSel.value = state.session.bindMethod || "";
