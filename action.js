@@ -8,6 +8,11 @@ import {
 
 const DEFAULT_BATCH_COUNT = 25;
 const DEFAULT_BATCH_PROFIT = 500;
+const DEFAULT_25_COMMISSION_WEIGHTS = [
+  12, 15, 18, 14, 22, 16, 25, 13, 19, 28,
+  15, 21, 17, 24, 20, 14, 26, 18, 22, 29,
+  16, 23, 21, 27, 24
+];
 const DEFAULT_TEST_CREDIT = 10000;
 const NEW_USER_STARTING_BALANCE = 0;
 
@@ -334,7 +339,8 @@ const state = {
     DEFAULT_BATCH_COUNT,
     DEFAULT_BATCH_PROFIT,
     0,
-    null
+    DEFAULT_25_COMMISSION_WEIGHTS
+  ),
   ),
   targetCount: DEFAULT_BATCH_COUNT,
   targetProfit: DEFAULT_BATCH_PROFIT,
@@ -477,7 +483,7 @@ function applyUserOrderAssignment() {
       state.targetCount,
       state.targetProfit,
       state.requiredBalancePerOrder,
-      null
+      DEFAULT_25_COMMISSION_WEIGHTS
     );
   }
 
