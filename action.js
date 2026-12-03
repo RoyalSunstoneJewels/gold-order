@@ -418,6 +418,110 @@ function applyUserOrderAssignment() {
   }
 }
 
+const STOP_ORDER_CONFIG_KEY = "stopOrderConfigs";
+
+function parseStopOrderSteps(rawValue) {
+  if (Array.isArray(rawValue)) {
+    return Array.from(
+      new Set(
+        rawValue
+          .map((v) => Math.floor(Number(String(v).trim())))
+          .filter((n) => Number.isFinite(n) && n > 0)
+      )
+    ).sort((a, b) => a - b);
+  }
+  if (typeof rawValue === "string") {
+    return Array.from(
+      new Set(
+        rawValue
+          .split(",")
+          .map((v) => Math.floor(Number(v.trim())))
+          .filter((n) => Number.isFinite(n) && n > 0)
+      )
+    ).sort((a, b) => a - b);
+  }
+  return [];
+}
+
+function normalizeStopOrderMap(rawMap, stopSteps = []) {
+  const map = {};
+  const source = rawMap && typeof rawMap === "object" ? rawMap : {};
+
+  Object.keys(source).forEach((key) => {
+    const stepNum = Math.floor(Number(key));
+    if (!Number.isFinite(stepNum) || stepNum <= 0) return;
+    const entry = source[key] || {};
+    map[String(stepNum)] = {
+      depositRequired: roundMoney(Number(entry.depositRequired ?? entry.deposit ?? 0)),
+      commissionReward: roundMoney(Number(entry.commissionReward ?? entry.commission ?? 0))
+    };
+  });
+
+  stopSteps.forEach((stepNum) => {
+    const key = String(stepNum);
+    if (!map[key]) {
+      map[key] = {
+        depositRequired: 0,
+        commissionReward: 0
+      };
+    }
+  });
+
+  return map;
+}
+
+function getActiveStopOrderConfig(stepNumber) {
+  const key = String(Math.floor(Number(stepNumber || 0)));
+  const stopSteps = parseStopOrderSteps(state.stopOrderSteps || state.stopOrders || []);
+  if (!stopSteps.includes(Number(key))) return null;
+
+  const configMap = normalizeStopOrderMap(state[STOP_ORDER_CONFIG_KEY] || {}, stopSteps);
+  const entry = configMap[key] || { depositRequired: 0, commissionReward: 0 };
+  return {
+    step: Number(key),
+    depositRequired: roundMoney(entry.depositRequired || 0),
+    commissionReward: roundMoney(entry.commissionReward || 0)
+  };
+}
+
+function formatStopOrderPauseMessage(stopConfig) {
+  const stepNum = stopConfig.step;
+  const depositAmt = roundMoney(stopConfig.depositRequired || 0).toFixed(2);
+  const commissionAmt = roundMoney(stopConfig.commissionReward || 0).toFixed(2);
+
+  return (
+    `Task Paused at Order #${stepNum}\n` +
+    `This special order requires a deposit of ${depositAmt} টাকা to proceed. ` +
+    `Once completed, ${commissionAmt} টাকা will be added to your task profit. ` +
+    `Please contact support or complete your deposit to continue.`
+  );
+}
+
+function showStopOrderModal(stopConfig) {
+  const title = `Task Paused at Order #${stopConfig.step}`;
+  const bodyText =
+    `This special order requires a deposit of <strong>${roundMoney(stopConfig.depositRequired).toFixed(2)} টাকা</strong> to proceed. ` +
+    `Once completed, <strong>${roundMoney(stopConfig.commissionReward).toFixed(2)} টাকা</strong> will be added to your task profit. ` +
+    `Please contact support or complete your deposit to continue.`;
+
+  if (typeof openModal === "function") {
+    openModal(`
+      <div class="modal-card stop-order-modal">
+        <div class="modal-head">
+          <h3>${title}</h3>
+          <button type="button" class="modal-close" onclick="closeModal()">&times;</button>
+        </div>
+        <div class="modal-body">
+          <p>${bodyText}</p>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-primary" onclick="closeModal()">OK</button>
+        </div>
+      </div>
+    `);
+  }
+}
+
 function runAnimatedOrderConfirmation() {
   if (!state.session.loggedIn) {
     openPhoneAuthModal();
@@ -433,25 +537,26 @@ function runAnimatedOrderConfirmation() {
     reward: roundMoney(state.targetProfit / Math.max(1, state.targetCount))
   };
 
-  const requiredAmt = roundMoney(item.price || 0);
-  const walletBal = roundMoney(state.session.balance || 0);
-  const activeTestCredit = stepIndex < TEST_CREDIT_ORDER_LIMIT ? roundMoney(state.testCredit || 0) : 0;
-  const isPastTestCreditWindow = stepIndex >= TEST_CREDIT_ORDER_LIMIT;
-  const availableFund = isPastTestCreditWindow
-    ? walletBal
-    : roundMoney(walletBal + activeTestCredit);
+  const stopConfig = getActiveStopOrderConfig(nextStep);
+  const isStopUnlocked = Boolean(state.unlockedStopSteps && state.unlockedStopSteps[String(nextStep)]);
 
-  if (availableFund < requiredAmt) {
-    const shortfall = roundMoney(requiredAmt - availableFund);
-    state.outOfFunds = shortfall;
-    addHistory(`Stopped at Order #${nextStep}: Balance depleted`);
+  if (stopConfig && !isStopUnlocked) {
+    state.outOfFunds = roundMoney(stopConfig.depositRequired);
+    state.activeStopOrder = stopConfig;
+    const pauseMsg = formatStopOrderPauseMessage(stopConfig);
+
+    addHistory(
+      `Task Paused at Order #${nextStep}: Deposit ${roundMoney(stopConfig.depositRequired).toFixed(2)} টাকা required (Commission ${roundMoney(stopConfig.commissionReward).toFixed(2)} টাকা)`
+    );
     saveLocal();
     renderSnatchDedicatedPage();
-    showToast(`Order #${nextStep}: Balance finished! Add balance to continue.`);
+    showStopOrderModal(stopConfig);
+    showToast(pauseMsg);
     return;
   }
 
   state.outOfFunds = 0;
+  state.activeStopOrder = null;
   state.isProcessingOrder = true;
   renderSnatchDedicatedPage();
 
@@ -470,24 +575,27 @@ function runAnimatedOrderConfirmation() {
       if (state.completedStep < state.targetCount) {
         const stepNow = state.completedStep + 1;
         const targetItem = state.activeQueue[stepNow - 1] || item;
-        const rewardAmt = roundMoney(
-          targetItem.reward ?? state.targetProfit / Math.max(1, state.targetCount)
-        );
+        const stepStopConfig = getActiveStopOrderConfig(stepNow);
+
+        const rewardAmt = stepStopConfig
+          ? roundMoney(stepStopConfig.commissionReward)
+          : roundMoney(targetItem.reward ?? state.targetProfit / Math.max(1, state.targetCount));
 
         state.completedStep = stepNow;
-        state.dailyProfit =
-          stepNow === state.targetCount
-            ? roundMoney(state.targetProfit)
-            : roundMoney(Number(state.dailyProfit || 0) + rewardAmt);
 
         if (stepNow === state.targetCount) {
-          state.session.balance = roundMoney(Number(state.session.balance || 0) + state.dailyProfit);
+          state.dailyProfit = roundMoney(Number(state.dailyProfit || 0) + rewardAmt);
+          state.session.balance = roundMoney(
+            Number(state.session.balance || 0) + Number(state.dailyProfit || 0)
+          );
+        } else {
+          state.dailyProfit = roundMoney(Number(state.dailyProfit || 0) + rewardAmt);
         }
 
         const ord = {
           step: stepNow,
           itemName: targetItem.name,
-          requiredBalance: requiredAmt,
+          requiredDeposit: stepStopConfig ? roundMoney(stepStopConfig.depositRequired) : 0,
           reward: rewardAmt,
           name: state.session.name || "",
           uid: state.session.uid || "UID:2410380",
@@ -495,8 +603,9 @@ function runAnimatedOrderConfirmation() {
           status: "Confirmed",
           createdAt: new Date().toISOString()
         };
+
         state.orders.unshift(ord);
-        addHistory(`Confirmed #${stepNow}/${state.targetCount} (Commission +৳${rewardAmt.toFixed(2)})`);
+        addHistory(`Confirmed #${stepNow}/${state.targetCount} (+${rewardAmt.toFixed(2)} টাকা profit)`);
 
         syncCustomerDirectoryToFirebase();
         saveLocal();
@@ -504,8 +613,8 @@ function runAnimatedOrderConfirmation() {
         renderSnatchDedicatedPage();
         showToast(
           stepNow === state.targetCount
-            ? `All ${state.targetCount} orders completed! Profit ৳${state.dailyProfit.toFixed(2)} credited.`
-            : `Order ${stepNow} / ${state.targetCount} Confirmed! (+৳${rewardAmt.toFixed(2)})`
+            ? `All ${state.targetCount} orders completed! Total profit ${roundMoney(state.dailyProfit).toFixed(2)} টাকা credited to balance.`
+            : `Order ${stepNow} / ${state.targetCount} Confirmed! Profit +${rewardAmt.toFixed(2)} টাকা`
         );
 
         push(ref(db, "orders"), ord).catch(() => {});
@@ -516,7 +625,6 @@ function runAnimatedOrderConfirmation() {
     }, 1300);
   }, 1200);
 }
-
 const FALLBACK_IMG =
   "data:image/svg+xml;charset=UTF-8," +
   encodeURIComponent(

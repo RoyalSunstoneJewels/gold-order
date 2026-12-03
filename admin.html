@@ -746,6 +746,18 @@
               <label for="mStepCommissions">Commission per Step (comma separated, optional)</label>
               <input type="text" id="mStepCommissions" class="input" value="${esc(defaultCommissions)}" placeholder="e.g. 20, 25, 30" />
             </div>
+          
+              <div class="form-group">
+              <label for="adminStopOrderStepsInput">Stop Order Numbers (Comma-Separated)</label>
+              <input
+                id="adminStopOrderStepsInput"
+                type="text"
+                class="input"
+                placeholder="e.g. 5, 12, 18"
+                oninput="renderAdminStopOrderRows()"
+              />
+              <div id="adminStopOrderRowsContainer" class="stop-order-rows" style="margin-top:8px;"></div>
+            </div>
             <button type="submit" class="btn btn-navy" style="width:100%;">Send Orders</button>
           </form>
         `
