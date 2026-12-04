@@ -291,6 +291,21 @@ function roundMoney(num) {
   return Math.round((n + Number.EPSILON) * 100) / 100;
 }
 
+function formatTaka(num) {
+  return `৳ ${roundMoney(num).toLocaleString("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  })}`;
+}
+
+function getConfiguredTelegramUrl() {
+  const raw = String(state.supportConfig?.telegramUrl || "").trim();
+  if (!raw) return "https://t.me/royalsunstone_support";
+  if (/^https?:\/\//i.test(raw)) return raw;
+  const cleanHandle = raw.replace(/^@+/, "").replace(/^t\.me\//i, "");
+  return `https://t.me/${cleanHandle}`;
+}
+
 function getLocalDateKey(date = new Date()) {
   const y = date.getFullYear();
   const m = String(date.getMonth() + 1).padStart(2, "0");
@@ -661,45 +676,180 @@ function getActiveStopOrderConfig(stepNumber) {
   };
 }
 
-function formatStopOrderPauseMessage(stopConfig) {
-  const stepNum = stopConfig.step;
-  const depositAmt = roundMoney(stopConfig.depositRequired || 0).toFixed(2);
-  const commissionAmt = roundMoney(stopConfig.commissionReward || 0).toFixed(2);
-
-  return (
-    `Task Paused at Order #${stepNum}\n` +
-    `This special order requires a deposit of ${depositAmt} taka to proceed. ` +
-    `Once completed, ${commissionAmt} taka will be added to your task profit. ` +
-    `Please contact support or complete your deposit to continue.`
+function buildStopBreakdownSummary(options = {}) {
+  const currentBalance = roundMoney(state.session.balance || 0);
+  const orderAmount = roundMoney(
+    options.orderAmount !== undefined ? options.orderAmount : (options.depositRequired || 0)
   );
+  const commissionAmount = roundMoney(options.commissionReward || 0);
+  const explicitDeposit = roundMoney(options.depositRequired || 0);
+
+  const deficitFromOrder = roundMoney(Math.max(0, orderAmount - currentBalance));
+  const depositNeeded = roundMoney(
+    explicitDeposit > 0 ? Math.max(explicitDeposit, deficitFromOrder) : deficitFromOrder
+  );
+  const totalBalanceAfter = roundMoney(currentBalance + depositNeeded + commissionAmount);
+
+  return {
+    orderAmount,
+    commissionAmount,
+    currentBalance,
+    depositNeeded,
+    totalBalanceAfter
+  };
 }
 
-function showStopOrderModal(stopConfig) {
-  const title = `Task Paused at Order #${stopConfig.step}`;
-  const bodyText =
-    `This special order requires a deposit of <strong>${roundMoney(stopConfig.depositRequired).toFixed(2)} taka</strong> to proceed. ` +
-    `Once completed, <strong>${roundMoney(stopConfig.commissionReward).toFixed(2)} taka</strong> will be added to your task profit. ` +
-    `Please contact support or complete your deposit to continue.`;
+function showStopOrderModal(stopConfig, queueItem = null) {
+  const summary = buildStopBreakdownSummary({
+    orderAmount: queueItem?.price && queueItem.price > 0 ? queueItem.price : stopConfig.depositRequired,
+    depositRequired: stopConfig.depositRequired,
+    commissionReward: stopConfig.commissionReward
+  });
 
+  const telegramLink = getConfiguredTelegramUrl();
   const box = document.getElementById("modalBox");
   if (box) box.classList.remove("rs-auth-modal-box");
 
   openModal(`
-    <div class="modal-card stop-order-modal" style="max-width:100%; box-shadow:none; padding:0;">
-      <div class="modal-head" style="padding:16px 20px; background:#0c172a; color:#fff; margin-bottom:0; display:flex; justify-content:space-between; align-items:center;">
-        <h3 style="font-size:17px; color:#fff; margin:0;">${title}</h3>
-        <button type="button" id="stopModalCloseX" class="modal-close" style="background:rgba(255,255,255,0.12); color:#fff; border:none; width:30px; height:30px; border-radius:8px; cursor:pointer; font-size:18px;">&times;</button>
+    <div style="background:#ffffff; border-radius:20px; overflow:hidden; box-shadow:0 20px 45px rgba(15,23,42,0.22); color:#111827;">
+      <div style="padding:18px 20px; background:#0c172a; color:#ffffff; display:flex; justify-content:space-between; align-items:center;">
+        <div>
+          <div style="font-size:11px; font-weight:800; letter-spacing:1.1px; text-transform:uppercase; color:#facc15;">Order #${stopConfig.step}</div>
+          <h3 style="margin:2px 0 0; font-size:18px; font-weight:800; color:#ffffff;">অপর্যাপ্ত ব্যালেন্স</h3>
+        </div>
+        <button type="button" id="stopModalCloseX" style="background:rgba(255,255,255,0.14); color:#ffffff; border:none; width:32px; height:32px; border-radius:8px; cursor:pointer; font-size:18px;">&times;</button>
       </div>
-      <div class="modal-body" style="padding:20px;">
-        <p style="font-size:14px; line-height:1.6; color:#18181b;">${bodyText}</p>
-      </div>
-      <div class="modal-actions" style="padding:0 20px 20px;">
-        <button type="button" id="stopModalOkBtn" class="btn btn-navy" style="width:100%;">OK</button>
+
+      <div style="padding:20px 20px 14px; text-align:center;">
+        <p style="margin:0 0 16px; font-size:13.5px; line-height:1.55; color:#6b7280; font-weight:600;">
+          এই অর্ডার সম্পন্ন করা সম্ভব নয়<br/>
+          আপনার বর্তমান অ্যাকাউন্ট ব্যালেন্স অপর্যাপ্ত।<br/>
+          অনুগ্রহ করে ব্যালেন্স রিচার্জ করে অর্ডার সম্পন্ন করুন!
+        </p>
+
+        <div style="background:#f8fafc; border:1px solid #e5e7eb; border-radius:14px; padding:12px 14px; margin-bottom:16px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; padding:7px 2px; border-bottom:1px dashed #e5e7eb; font-size:14px;">
+            <span style="color:#4b5563; font-weight:700;">অর্ডারের পরিমাণ:</span>
+            <span style="color:#1d4ed8; font-weight:800;">${formatTaka(summary.orderAmount)}</span>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center; padding:7px 2px; border-bottom:1px dashed #e5e7eb; font-size:14px;">
+            <span style="color:#4b5563; font-weight:700;">অর্ডারের কমিশন:</span>
+            <span style="color:#1d4ed8; font-weight:800;">${formatTaka(summary.commissionAmount)}</span>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center; padding:7px 2px; border-bottom:1px dashed #e5e7eb; font-size:14px;">
+            <span style="color:#4b5563; font-weight:700;">বর্তমান ব্যালেন্স:</span>
+            <span style="color:${summary.currentBalance < 0 ? "#dc2626" : "#1d4ed8"}; font-weight:800;">${formatTaka(summary.currentBalance)}</span>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center; padding:7px 2px; border-bottom:1px dashed #e5e7eb; font-size:14px;">
+            <span style="color:#4b5563; font-weight:700;">মোট জমা করাতে হবে:</span>
+            <span style="color:#1d4ed8; font-weight:800;">${formatTaka(summary.depositNeeded)}</span>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 2px 2px; font-size:14.5px;">
+            <span style="color:#111827; font-weight:800;">মোট ব্যালেন্স হবে:</span>
+            <span style="color:#1d4ed8; font-weight:900;">${formatTaka(summary.totalBalanceAfter)}</span>
+          </div>
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+          <button
+            type="button"
+            id="stopModalCancelBtn"
+            style="background:#f1f5f9; color:#64748b; border:none; border-radius:999px; padding:13px 14px; font-size:15px; font-weight:800; cursor:pointer;"
+          >
+            বাতিল
+          </button>
+          <a
+            href="${escapeHtml(telegramLink)}"
+            target="_blank"
+            rel="noopener noreferrer"
+            id="stopModalDepositBtn"
+            style="display:flex; align-items:center; justify-content:center; text-decoration:none; background:linear-gradient(90deg,#6366f1 0%,#8b5cf6 52%,#f59e0b 100%); color:#ffffff; border-radius:999px; padding:13px 14px; font-size:15px; font-weight:800; box-shadow:0 8px 20px rgba(99,102,241,0.28);"
+          >
+            ডিপোজিট
+          </a>
+        </div>
       </div>
     </div>
   `);
+
   document.getElementById("stopModalCloseX")?.addEventListener("click", closeModal);
-  document.getElementById("stopModalOkBtn")?.addEventListener("click", closeModal);
+  document.getElementById("stopModalCancelBtn")?.addEventListener("click", closeModal);
+}
+
+function showInsufficientBalanceModal(nextStep, item, requiredAmount) {
+  const summary = buildStopBreakdownSummary({
+    orderAmount: requiredAmount,
+    depositRequired: Math.max(0, roundMoney(requiredAmount - roundMoney(state.session.balance || 0))),
+    commissionReward: roundMoney(item?.reward || 0)
+  });
+
+  const telegramLink = getConfiguredTelegramUrl();
+  const box = document.getElementById("modalBox");
+  if (box) box.classList.remove("rs-auth-modal-box");
+
+  openModal(`
+    <div style="background:#ffffff; border-radius:20px; overflow:hidden; box-shadow:0 20px 45px rgba(15,23,42,0.22); color:#111827;">
+      <div style="padding:18px 20px; background:#0c172a; color:#ffffff; display:flex; justify-content:space-between; align-items:center;">
+        <div>
+          <div style="font-size:11px; font-weight:800; letter-spacing:1.1px; text-transform:uppercase; color:#facc15;">Order #${nextStep}</div>
+          <h3 style="margin:2px 0 0; font-size:18px; font-weight:800; color:#ffffff;">অপর্যাপ্ত ব্যালেন্স</h3>
+        </div>
+        <button type="button" id="insufCloseX" style="background:rgba(255,255,255,0.14); color:#ffffff; border:none; width:32px; height:32px; border-radius:8px; cursor:pointer; font-size:18px;">&times;</button>
+      </div>
+
+      <div style="padding:20px 20px 14px; text-align:center;">
+        <p style="margin:0 0 16px; font-size:13.5px; line-height:1.55; color:#6b7280; font-weight:600;">
+          এই অর্ডার সম্পন্ন করা সম্ভব নয়<br/>
+          আপনার বর্তমান অ্যাকাউন্ট ব্যালেন্স অপর্যাপ্ত।<br/>
+          অনুগ্রহ করে ব্যালেন্স রিচার্জ করে অর্ডার সম্পন্ন করুন!
+        </p>
+
+        <div style="background:#f8fafc; border:1px solid #e5e7eb; border-radius:14px; padding:12px 14px; margin-bottom:16px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; padding:7px 2px; border-bottom:1px dashed #e5e7eb; font-size:14px;">
+            <span style="color:#4b5563; font-weight:700;">অর্ডারের পরিমাণ:</span>
+            <span style="color:#1d4ed8; font-weight:800;">${formatTaka(summary.orderAmount)}</span>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center; padding:7px 2px; border-bottom:1px dashed #e5e7eb; font-size:14px;">
+            <span style="color:#4b5563; font-weight:700;">অর্ডারের কমিশন:</span>
+            <span style="color:#1d4ed8; font-weight:800;">${formatTaka(summary.commissionAmount)}</span>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center; padding:7px 2px; border-bottom:1px dashed #e5e7eb; font-size:14px;">
+            <span style="color:#4b5563; font-weight:700;">বর্তমান ব্যালেন্স:</span>
+            <span style="color:${summary.currentBalance < 0 ? "#dc2626" : "#1d4ed8"}; font-weight:800;">${formatTaka(summary.currentBalance)}</span>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center; padding:7px 2px; border-bottom:1px dashed #e5e7eb; font-size:14px;">
+            <span style="color:#4b5563; font-weight:700;">মোট জমা করাতে হবে:</span>
+            <span style="color:#1d4ed8; font-weight:800;">${formatTaka(summary.depositNeeded)}</span>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 2px 2px; font-size:14.5px;">
+            <span style="color:#111827; font-weight:800;">মোট ব্যালেন্স হবে:</span>
+            <span style="color:#1d4ed8; font-weight:900;">${formatTaka(summary.totalBalanceAfter)}</span>
+          </div>
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+          <button
+            type="button"
+            id="insufCancelBtn"
+            style="background:#f1f5f9; color:#64748b; border:none; border-radius:999px; padding:13px 14px; font-size:15px; font-weight:800; cursor:pointer;"
+          >
+            বাতিল
+          </button>
+          <a
+            href="${escapeHtml(telegramLink)}"
+            target="_blank"
+            rel="noopener noreferrer"
+            style="display:flex; align-items:center; justify-content:center; text-decoration:none; background:linear-gradient(90deg,#6366f1 0%,#8b5cf6 52%,#f59e0b 100%); color:#ffffff; border-radius:999px; padding:13px 14px; font-size:15px; font-weight:800; box-shadow:0 8px 20px rgba(99,102,241,0.28);"
+          >
+            ডিপোজিট
+          </a>
+        </div>
+      </div>
+    </div>
+  `);
+
+  document.getElementById("insufCloseX")?.addEventListener("click", closeModal);
+  document.getElementById("insufCancelBtn")?.addEventListener("click", closeModal);
 }
 
 function applyUserOrderAssignment() {
@@ -789,17 +939,27 @@ function runAnimatedOrderConfirmation() {
   const isReleasedByAdmin = Boolean(state.releasedStopSteps && state.releasedStopSteps[String(nextStep)]);
 
   if (stopConfig && !isReleasedByAdmin) {
-    state.outOfFunds = roundMoney(stopConfig.depositRequired);
+    const breakdown = buildStopBreakdownSummary({
+      orderAmount: item.price > 0 ? item.price : stopConfig.depositRequired,
+      depositRequired: stopConfig.depositRequired,
+      commissionReward: stopConfig.commissionReward
+    });
+    state.outOfFunds = breakdown.depositNeeded;
     state.activeStopOrder = stopConfig;
-    const pauseMsg = formatStopOrderPauseMessage(stopConfig);
 
     addHistory(
-      `Task Paused at Order #${nextStep}: Deposit ${roundMoney(stopConfig.depositRequired).toFixed(2)} taka required (Commission ${roundMoney(stopConfig.commissionReward).toFixed(2)} taka)`
+      `Order #${nextStep} paused: Deposit ${formatTaka(breakdown.depositNeeded)}, Commission ${formatTaka(breakdown.commissionAmount)}, Total Balance ${formatTaka(breakdown.totalBalanceAfter)}`
     );
     saveLocal();
     renderSnatchDedicatedPage();
-    showStopOrderModal(stopConfig);
-    showToast(pauseMsg);
+    showStopOrderModal(stopConfig, item);
+    return;
+  }
+
+  const requiredForNext = getRequiredAmountForItem(item);
+  const usableFunds = getTotalUsableFunds();
+  if (requiredForNext > 0 && usableFunds < requiredForNext) {
+    showInsufficientBalanceModal(nextStep, item, requiredForNext);
     return;
   }
 
@@ -1670,7 +1830,7 @@ function renderSnatchDedicatedPage() {
 
   if (state.snatchSubMode === "contact") {
     const cleanWa = String(state.supportConfig.whatsappNumber || "").replace(/\D/g, "");
-    const tgUrl = state.supportConfig.telegramUrl || "https://t.me/royalsunstone_support";
+    const tgUrl = getConfiguredTelegramUrl();
 
     body.innerHTML = `
       <div style="font-size:12px; color:#6b7280; margin-bottom:8px;">Snatch Orders &gt; Contact Us</div>
