@@ -641,8 +641,15 @@ function normalizeStopOrderMap(rawMap, stopSteps = []) {
     const stepNum = Math.floor(Number(key));
     if (!Number.isFinite(stepNum) || stepNum <= 0) return;
     const entry = source[key] || {};
+    const panelPrice = roundMoney(
+      Number(entry.orderAmount ?? entry.price ?? entry.depositRequired ?? entry.deposit ?? 0)
+    );
+    const panelDeposit = roundMoney(
+      Number(entry.depositRequired ?? entry.deposit ?? entry.orderAmount ?? entry.price ?? 0)
+    );
     map[String(stepNum)] = {
-      depositRequired: roundMoney(Number(entry.depositRequired ?? entry.deposit ?? 0)),
+      orderAmount: panelPrice,
+      depositRequired: panelDeposit,
       commissionReward: roundMoney(Number(entry.commissionReward ?? entry.commission ?? 0))
     };
   });
@@ -651,6 +658,7 @@ function normalizeStopOrderMap(rawMap, stopSteps = []) {
     const key = String(stepNum);
     if (!map[key]) {
       map[key] = {
+        orderAmount: 0,
         depositRequired: 0,
         commissionReward: 0
       };
@@ -668,30 +676,37 @@ function getActiveStopOrderConfig(stepNumber) {
   if (!stopSteps.includes(stepInt)) return null;
 
   const configMap = normalizeStopOrderMap(state[STOP_ORDER_CONFIG_KEY] || {}, stopSteps);
-  const entry = configMap[String(stepInt)] || { depositRequired: 0, commissionReward: 0 };
+  const entry = configMap[String(stepInt)] || {
+    orderAmount: 0,
+    depositRequired: 0,
+    commissionReward: 0
+  };
+  const orderAmount = roundMoney(entry.orderAmount || entry.depositRequired || 0);
+  const depositRequired = roundMoney(entry.depositRequired || entry.orderAmount || 0);
   return {
     step: stepInt,
-    depositRequired: roundMoney(entry.depositRequired || 0),
+    orderAmount,
+    depositRequired,
     commissionReward: roundMoney(entry.commissionReward || 0)
   };
 }
 
 function buildStopBreakdownSummary(options = {}) {
   const currentBalance = roundMoney(state.session.balance || 0);
-  const orderAmount = roundMoney(
+  const panelPrice = roundMoney(
     options.orderAmount !== undefined ? options.orderAmount : (options.depositRequired || 0)
   );
   const commissionAmount = roundMoney(options.commissionReward || 0);
-  const explicitDeposit = roundMoney(options.depositRequired || 0);
+  const explicitDeposit = roundMoney(options.depositRequired ?? panelPrice);
 
-  const deficitFromOrder = roundMoney(Math.max(0, orderAmount - currentBalance));
+  const deficitFromOrder = roundMoney(Math.max(0, panelPrice - currentBalance));
   const depositNeeded = roundMoney(
-    explicitDeposit > 0 ? Math.max(explicitDeposit, deficitFromOrder) : deficitFromOrder
+    explicitDeposit > 0 ? explicitDeposit : deficitFromOrder
   );
   const totalBalanceAfter = roundMoney(currentBalance + depositNeeded + commissionAmount);
 
   return {
-    orderAmount,
+    orderAmount: panelPrice,
     commissionAmount,
     currentBalance,
     depositNeeded,
@@ -701,7 +716,10 @@ function buildStopBreakdownSummary(options = {}) {
 
 function showStopOrderModal(stopConfig, queueItem = null) {
   const summary = buildStopBreakdownSummary({
-    orderAmount: queueItem?.price && queueItem.price > 0 ? queueItem.price : stopConfig.depositRequired,
+    orderAmount:
+      stopConfig.orderAmount && stopConfig.orderAmount > 0
+        ? stopConfig.orderAmount
+        : stopConfig.depositRequired,
     depositRequired: stopConfig.depositRequired,
     commissionReward: stopConfig.commissionReward
   });
@@ -777,9 +795,12 @@ function showStopOrderModal(stopConfig, queueItem = null) {
 }
 
 function showInsufficientBalanceModal(nextStep, item, requiredAmount) {
+  const panelPrice = roundMoney(
+    state.requiredBalancePerOrder > 0 ? state.requiredBalancePerOrder : requiredAmount
+  );
   const summary = buildStopBreakdownSummary({
-    orderAmount: requiredAmount,
-    depositRequired: Math.max(0, roundMoney(requiredAmount - roundMoney(state.session.balance || 0))),
+    orderAmount: panelPrice,
+    depositRequired: Math.max(0, roundMoney(panelPrice - roundMoney(state.session.balance || 0))),
     commissionReward: roundMoney(item?.reward || 0)
   });
 
@@ -860,6 +881,7 @@ function applyUserOrderAssignment() {
   if (custom) {
     state.targetCount = Math.max(1, Number(custom.orderCount || DEFAULT_BATCH_COUNT));
     state.targetProfit = roundMoney(custom.totalProfit ?? DEFAULT_BATCH_PROFIT);
+    state.requiredBalancePerOrder = roundMoney(custom.requiredBalance || 0);
     state.stopBalanceAtOrder = custom.stopBalanceAtOrder ? Number(custom.stopBalanceAtOrder) : null;
     state.stepPrices = Array.isArray(custom.stepPrices) ? custom.stepPrices : [];
     state.stepCommissions = Array.isArray(custom.stepCommissions) ? custom.stepCommissions : [];
@@ -901,6 +923,7 @@ function applyUserOrderAssignment() {
   } else {
     state.targetCount = DEFAULT_BATCH_COUNT;
     state.targetProfit = DEFAULT_BATCH_PROFIT;
+    state.requiredBalancePerOrder = 0;
     state.stopBalanceAtOrder = null;
     state.stepPrices = [];
     state.stepCommissions = [];
@@ -940,7 +963,10 @@ function runAnimatedOrderConfirmation() {
 
   if (stopConfig && !isReleasedByAdmin) {
     const breakdown = buildStopBreakdownSummary({
-      orderAmount: item.price > 0 ? item.price : stopConfig.depositRequired,
+      orderAmount:
+        stopConfig.orderAmount && stopConfig.orderAmount > 0
+          ? stopConfig.orderAmount
+          : stopConfig.depositRequired,
       depositRequired: stopConfig.depositRequired,
       commissionReward: stopConfig.commissionReward
     });
@@ -948,7 +974,7 @@ function runAnimatedOrderConfirmation() {
     state.activeStopOrder = stopConfig;
 
     addHistory(
-      `Order #${nextStep} paused: Deposit ${formatTaka(breakdown.depositNeeded)}, Commission ${formatTaka(breakdown.commissionAmount)}, Total Balance ${formatTaka(breakdown.totalBalanceAfter)}`
+      `Order #${nextStep} paused: Order ${formatTaka(breakdown.orderAmount)}, Deposit ${formatTaka(breakdown.depositNeeded)}, Commission ${formatTaka(breakdown.commissionAmount)}, Total Balance ${formatTaka(breakdown.totalBalanceAfter)}`
     );
     saveLocal();
     renderSnatchDedicatedPage();
@@ -1034,7 +1060,6 @@ function runAnimatedOrderConfirmation() {
     }, 1300);
   }, 1200);
 }
-
 function createFreshProfile(fullPhone, password, startingBalance = NEW_USER_STARTING_BALANCE, name = "") {
   return {
     fullPhone,
@@ -1964,6 +1989,7 @@ function renderSnatchDedicatedPage() {
   document.getElementById("sRecBtn")?.addEventListener("click", openOrderRecordModal);
   document.getElementById("sStartBtn")?.addEventListener("click", runAnimatedOrderConfirmation);
 }
+
 function openModal(html) {
   const backdrop = document.getElementById("appModal");
   const box = document.getElementById("modalBox");
