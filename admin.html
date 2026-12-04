@@ -78,45 +78,14 @@
       border-radius: 7px;
     }
 
-    .btn-gold {
-      background: var(--gold);
-      color: #fff;
-    }
-
-    .btn-navy {
-      background: var(--navy);
-      color: #fff;
-    }
-
-    .btn-maroon {
-      background: var(--maroon);
-      color: #fff;
-    }
-
-    .btn-teal {
-      background: #0f766e;
-      color: #fff;
-    }
-
-    .btn-amber {
-      background: #b45309;
-      color: #fff;
-    }
-
-    .btn-blue {
-      background: #1d4ed8;
-      color: #fff;
-    }
-
-    .btn-lock {
-      background: #dc2626;
-      color: #fff;
-    }
-
-    .btn-unlock {
-      background: #15803d;
-      color: #fff;
-    }
+    .btn-gold { background: var(--gold); color: #fff; }
+    .btn-navy { background: var(--navy); color: #fff; }
+    .btn-maroon { background: var(--maroon); color: #fff; }
+    .btn-teal { background: #0f766e; color: #fff; }
+    .btn-amber { background: #b45309; color: #fff; }
+    .btn-blue { background: #1d4ed8; color: #fff; }
+    .btn-lock { background: #dc2626; color: #fff; }
+    .btn-unlock { background: #15803d; color: #fff; }
 
     .panel, .login-card {
       background: var(--card);
@@ -143,9 +112,7 @@
       flex-wrap: wrap;
     }
 
-    .form-group {
-      margin-bottom: 13px;
-    }
+    .form-group { margin-bottom: 13px; }
 
     label {
       display: block;
@@ -286,9 +253,7 @@
       font-size: 13px;
     }
 
-    .history-item:last-child {
-      border-bottom: none;
-    }
+    .history-item:last-child { border-bottom: none; }
 
     .dash-grid {
       display: grid;
@@ -343,15 +308,15 @@
       padding: 16px;
     }
 
-    .modal-backdrop.open {
-      display: flex;
-    }
+    .modal-backdrop.open { display: flex; }
 
     .modal-card {
       background: #fff;
       border-radius: 14px;
       width: 100%;
       max-width: 440px;
+      max-height: 90vh;
+      overflow-y: auto;
       padding: 20px;
       box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
     }
@@ -374,12 +339,8 @@
     }
 
     @media (max-width: 900px) {
-      .stats-grid {
-        grid-template-columns: repeat(2, 1fr);
-      }
-      .dash-grid {
-        grid-template-columns: 1fr;
-      }
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+      .dash-grid { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -558,6 +519,7 @@
     let payoutsMap = {};
     let selectedCustomer = null;
     let latestCustomersVal = null;
+    let currentModalStopConfigs = {};
 
     function esc(s) {
       return String(s ?? "")
@@ -575,12 +537,63 @@
       return String(raw || "").trim().toUpperCase().replace(/\s+/g, "");
     }
 
-    function parseRatios(raw) {
-      return String(raw || "")
-        .split(",")
-        .map((x) => Number(x.trim()))
-        .filter((n) => Number.isFinite(n) && n > 0);
+    function parseAdminStopSteps(rawValue) {
+      return Array.from(
+        new Set(
+          String(rawValue || "")
+            .split(",")
+            .map((v) => Math.floor(Number(v.trim())))
+            .filter((n) => Number.isFinite(n) && n > 0)
+        )
+      ).sort((a, b) => a - b);
     }
+
+    function renderAdminStopOrderRows(prefillConfigs = null) {
+      if (prefillConfigs && typeof prefillConfigs === "object") {
+        currentModalStopConfigs = prefillConfigs;
+      }
+      const inputEl = document.getElementById("adminStopOrderStepsInput");
+      const containerEl = document.getElementById("adminStopOrderRowsContainer");
+      if (!inputEl || !containerEl) return;
+
+      const steps = parseAdminStopSteps(inputEl.value);
+      if (!steps.length) {
+        containerEl.innerHTML = "";
+        return;
+      }
+
+      containerEl.innerHTML = steps
+        .map((stepNum) => {
+          const existingCfg = currentModalStopConfigs[String(stepNum)] || {};
+          const depVal =
+            document.getElementById(`stopDeposit_${stepNum}`)?.value ??
+            existingCfg.depositRequired ??
+            "";
+          const comVal =
+            document.getElementById(`stopCommission_${stepNum}`)?.value ??
+            existingCfg.commissionReward ??
+            "";
+
+          return `
+            <div style="border:1px solid #e2dcd0; background:#faf8f4; border-radius:9px; padding:10px; margin-bottom:8px;">
+              <div style="font-size:12px; font-weight:800; color:#0c172a; margin-bottom:6px;">Stop at Order #${stepNum} Settings</div>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                <div>
+                  <label for="stopDeposit_${stepNum}" style="font-size:11.5px;">Deposit Required (taka)</label>
+                  <input type="number" id="stopDeposit_${stepNum}" class="input" step="0.01" min="0" value="${esc(depVal)}" placeholder="0.00" />
+                </div>
+                <div>
+                  <label for="stopCommission_${stepNum}" style="font-size:11.5px;">Commission Reward (taka)</label>
+                  <input type="number" id="stopCommission_${stepNum}" class="input" step="0.01" min="0" value="${esc(comVal)}" placeholder="0.00" />
+                </div>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    window.renderAdminStopOrderRows = () => renderAdminStopOrderRows();
 
     function showNotice(msg) {
       const el = document.getElementById("adminActionNotice");
@@ -597,6 +610,7 @@
     function closeModal() {
       actionModal.classList.remove("open");
       modalBody.innerHTML = "";
+      currentModalStopConfigs = {};
     }
 
     modalCloseBtn.addEventListener("click", closeModal);
@@ -688,7 +702,7 @@
               </select>
             </div>
             <div class="form-group">
-              <label for="mBalAmount">Amount (&#2547;)</label>
+              <label for="mBalAmount">Amount (taka)</label>
               <input type="number" id="mBalAmount" class="input" required min="0.01" step="0.01" />
             </div>
             <button type="submit" class="btn btn-gold" style="width:100%;">Update Balance</button>
@@ -711,56 +725,108 @@
         });
 
         closeModal();
-        showNotice(`${action === "add" ? "Added" : "Deducted"} ৳${amount.toFixed(2)} for ${cust.name || cust.phoneKey}.`);
+        showNotice(`${action === "add" ? "Added" : "Deducted"} ${amount.toFixed(2)} taka for ${cust.name || cust.phoneKey}.`);
       });
     }
 
     function openOrderModal(cust) {
       const existing = assignmentsMap[cust.phoneKey] || {};
+      const defaultOrderCount = Number(existing.orderCount ?? 30);
+      const defaultStopAt = Number(existing.stopBalanceAtOrder ?? 28);
+      const defaultPrices = Array.isArray(existing.stepPrices) ? existing.stepPrices.join(", ") : "";
+      const defaultCommissions = Array.isArray(existing.stepCommissions) ? existing.stepCommissions.join(", ") : "";
+      const existingStopSteps = Array.isArray(existing.stopOrderSteps) ? existing.stopOrderSteps : [];
+      const existingStopConfigs = existing.stopOrderConfigs && typeof existing.stopOrderConfigs === "object"
+        ? existing.stopOrderConfigs
+        : {};
+
       openModal(
         `Assign Orders — ${esc(cust.name || cust.phoneKey)}`,
         `
           <form id="modalOrderForm">
             <div class="form-group">
-              <label for="mOrderCount">Number of Orders</label>
-              <input type="number" id="mOrderCount" class="input" required min="1" max="200" value="${esc(existing.orderCount ?? 25)}" />
+              <label for="mOrderCount">Total Orders in Queue</label>
+              <input type="number" id="mOrderCount" class="input" required min="1" max="200" value="${esc(defaultOrderCount)}" />
             </div>
             <div class="form-group">
-              <label for="mTotalProfit">Total Commission / Profit (&#2547;)</label>
+              <label for="mStopAtOrder">Stop Balance At Order # (Balance runs out right before this order)</label>
+              <input type="number" id="mStopAtOrder" class="input" required min="1" max="200" value="${esc(defaultStopAt)}" />
+            </div>
+            <div class="form-group">
+              <label for="mTotalProfit">Total Commission / Profit (taka)</label>
               <input type="number" id="mTotalProfit" class="input" required min="0" step="0.01" value="${esc(existing.totalProfit ?? 500)}" />
             </div>
             <div class="form-group">
-              <label for="mReqBalance">Required Fund per Order (&#2547;)</label>
-              <input type="number" id="mReqBalance" class="input" min="0" step="0.01" value="${esc(existing.requiredBalance ?? 0)}" />
+              <label for="mStepPrices">Order Prices per Step (comma separated, optional)</label>
+              <input type="text" id="mStepPrices" class="input" value="${esc(defaultPrices)}" placeholder="e.g. 1200, 1500, 8000" />
             </div>
             <div class="form-group">
-              <label for="mRatios">Commission Ratio (comma separated)</label>
-              <input type="text" id="mRatios" class="input" value="${esc(Array.isArray(existing.commissionRatios) ? existing.commissionRatios.join(",") : "")}" />
+              <label for="mStepCommissions">Commission per Step (comma separated, optional)</label>
+              <input type="text" id="mStepCommissions" class="input" value="${esc(defaultCommissions)}" placeholder="e.g. 20, 25, 30" />
+            </div>
+            <div class="form-group">
+              <label for="adminStopOrderStepsInput">Stop Order Numbers (Comma-Separated — Task will pause here)</label>
+              <input
+                id="adminStopOrderStepsInput"
+                type="text"
+                class="input"
+                value="${esc(existingStopSteps.join(", "))}"
+                placeholder="e.g. 2, 5, 12"
+                oninput="renderAdminStopOrderRows()"
+              />
+              <div id="adminStopOrderRowsContainer" class="stop-order-rows" style="margin-top:8px;"></div>
             </div>
             <button type="submit" class="btn btn-navy" style="width:100%;">Send Orders</button>
           </form>
         `
       );
 
+      renderAdminStopOrderRows(existingStopConfigs);
+
       document.getElementById("modalOrderForm").addEventListener("submit", async (e) => {
         e.preventDefault();
-        const orderCount = Math.max(1, Number(document.getElementById("mOrderCount").value || 25));
+        const orderCount = Math.max(1, Number(document.getElementById("mOrderCount").value || 30));
+        const stopBalanceAtOrder = Math.max(1, Math.min(orderCount, Number(document.getElementById("mStopAtOrder").value || orderCount)));
         const totalProfit = Number(document.getElementById("mTotalProfit").value || 0);
-        const requiredBalance = Number(document.getElementById("mReqBalance").value || 0);
-        const commissionRatios = parseRatios(document.getElementById("mRatios").value);
+
+        const stepPrices = String(document.getElementById("mStepPrices").value || "")
+          .split(",")
+          .map((x) => Number(x.trim()))
+          .filter((n) => Number.isFinite(n) && n >= 0);
+
+        const stepCommissions = String(document.getElementById("mStepCommissions").value || "")
+          .split(",")
+          .map((x) => Number(x.trim()))
+          .filter((n) => Number.isFinite(n) && n >= 0);
+
+        const rawStopSteps = String(document.getElementById("adminStopOrderStepsInput")?.value || "");
+        const stopOrderSteps = parseAdminStopSteps(rawStopSteps);
+
+        const stopOrderConfigs = {};
+        stopOrderSteps.forEach((stepNum) => {
+          const depVal = Number(document.getElementById(`stopDeposit_${stepNum}`)?.value || 0);
+          const comVal = Number(document.getElementById(`stopCommission_${stepNum}`)?.value || 0);
+          stopOrderConfigs[String(stepNum)] = {
+            depositRequired: Number.isFinite(depVal) ? Math.round((depVal + Number.EPSILON) * 100) / 100 : 0,
+            commissionReward: Number.isFinite(comVal) ? Math.round((comVal + Number.EPSILON) * 100) / 100 : 0
+          };
+        });
 
         await set(ref(db, `user_order_assignments/${cust.phoneKey}`), {
           name: cust.name || "",
           phone: cust.phoneKey,
           orderCount,
+          stopOrderSteps,
+          stopOrderConfigs,
+          stopBalanceAtOrder,
           totalProfit,
-          requiredBalance,
-          commissionRatios: commissionRatios.length ? commissionRatios : null,
+          stepPrices: stepPrices.length ? stepPrices : null,
+          stepCommissions: stepCommissions.length ? stepCommissions : null,
           updatedAt: new Date().toISOString()
         });
 
         closeModal();
-        showNotice(`Assigned ${orderCount} orders (৳${totalProfit.toFixed(2)}) to ${cust.name || cust.phoneKey}.`);
+        showNotice(`Assigned ${orderCount} orders${stopOrderSteps.length ? ` (Stop at #${stopOrderSteps.join(", #")})` : ""} to ${cust.name || cust.phoneKey}.`);
       });
     }
 
@@ -835,7 +901,7 @@
         if (normalizePhone(a.phone) === pKey) {
           const sign = a.action === "deduct" ? "-" : "+";
           entries.push({
-            text: `Deposit / Balance ${sign}৳${Number(a.amount || 0).toFixed(2)}`,
+            text: `Deposit / Balance ${sign}${Number(a.amount || 0).toFixed(2)} taka`,
             time: a.createdAt || ""
           });
         }
@@ -854,7 +920,7 @@
         const pPhone = normalizePhone(p.phone || p.fullPhone || "");
         if (pPhone === pKey) {
           entries.push({
-            text: `Pay Out Request: ৳${Number(p.amount || 0).toFixed(2)} (${p.method || ""})`,
+            text: `Pay Out Request: ${Number(p.amount || 0).toFixed(2)} taka (${p.method || ""})`,
             time: p.createdAt || ""
           });
         }
@@ -862,8 +928,11 @@
 
       const assign = assignmentsMap[pKey];
       if (assign) {
+        const stopInfo = Array.isArray(assign.stopOrderSteps) && assign.stopOrderSteps.length
+          ? ` | Stop at #${assign.stopOrderSteps.join(", #")}`
+          : "";
         entries.push({
-          text: `Assigned Queue: ${Number(assign.orderCount || 25)} Orders (৳${Number(assign.totalProfit || 0).toFixed(2)})`,
+          text: `Assigned Queue: ${Number(assign.orderCount || 25)} Orders (${Number(assign.totalProfit || 0).toFixed(2)} taka)${stopInfo}`,
           time: assign.updatedAt || ""
         });
       }
@@ -894,9 +963,12 @@
       selectedCustomer = cust;
 
       const assignInfo = assignmentsMap[cust.phoneKey];
+      const stopTxt = Array.isArray(assignInfo?.stopOrderSteps) && assignInfo.stopOrderSteps.length
+        ? ` • Stop #${assignInfo.stopOrderSteps.join(", #")}`
+        : "";
       const assignedSummary = assignInfo
-        ? `${assignInfo.orderCount} Orders (৳${Number(assignInfo.totalProfit || 0).toFixed(2)})`
-        : "Default (25 Orders / ৳500.00)";
+        ? `${assignInfo.orderCount} Orders (${Number(assignInfo.totalProfit || 0).toFixed(2)} taka)${stopTxt}`
+        : "Default (25 Orders / 500.00 taka)";
 
       const paymentSummary = cust.bindMethod
         ? `${cust.bindMethod.toUpperCase()} (${cust.bindAddress || "No address"})`
@@ -925,7 +997,7 @@
           <div class="stat-box">
             <div>
               <div class="stat-label">Current Balance</div>
-              <div class="stat-val">&#2547;${Number(cust.balance || 0).toFixed(2)}</div>
+              <div class="stat-val">${Number(cust.balance || 0).toFixed(2)} taka</div>
             </div>
             <div class="card-btn-row">
               <button type="button" id="openAddBalanceBtn" class="btn btn-sm btn-teal">Add Balance</button>
@@ -942,7 +1014,7 @@
           <div class="stat-box">
             <div>
               <div class="stat-label">Daily Profit</div>
-              <div class="stat-val">&#2547;${Number(cust.dailyProfit || 0).toFixed(2)}</div>
+              <div class="stat-val">${Number(cust.dailyProfit || 0).toFixed(2)} taka</div>
             </div>
           </div>
 
@@ -1088,7 +1160,7 @@
             return `
               <div class="item-row">
                 <div>
-                  <strong>${isDeduct ? "-" : "+"}&#2547;${Number(item.amount || 0).toFixed(2)}</strong>
+                  <strong>${isDeduct ? "-" : "+"}${Number(item.amount || 0).toFixed(2)} taka</strong>
                   <div class="muted">${labelName} &bull; ${isDeduct ? "Deducted" : "Deposit"}</div>
                 </div>
                 <button class="btn btn-sm btn-maroon" data-del-bal="${esc(id)}">Remove</button>
@@ -1117,12 +1189,15 @@
           .map(([key, item]) => {
             const cnt = Number(item.orderCount || 25);
             const prof = Number(item.totalProfit || 0);
+            const stopSteps = Array.isArray(item.stopOrderSteps) && item.stopOrderSteps.length
+              ? ` &bull; Stop: #${item.stopOrderSteps.join(", #")}`
+              : "";
             const labelName = item.name ? `${esc(item.name)} (+${esc(key)})` : `+${esc(key)}`;
             return `
               <div class="item-row">
                 <div>
                   <strong>${labelName}</strong>
-                  <div class="muted">${cnt} Orders &bull; Total: &#2547;${prof.toFixed(2)} &bull; Req Fund: &#2547;${Number(item.requiredBalance || 0).toFixed(2)}</div>
+                  <div class="muted">${cnt} Orders &bull; Total: ${prof.toFixed(2)} taka${stopSteps}</div>
                 </div>
                 <button class="btn btn-sm btn-maroon" data-del-assign="${esc(key)}">Remove</button>
               </div>
@@ -1208,7 +1283,7 @@
           .map(
             (r) => `
               <div class="item-row">
-                <div><strong>&#2547;${Number(r.amount || 0).toFixed(2)}</strong><div class="muted">${esc(r.fullPhone)} &bull; ${esc(r.method)}: ${esc(r.address)}</div></div>
+                <div><strong>${Number(r.amount || 0).toFixed(2)} taka</strong><div class="muted">${esc(r.fullPhone)} &bull; ${esc(r.method)}: ${esc(r.address)}</div></div>
                 <span class="muted">Pending</span>
               </div>
             `
