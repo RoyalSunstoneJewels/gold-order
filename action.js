@@ -1177,13 +1177,13 @@ function renderSnatchDedicatedPage() {
                 <div>
                   <div style="font-weight:700; font-size:14px; color:#111827;">${escapeHtml(item.name)}</div>
                   <div style="font-size:12px; color:#4b5563; margin-top:3px;">
-                    &#9733; ${escapeHtml(item.reviews)} &bull; Order Fund: ${getRequiredAmountForItem(item).toFixed(2)} taka &bull; Commission: +${roundMoney(item.reward).toFixed(2)} taka
-                    ${item.queueIndex <= state.completedStep ? ` &bull; <strong style="color:#15803d;">Confirmed</strong>` : ""}
-                  </div>
+                  &#9733; ${escapeHtml(item.reviews)}
+                  ${item.queueIndex <= state.completedStep ? ` &bull; <strong style="color:#15803d;">Confirmed</strong>` : ""}
                 </div>
               </div>
-              <span style="font-size:20px; color:#6b7280;">&rsaquo;</span>
             </div>
+            <span style="font-size:20px; color:#6b7280;">&rsaquo;</span>
+          </div>
           `
         )
         .join("")}
