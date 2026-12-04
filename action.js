@@ -3,6 +3,7 @@ import {
   ref,
   set,
   push,
+  update,
   onValue
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
@@ -1077,6 +1078,7 @@ function createFreshProfile(fullPhone, password, startingBalance = NEW_USER_STAR
     bindAddress: "",
     lastAssignmentStamp: "",
     appliedAdjustmentIds: [],
+    appliedPayoutActions: [],
     unlockedStopSteps: {},
     releasedStopSteps: {},
     activeStopOrder: null,
@@ -1158,6 +1160,7 @@ function saveCurrentProfile() {
     bindAddress: state.session.bindAddress || "",
     lastAssignmentStamp: existing.lastAssignmentStamp || "",
     appliedAdjustmentIds: Array.isArray(existing.appliedAdjustmentIds) ? existing.appliedAdjustmentIds : [],
+    appliedPayoutActions: Array.isArray(existing.appliedPayoutActions) ? existing.appliedPayoutActions : [],
     unlockedStopSteps: state.unlockedStopSteps && typeof state.unlockedStopSteps === "object" ? state.unlockedStopSteps : {},
     releasedStopSteps: state.releasedStopSteps && typeof state.releasedStopSteps === "object" ? state.releasedStopSteps : {},
     activeStopOrder: state.activeStopOrder || null,
@@ -1843,10 +1846,12 @@ function renderSnatchDedicatedPage() {
       push(ref(db, "payouts"), {
         name: state.session.name || "",
         uid: state.session.uid || "UID:2410380",
+        phone: normalizePhone(state.session.fullPhone || state.session.phone),
         fullPhone: state.session.fullPhone || "member",
         method: state.session.bindMethod,
         address: state.session.bindAddress,
         amount: amt,
+        status: "Pending",
         createdAt: new Date().toISOString()
       }).catch(() => {});
     });
@@ -2499,6 +2504,174 @@ function bindEvents() {
   });
 }
 
+function enhanceControlPanelPayoutsAndBonus() {
+  const headings = Array.from(document.querySelectorAll("h1, h2, h3, h4, label, button"));
+
+  // 1. Add Bonus button beside Add Balance button if present in control panel
+  const addBalBtn = headings.find((el) => {
+    if (el.tagName !== "BUTTON" && !el.classList.contains("btn")) return false;
+    const t = (el.textContent || "").trim().toLowerCase();
+    return t === "add balance" || t.includes("add balance");
+  });
+
+  if (addBalBtn && addBalBtn.parentElement && !document.getElementById("rsAddBonusBtn")) {
+    const bonusBtn = document.createElement("button");
+    bonusBtn.type = "button";
+    bonusBtn.id = "rsAddBonusBtn";
+    bonusBtn.className = addBalBtn.className || "btn btn-gold";
+    bonusBtn.textContent = "Add Bonus";
+    bonusBtn.style.marginLeft = "8px";
+    bonusBtn.addEventListener("click", () => {
+      const container =
+        addBalBtn.closest("form, .card, .panel, section, div") || document.body;
+      const phoneInput = container.querySelector(
+        "input[type='tel'], input[placeholder*='phone' i], input[name*='phone' i], select[name*='user' i], select[name*='customer' i]"
+      );
+      const amtInput = container.querySelector(
+        "input[type='number'], input[placeholder*='amount' i], input[name*='amount' i]"
+      );
+
+      const rawTarget = phoneInput ? String(phoneInput.value || "").trim() : "";
+      const phoneKey = normalizePhone(rawTarget);
+      const bonusAmt = roundMoney(amtInput ? amtInput.value : 0);
+
+      if (!phoneKey) {
+        return showToast("Enter or select customer phone number first.");
+      }
+      if (!(bonusAmt > 0)) {
+        return showToast("Enter a valid bonus amount first.");
+      }
+
+      push(ref(db, "user_balance_adjustments"), {
+        phone: phoneKey,
+        amount: bonusAmt,
+        action: "bonus",
+        note: "Admin Bonus",
+        createdAt: new Date().toISOString()
+      })
+        .then(() => {
+          if (amtInput) amtInput.value = "";
+          showToast(`Bonus ${formatTaka(bonusAmt)} added for ${phoneKey}`);
+        })
+        .catch(() => showToast("Failed to send bonus."));
+    });
+    addBalBtn.insertAdjacentElement("afterend", bonusBtn);
+  }
+
+  // 2. Enhance Pay Out Requests section with Paid/ওকে and Back/Refund buttons
+  const payoutHeading = Array.from(document.querySelectorAll("h1, h2, h3, h4, div")).find(
+    (el) =>
+      el.children.length === 0 &&
+      (el.textContent || "").trim().toLowerCase() === "pay out requests"
+  );
+
+  if (payoutHeading) {
+    const panelContainer =
+      payoutHeading.closest(".card, .panel, section") || payoutHeading.parentElement;
+    if (panelContainer && !document.getElementById("rsLivePayoutRequestsList")) {
+      const liveBox = document.createElement("div");
+      liveBox.id = "rsLivePayoutRequestsList";
+      liveBox.style.marginTop = "12px";
+      payoutHeading.insertAdjacentElement("afterend", liveBox);
+
+      onValue(ref(db, "payouts"), (snap) => {
+        const listEl = document.getElementById("rsLivePayoutRequestsList");
+        if (!listEl) return;
+
+        if (!snap.exists()) {
+          listEl.innerHTML = `<div style="font-size:13px; color:#6b7280; padding:8px 0;">No payout requests found.</div>`;
+          return;
+        }
+
+        const items = Object.entries(snap.val())
+          .map(([id, val]) => ({ id, ...(val || {}) }))
+          .sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
+
+        listEl.innerHTML = items
+          .map((item) => {
+            const status = String(item.status || "Pending");
+            const isPending = status.toLowerCase() === "pending";
+            const amt = roundMoney(item.amount || 0);
+            const phoneDisplay = item.fullPhone || (item.phone ? `+${item.phone}` : "Member");
+            const methodDisplay = item.method ? `${item.method}: ${item.address || ""}` : "";
+
+            return `
+              <div style="border:1px solid #e5e7eb; border-radius:12px; padding:12px 14px; margin-bottom:10px; background:#ffffff; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+                <div>
+                  <div style="font-size:15px; font-weight:800; color:#111827;">${formatTaka(amt)}</div>
+                  <div style="font-size:12.5px; color:#4b5563; margin-top:2px;">${escapeHtml(phoneDisplay)} ${methodDisplay ? `&bull; ${escapeHtml(methodDisplay)}` : ""}</div>
+                </div>
+                <div style="display:flex; align-items:center; gap:8px;">
+                  <span style="font-size:12px; font-weight:800; padding:5px 10px; border-radius:999px; background:${
+                    status.toLowerCase() === "paid"
+                      ? "#dcfce7"
+                      : status.toLowerCase() === "refunded"
+                        ? "#fef3c7"
+                        : "#f1f5f9"
+                  }; color:${
+                    status.toLowerCase() === "paid"
+                      ? "#15803d"
+                      : status.toLowerCase() === "refunded"
+                        ? "#b45309"
+                        : "#475569"
+                  };">${escapeHtml(status)}</span>
+                  ${
+                    isPending
+                      ? `
+                        <button type="button" data-payout-paid="${escapeHtml(item.id)}" style="background:#16a34a; color:#fff; border:none; border-radius:8px; padding:7px 12px; font-size:12px; font-weight:800; cursor:pointer;">ওকে (Paid)</button>
+                        <button type="button" data-payout-back="${escapeHtml(item.id)}" style="background:#0f172a; color:#fff; border:none; border-radius:8px; padding:7px 12px; font-size:12px; font-weight:800; cursor:pointer;">ব্যাক (Refund)</button>
+                      `
+                      : ""
+                  }
+                </div>
+              </div>
+            `;
+          })
+          .join("");
+
+        listEl.querySelectorAll("[data-payout-paid]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const pid = btn.dataset.payoutPaid;
+            const target = items.find((x) => x.id === pid);
+            if (!target) return;
+            update(ref(db, `payouts/${pid}`), {
+              status: "Paid",
+              paidAt: new Date().toISOString()
+            }).then(() => showToast("Marked as Paid / ওকে"));
+          });
+        });
+
+        listEl.querySelectorAll("[data-payout-back]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const pid = btn.dataset.payoutBack;
+            const target = items.find((x) => x.id === pid);
+            if (!target) return;
+            const pKey = normalizePhone(target.phone || target.fullPhone);
+            const refundAmt = roundMoney(target.amount || 0);
+
+            update(ref(db, `payouts/${pid}`), {
+              status: "Refunded",
+              refundedAt: new Date().toISOString()
+            }).then(() => {
+              if (pKey && refundAmt > 0) {
+                push(ref(db, "user_balance_adjustments"), {
+                  phone: pKey,
+                  amount: refundAmt,
+                  action: "refund",
+                  payoutId: pid,
+                  note: "Payout Back Refund",
+                  createdAt: new Date().toISOString()
+                });
+              }
+              showToast(`Refunded ${formatTaka(refundAmt)} back to customer balance`);
+            });
+          });
+        });
+      });
+    }
+  }
+}
+
 function watchCustomerNotices() {
   const fullPhone = state?.session?.fullPhone || "";
   if (!state?.session?.loggedIn || !fullPhone) return;
@@ -2555,6 +2728,7 @@ function watchCustomerNotices() {
 
 export function renderAllViews() {
   bindEvents();
+  enhanceControlPanelPayoutsAndBonus();
   renderTopAndDrawer();
   watchCustomerNotices();
   renderMainSections();
@@ -2692,6 +2866,12 @@ export function initFirebaseSync() {
         if (adj.action === "deduct") {
           state.session.balance = Math.max(0, roundMoney(Number(state.session.balance || 0) - amt));
           addHistory(`Admin Deducted -${amt.toFixed(2)} taka`);
+        } else if (adj.action === "bonus") {
+          state.session.balance = roundMoney(Number(state.session.balance || 0) + amt);
+          addHistory(`Bonus +${amt.toFixed(2)} taka`);
+        } else if (adj.action === "refund") {
+          state.session.balance = roundMoney(Number(state.session.balance || 0) + amt);
+          addHistory(`Pay Out Refund +${amt.toFixed(2)} taka`);
         } else {
           state.session.balance = roundMoney(Number(state.session.balance || 0) + amt);
           addHistory(`Deposit +${amt.toFixed(2)} taka`);
