@@ -314,7 +314,7 @@
       background: #fff;
       border-radius: 14px;
       width: 100%;
-      max-width: 440px;
+      max-width: 460px;
       max-height: 90vh;
       overflow-y: auto;
       padding: 20px;
@@ -514,12 +514,14 @@
 
     let customersList = [];
     let assignmentsMap = {};
+    let stopApprovalsMap = {};
     let adjustmentsMap = {};
     let notesMap = {};
     let payoutsMap = {};
     let selectedCustomer = null;
     let latestCustomersVal = null;
     let currentModalStopConfigs = {};
+    let currentModalApprovedSteps = {};
 
     function esc(s) {
       return String(s ?? "")
@@ -548,10 +550,22 @@
       ).sort((a, b) => a - b);
     }
 
-    function renderAdminStopOrderRows(prefillConfigs = null) {
+    function toggleStopStepReleaseInModal(stepNum) {
+      const key = String(stepNum);
+      currentModalApprovedSteps[key] = !Boolean(currentModalApprovedSteps[key]);
+      renderAdminStopOrderRows();
+    }
+
+    window.toggleStopStepReleaseInModal = (stepNum) => toggleStopStepReleaseInModal(stepNum);
+
+    function renderAdminStopOrderRows(prefillConfigs = null, prefillApproved = null) {
       if (prefillConfigs && typeof prefillConfigs === "object") {
-        currentModalStopConfigs = prefillConfigs;
+        currentModalStopConfigs = { ...prefillConfigs };
       }
+      if (prefillApproved && typeof prefillApproved === "object") {
+        currentModalApprovedSteps = { ...prefillApproved };
+      }
+
       const inputEl = document.getElementById("adminStopOrderStepsInput");
       const containerEl = document.getElementById("adminStopOrderRowsContainer");
       if (!inputEl || !containerEl) return;
@@ -564,7 +578,8 @@
 
       containerEl.innerHTML = steps
         .map((stepNum) => {
-          const existingCfg = currentModalStopConfigs[String(stepNum)] || {};
+          const sKey = String(stepNum);
+          const existingCfg = currentModalStopConfigs[sKey] || {};
           const depVal =
             document.getElementById(`stopDeposit_${stepNum}`)?.value ??
             existingCfg.depositRequired ??
@@ -573,10 +588,20 @@
             document.getElementById(`stopCommission_${stepNum}`)?.value ??
             existingCfg.commissionReward ??
             "";
+          const isReleased = Boolean(currentModalApprovedSteps[sKey]);
 
           return `
-            <div style="border:1px solid #e2dcd0; background:#faf8f4; border-radius:9px; padding:10px; margin-bottom:8px;">
-              <div style="font-size:12px; font-weight:800; color:#0c172a; margin-bottom:6px;">Stop at Order #${stepNum} Settings</div>
+            <div style="border:1px solid ${isReleased ? "#86efac" : "#e2dcd0"}; background:${isReleased ? "#f0fdf4" : "#faf8f4"}; border-radius:9px; padding:10px; margin-bottom:8px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
+                <span style="font-size:12px; font-weight:800; color:#0c172a;">Stop at Order #${stepNum} Settings</span>
+                <button
+                  type="button"
+                  class="btn btn-sm ${isReleased ? "btn-unlock" : "btn-lock"}"
+                  onclick="toggleStopStepReleaseInModal(${stepNum})"
+                >
+                  ${isReleased ? "Released (Can Confirm)" : "Release Order"}
+                </button>
+              </div>
               <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
                 <div>
                   <label for="stopDeposit_${stepNum}" style="font-size:11.5px;">Deposit Required (taka)</label>
@@ -611,6 +636,7 @@
       actionModal.classList.remove("open");
       modalBody.innerHTML = "";
       currentModalStopConfigs = {};
+      currentModalApprovedSteps = {};
     }
 
     modalCloseBtn.addEventListener("click", closeModal);
@@ -740,6 +766,10 @@
       const existingStopConfigs = existing.stopOrderConfigs && typeof existing.stopOrderConfigs === "object"
         ? existing.stopOrderConfigs
         : {};
+      const existingApprovedSteps = stopApprovalsMap[cust.phoneKey]?.releasedSteps &&
+        typeof stopApprovalsMap[cust.phoneKey].releasedSteps === "object"
+        ? stopApprovalsMap[cust.phoneKey].releasedSteps
+        : {};
 
       openModal(
         `${isExisting ? "Edit Orders" : "Assign Orders"} — ${esc(cust.name || cust.phoneKey)}`,
@@ -790,7 +820,7 @@
         `
       );
 
-      renderAdminStopOrderRows(existingStopConfigs);
+      renderAdminStopOrderRows(existingStopConfigs, existingApprovedSteps);
 
       document.getElementById("modalOrderForm").addEventListener("submit", async (e) => {
         e.preventDefault();
@@ -817,13 +847,16 @@
         const stopOrderSteps = parseAdminStopSteps(rawStopSteps);
 
         const stopOrderConfigs = {};
+        const releasedSteps = {};
         stopOrderSteps.forEach((stepNum) => {
+          const sKey = String(stepNum);
           const depVal = Number(document.getElementById(`stopDeposit_${stepNum}`)?.value || 0);
           const comVal = Number(document.getElementById(`stopCommission_${stepNum}`)?.value || 0);
-          stopOrderConfigs[String(stepNum)] = {
+          stopOrderConfigs[sKey] = {
             depositRequired: Number.isFinite(depVal) ? Math.round((depVal + Number.EPSILON) * 100) / 100 : 0,
             commissionReward: Number.isFinite(comVal) ? Math.round((comVal + Number.EPSILON) * 100) / 100 : 0
           };
+          releasedSteps[sKey] = Boolean(currentModalApprovedSteps[sKey]);
         });
 
         const nowIso = new Date().toISOString();
@@ -843,11 +876,18 @@
           updatedAt: nowIso
         });
 
+        await set(ref(db, `stop_order_approvals/${cust.phoneKey}`), {
+          phone: cust.phoneKey,
+          releasedSteps,
+          updatedAt: nowIso
+        });
+
+        const releasedList = stopOrderSteps.filter((s) => releasedSteps[String(s)]);
         closeModal();
         showNotice(
           `${shouldReset ? "Assigned & reset" : "Updated"} ${orderCount} orders${
             stopOrderSteps.length ? ` (Stop at #${stopOrderSteps.join(", #")})` : ""
-          } for ${cust.name || cust.phoneKey}.`
+          }${releasedList.length ? ` • Released: #${releasedList.join(", #")}` : ""} for ${cust.name || cust.phoneKey}.`
         );
       });
     }
@@ -1161,6 +1201,10 @@
       onValue(ref(db, "registered_customers"), (snap) => {
         latestCustomersVal = snap.exists() ? snap.val() : null;
         rebuildCustomersList(latestCustomersVal);
+      });
+
+      onValue(ref(db, "stop_order_approvals"), (snap) => {
+        stopApprovalsMap = snap.exists() ? snap.val() : {};
       });
 
       onValue(ref(db, "user_balance_adjustments"), (snap) => {

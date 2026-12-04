@@ -209,6 +209,7 @@ const state = {
   stopOrderSteps: [],
   [STOP_ORDER_CONFIG_KEY]: {},
   unlockedStopSteps: {},
+  releasedStopSteps: {},
   activeStopOrder: null,
   activeQueue: buildAssignedQueue(
     DEFAULT_PRODUCTS,
@@ -435,9 +436,9 @@ function runAnimatedOrderConfirmation() {
   };
 
   const stopConfig = getActiveStopOrderConfig(nextStep);
-  const isStopUnlocked = Boolean(state.unlockedStopSteps && state.unlockedStopSteps[String(nextStep)]);
+  const isReleasedByAdmin = Boolean(state.releasedStopSteps && state.releasedStopSteps[String(nextStep)]);
 
-  if (stopConfig && !isStopUnlocked) {
+  if (stopConfig && !isReleasedByAdmin) {
     state.outOfFunds = roundMoney(stopConfig.depositRequired);
     state.activeStopOrder = stopConfig;
     const pauseMsg = formatStopOrderPauseMessage(stopConfig);
@@ -501,7 +502,7 @@ function runAnimatedOrderConfirmation() {
           createdAt: new Date().toISOString()
         };
 
-state.orders.unshift(ord);
+        state.orders.unshift(ord);
         addHistory(`Confirmed #${stepNow}/${state.targetCount} (+${rewardAmt.toFixed(2)} taka profit)`);
 
         syncCustomerDirectoryToFirebase();
@@ -541,6 +542,7 @@ function createFreshProfile(fullPhone, password, startingBalance = NEW_USER_STAR
     lastAssignmentStamp: "",
     appliedAdjustmentIds: [],
     unlockedStopSteps: {},
+    releasedStopSteps: {},
     activeStopOrder: null
   };
 }
@@ -620,6 +622,7 @@ function saveCurrentProfile() {
     lastAssignmentStamp: existing.lastAssignmentStamp || "",
     appliedAdjustmentIds: Array.isArray(existing.appliedAdjustmentIds) ? existing.appliedAdjustmentIds : [],
     unlockedStopSteps: state.unlockedStopSteps && typeof state.unlockedStopSteps === "object" ? state.unlockedStopSteps : {},
+    releasedStopSteps: state.releasedStopSteps && typeof state.releasedStopSteps === "object" ? state.releasedStopSteps : {},
     activeStopOrder: state.activeStopOrder || null
   };
 }
@@ -638,6 +641,7 @@ function loadProfileIntoState(fullPhone) {
   state.orders = Array.isArray(prof.orders) ? prof.orders : [];
   state.history = Array.isArray(prof.history) ? prof.history : [];
   state.unlockedStopSteps = prof.unlockedStopSteps && typeof prof.unlockedStopSteps === "object" ? { ...prof.unlockedStopSteps } : {};
+  state.releasedStopSteps = prof.releasedStopSteps && typeof prof.releasedStopSteps === "object" ? { ...prof.releasedStopSteps } : {};
   state.activeStopOrder = prof.activeStopOrder || null;
   applyUserOrderAssignment();
 }
@@ -650,6 +654,7 @@ function resetGuestViewState() {
   state.orders = [];
   state.history = [];
   state.unlockedStopSteps = {};
+  state.releasedStopSteps = {};
   state.activeStopOrder = null;
   state.paymentPickerOpen = false;
   state.session.loggedIn = false;
@@ -1890,6 +1895,7 @@ export function initFirebaseSync() {
                 val.stopOrderConfigs || val[STOP_ORDER_CONFIG_KEY] || {},
                 parsedSteps
               ),
+              resetStamp: val.resetStamp || "",
               updatedAt: val.updatedAt || ""
             };
           }
@@ -1901,6 +1907,26 @@ export function initFirebaseSync() {
       renderTopAndDrawer();
       if (state.pageMode === "snatch") renderSnatchDedicatedPage();
     });
+
+    const stopApprovalPhoneKey = normalizePhone(state.session.fullPhone || state.session.phone);
+    if (stopApprovalPhoneKey) {
+      onValue(ref(db, `stop_order_approvals/${stopApprovalPhoneKey}`), (snap) => {
+        const val = snap.exists() ? snap.val() : null;
+        const stepsMap = val?.releasedSteps && typeof val.releasedSteps === "object"
+          ? val.releasedSteps
+          : {};
+        state.releasedStopSteps = { ...stepsMap };
+
+        if (state.session.loggedIn && state.session.fullPhone && state.userProfilesMap[state.session.fullPhone]) {
+          state.userProfilesMap[state.session.fullPhone].releasedStopSteps = { ...stepsMap };
+        }
+
+        saveLocal();
+        if (state.pageMode === "snatch") {
+          renderSnatchDedicatedPage();
+        }
+      });
+    }
 
     onValue(ref(db, "user_balance_adjustments"), (snap) => {
       if (!snap.exists() || !state.session.loggedIn) return;
