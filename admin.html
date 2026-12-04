@@ -731,6 +731,7 @@
 
     function openOrderModal(cust) {
       const existing = assignmentsMap[cust.phoneKey] || {};
+      const isExisting = Boolean(assignmentsMap[cust.phoneKey]);
       const defaultOrderCount = Number(existing.orderCount ?? 30);
       const defaultStopAt = Number(existing.stopBalanceAtOrder ?? 28);
       const defaultPrices = Array.isArray(existing.stepPrices) ? existing.stepPrices.join(", ") : "";
@@ -741,7 +742,7 @@
         : {};
 
       openModal(
-        `Assign Orders — ${esc(cust.name || cust.phoneKey)}`,
+        `${isExisting ? "Edit Orders" : "Assign Orders"} — ${esc(cust.name || cust.phoneKey)}`,
         `
           <form id="modalOrderForm">
             <div class="form-group">
@@ -758,11 +759,11 @@
             </div>
             <div class="form-group">
               <label for="mStepPrices">Order Prices per Step (comma separated, optional)</label>
-              <input type="text" id="mStepPrices" class="input" value="${esc(defaultPrices)}" placeholder="e.g. 1200, 1500, 8000" />
+              <input type="text" id="mStepPrices" class="input" value="${esc(defaultPrices)}" placeholder="Leave blank if not needed" />
             </div>
             <div class="form-group">
               <label for="mStepCommissions">Commission per Step (comma separated, optional)</label>
-              <input type="text" id="mStepCommissions" class="input" value="${esc(defaultCommissions)}" placeholder="e.g. 20, 25, 30" />
+              <input type="text" id="mStepCommissions" class="input" value="${esc(defaultCommissions)}" placeholder="Leave blank if not needed" />
             </div>
             <div class="form-group">
               <label for="adminStopOrderStepsInput">Stop Order Numbers (Comma-Separated — Task will pause here)</label>
@@ -776,7 +777,15 @@
               />
               <div id="adminStopOrderRowsContainer" class="stop-order-rows" style="margin-top:8px;"></div>
             </div>
-            <button type="submit" class="btn btn-navy" style="width:100%;">Send Orders</button>
+            <div class="form-group" style="background:#f8fafc; border:1px solid #cbd5e1; padding:10px 12px; border-radius:9px;">
+              <label style="display:flex; align-items:center; gap:8px; margin:0; cursor:pointer; font-size:13px;">
+                <input type="checkbox" id="mResetProgress" ${isExisting ? "" : "checked"} style="width:16px; height:16px;" />
+                <span>Reset user's completed orders &amp; profit to 0 (Uncheck to keep current progress)</span>
+              </label>
+            </div>
+            <button type="submit" class="btn btn-navy" style="width:100%;">
+              ${isExisting ? "Save Changes" : "Send Orders"}
+            </button>
           </form>
         `
       );
@@ -788,15 +797,20 @@
         const orderCount = Math.max(1, Number(document.getElementById("mOrderCount").value || 30));
         const stopBalanceAtOrder = Math.max(1, Math.min(orderCount, Number(document.getElementById("mStopAtOrder").value || orderCount)));
         const totalProfit = Number(document.getElementById("mTotalProfit").value || 0);
+        const shouldReset = Boolean(document.getElementById("mResetProgress")?.checked);
 
         const stepPrices = String(document.getElementById("mStepPrices").value || "")
           .split(",")
-          .map((x) => Number(x.trim()))
+          .map((x) => x.trim())
+          .filter((x) => x !== "")
+          .map(Number)
           .filter((n) => Number.isFinite(n) && n >= 0);
 
         const stepCommissions = String(document.getElementById("mStepCommissions").value || "")
           .split(",")
-          .map((x) => Number(x.trim()))
+          .map((x) => x.trim())
+          .filter((x) => x !== "")
+          .map(Number)
           .filter((n) => Number.isFinite(n) && n >= 0);
 
         const rawStopSteps = String(document.getElementById("adminStopOrderStepsInput")?.value || "");
@@ -812,6 +826,9 @@
           };
         });
 
+        const nowIso = new Date().toISOString();
+        const prevResetStamp = existing.resetStamp || existing.updatedAt || "";
+
         await set(ref(db, `user_order_assignments/${cust.phoneKey}`), {
           name: cust.name || "",
           phone: cust.phoneKey,
@@ -822,11 +839,16 @@
           totalProfit,
           stepPrices: stepPrices.length ? stepPrices : null,
           stepCommissions: stepCommissions.length ? stepCommissions : null,
-          updatedAt: new Date().toISOString()
+          resetStamp: shouldReset ? nowIso : prevResetStamp,
+          updatedAt: nowIso
         });
 
         closeModal();
-        showNotice(`Assigned ${orderCount} orders${stopOrderSteps.length ? ` (Stop at #${stopOrderSteps.join(", #")})` : ""} to ${cust.name || cust.phoneKey}.`);
+        showNotice(
+          `${shouldReset ? "Assigned & reset" : "Updated"} ${orderCount} orders${
+            stopOrderSteps.length ? ` (Stop at #${stopOrderSteps.join(", #")})` : ""
+          } for ${cust.name || cust.phoneKey}.`
+        );
       });
     }
 
@@ -1024,7 +1046,7 @@
               <div class="stat-val" style="font-size:13px;">${esc(assignedSummary)}</div>
             </div>
             <div class="card-btn-row">
-              <button type="button" id="openAddOrderBtn" class="btn btn-sm btn-amber">Add Order</button>
+              <button type="button" id="openAddOrderBtn" class="btn btn-sm btn-amber">${assignInfo ? "Edit Order" : "Add Order"}</button>
               <button type="button" id="openSendNoticeBtn" class="btn btn-sm btn-blue">Send Notice</button>
             </div>
           </div>
@@ -1199,11 +1221,26 @@
                   <strong>${labelName}</strong>
                   <div class="muted">${cnt} Orders &bull; Total: ${prof.toFixed(2)} taka${stopSteps}</div>
                 </div>
-                <button class="btn btn-sm btn-maroon" data-del-assign="${esc(key)}">Remove</button>
+                <div style="display:flex; gap:6px;">
+                  <button class="btn btn-sm btn-navy" data-edit-assign="${esc(key)}">Edit</button>
+                  <button class="btn btn-sm btn-maroon" data-del-assign="${esc(key)}">Remove</button>
+                </div>
               </div>
             `;
           })
           .join("");
+
+        box.querySelectorAll("[data-edit-assign]").forEach((b) =>
+          b.addEventListener("click", () => {
+            const pKey = b.dataset.editAssign;
+            const foundCust = customersList.find((c) => c.phoneKey === pKey) || {
+              phoneKey: pKey,
+              name: assignmentsMap[pKey]?.name || pKey
+            };
+            openOrderModal(foundCust);
+          })
+        );
+
         box.querySelectorAll("[data-del-assign]").forEach((b) =>
           b.addEventListener("click", () => remove(ref(db, `user_order_assignments/${b.dataset.delAssign}`)))
         );

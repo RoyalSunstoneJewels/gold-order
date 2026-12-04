@@ -382,9 +382,9 @@ function applyUserOrderAssignment() {
 
     if (fullPhone && state.userProfilesMap[fullPhone]) {
       const prof = state.userProfilesMap[fullPhone];
-      const stamp = String(custom.updatedAt || "");
-      if (stamp && prof.lastAssignmentStamp !== stamp) {
-        prof.lastAssignmentStamp = stamp;
+      const resetStamp = String(custom.resetStamp || "");
+      if (resetStamp && prof.lastAssignmentStamp !== resetStamp) {
+        prof.lastAssignmentStamp = resetStamp;
         prof.completedStep = 0;
         prof.dailyProfit = 0;
         prof.outOfFunds = 0;
