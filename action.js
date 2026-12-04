@@ -10,7 +10,6 @@ const DEFAULT_BATCH_COUNT = 25;
 const DEFAULT_BATCH_PROFIT = 500;
 const DEFAULT_TEST_CREDIT = 10000;
 const NEW_USER_STARTING_BALANCE = 0;
-const STOP_ORDER_CONFIG_KEY = "stopOrderConfigs";
 
 const PAYMENT_METHODS = [
   { value: "bkash", label: "bKash" },
@@ -20,21 +19,208 @@ const PAYMENT_METHODS = [
   { value: "bank", label: "Bank" }
 ];
 
-const DEFAULT_PRODUCTS = Array.from({ length: 200 }, (_, idx) => {
-  const n = idx + 1;
-  const cats = ["Bracelets", "Necklaces", "Earrings", "Rings"];
-  const tags = ["SIGNATURE", "NEW ARRIVAL", "BESTSELLER", "LIMITED"];
-  return {
-    id: `rs-${n}`,
-    name: `Royal Sunstone Piece #${n}`,
-    category: cats[idx % cats.length],
-    price: 310 + idx * 15,
-    reviews: `${(1420 + idx * 45).toLocaleString()} Reviews`,
-    tag: tags[idx % tags.length],
-    image: `./images/product-${n}.jpg`,
-    description: `Handcrafted sunstone fine jewelry piece #${n}.`
-  };
-});
+const DEFAULT_PRODUCTS = [
+  { id: "rs-1", name: "Royal Sunstone Piece #1", category: "Bracelets", price: 310, reviews: "1,420 Reviews", tag: "SIGNATURE", image: "./images/product-1.jpg", description: "Handcrafted sunstone fine jewelry piece #1." },
+  { id: "rs-2", name: "Royal Sunstone Piece #2", category: "Necklaces", price: 325, reviews: "1,465 Reviews", tag: "NEW ARRIVAL", image: "./images/product-2.jpg", description: "Handcrafted sunstone fine jewelry piece #2." },
+  { id: "rs-3", name: "Royal Sunstone Piece #3", category: "Earrings", price: 340, reviews: "1,510 Reviews", tag: "BESTSELLER", image: "./images/product-3.jpg", description: "Handcrafted sunstone fine jewelry piece #3." },
+  { id: "rs-4", name: "Royal Sunstone Piece #4", category: "Rings", price: 355, reviews: "1,555 Reviews", tag: "LIMITED", image: "./images/product-4.jpg", description: "Handcrafted sunstone fine jewelry piece #4." },
+  { id: "rs-5", name: "Royal Sunstone Piece #5", category: "Bracelets", price: 370, reviews: "1,600 Reviews", tag: "SIGNATURE", image: "./images/product-5.jpg", description: "Handcrafted sunstone fine jewelry piece #5." },
+  { id: "rs-6", name: "Royal Sunstone Piece #6", category: "Necklaces", price: 385, reviews: "1,645 Reviews", tag: "NEW ARRIVAL", image: "./images/product-6.jpg", description: "Handcrafted sunstone fine jewelry piece #6." },
+  { id: "rs-7", name: "Royal Sunstone Piece #7", category: "Earrings", price: 400, reviews: "1,690 Reviews", tag: "BESTSELLER", image: "./images/product-7.jpg", description: "Handcrafted sunstone fine jewelry piece #7." },
+  { id: "rs-8", name: "Royal Sunstone Piece #8", category: "Rings", price: 415, reviews: "1,735 Reviews", tag: "LIMITED", image: "./images/product-8.jpg", description: "Handcrafted sunstone fine jewelry piece #8." },
+  { id: "rs-9", name: "Royal Sunstone Piece #9", category: "Bracelets", price: 430, reviews: "1,780 Reviews", tag: "SIGNATURE", image: "./images/product-9.jpg", description: "Handcrafted sunstone fine jewelry piece #9." },
+  { id: "rs-10", name: "Royal Sunstone Piece #10", category: "Necklaces", price: 445, reviews: "1,825 Reviews", tag: "NEW ARRIVAL", image: "./images/product-10.jpg", description: "Handcrafted sunstone fine jewelry piece #10." },
+  { id: "rs-11", name: "Royal Sunstone Piece #11", category: "Earrings", price: 460, reviews: "1,870 Reviews", tag: "BESTSELLER", image: "./images/product-11.jpg", description: "Handcrafted sunstone fine jewelry piece #11." },
+  { id: "rs-12", name: "Royal Sunstone Piece #12", category: "Rings", price: 475, reviews: "1,915 Reviews", tag: "LIMITED", image: "./images/product-12.jpg", description: "Handcrafted sunstone fine jewelry piece #12." },
+  { id: "rs-13", name: "Royal Sunstone Piece #13", category: "Bracelets", price: 490, reviews: "1,960 Reviews", tag: "SIGNATURE", image: "./images/product-13.jpg", description: "Handcrafted sunstone fine jewelry piece #13." },
+  { id: "rs-14", name: "Royal Sunstone Piece #14", category: "Necklaces", price: 505, reviews: "2,005 Reviews", tag: "NEW ARRIVAL", image: "./images/product-14.jpg", description: "Handcrafted sunstone fine jewelry piece #14." },
+  { id: "rs-15", name: "Royal Sunstone Piece #15", category: "Earrings", price: 520, reviews: "2,050 Reviews", tag: "BESTSELLER", image: "./images/product-15.jpg", description: "Handcrafted sunstone fine jewelry piece #15." },
+  { id: "rs-16", name: "Royal Sunstone Piece #16", category: "Rings", price: 535, reviews: "2,095 Reviews", tag: "LIMITED", image: "./images/product-16.jpg", description: "Handcrafted sunstone fine jewelry piece #16." },
+  { id: "rs-17", name: "Royal Sunstone Piece #17", category: "Bracelets", price: 550, reviews: "2,140 Reviews", tag: "SIGNATURE", image: "./images/product-17.jpg", description: "Handcrafted sunstone fine jewelry piece #17." },
+  { id: "rs-18", name: "Royal Sunstone Piece #18", category: "Necklaces", price: 565, reviews: "2,185 Reviews", tag: "NEW ARRIVAL", image: "./images/product-18.jpg", description: "Handcrafted sunstone fine jewelry piece #18." },
+  { id: "rs-19", name: "Royal Sunstone Piece #19", category: "Earrings", price: 580, reviews: "2,230 Reviews", tag: "BESTSELLER", image: "./images/product-19.jpg", description: "Handcrafted sunstone fine jewelry piece #19." },
+  { id: "rs-20", name: "Royal Sunstone Piece #20", category: "Rings", price: 595, reviews: "2,275 Reviews", tag: "LIMITED", image: "./images/product-20.jpg", description: "Handcrafted sunstone fine jewelry piece #20." },
+  { id: "rs-21", name: "Royal Sunstone Piece #21", category: "Bracelets", price: 610, reviews: "2,320 Reviews", tag: "SIGNATURE", image: "./images/product-21.jpg", description: "Handcrafted sunstone fine jewelry piece #21." },
+  { id: "rs-22", name: "Royal Sunstone Piece #22", category: "Necklaces", price: 625, reviews: "2,365 Reviews", tag: "NEW ARRIVAL", image: "./images/product-22.jpg", description: "Handcrafted sunstone fine jewelry piece #22." },
+  { id: "rs-23", name: "Royal Sunstone Piece #23", category: "Earrings", price: 640, reviews: "2,410 Reviews", tag: "BESTSELLER", image: "./images/product-23.jpg", description: "Handcrafted sunstone fine jewelry piece #23." },
+  { id: "rs-24", name: "Royal Sunstone Piece #24", category: "Rings", price: 655, reviews: "2,455 Reviews", tag: "LIMITED", image: "./images/product-24.jpg", description: "Handcrafted sunstone fine jewelry piece #24." },
+  { id: "rs-25", name: "Royal Sunstone Piece #25", category: "Bracelets", price: 670, reviews: "2,500 Reviews", tag: "SIGNATURE", image: "./images/product-25.jpg", description: "Handcrafted sunstone fine jewelry piece #25." },
+  { id: "rs-26", name: "Royal Sunstone Piece #26", category: "Necklaces", price: 685, reviews: "2,545 Reviews", tag: "NEW ARRIVAL", image: "./images/product-26.jpg", description: "Handcrafted sunstone fine jewelry piece #26." },
+  { id: "rs-27", name: "Royal Sunstone Piece #27", category: "Earrings", price: 700, reviews: "2,590 Reviews", tag: "BESTSELLER", image: "./images/product-27.jpg", description: "Handcrafted sunstone fine jewelry piece #27." },
+  { id: "rs-28", name: "Royal Sunstone Piece #28", category: "Rings", price: 715, reviews: "2,635 Reviews", tag: "LIMITED", image: "./images/product-28.jpg", description: "Handcrafted sunstone fine jewelry piece #28." },
+  { id: "rs-29", name: "Royal Sunstone Piece #29", category: "Bracelets", price: 730, reviews: "2,680 Reviews", tag: "SIGNATURE", image: "./images/product-29.jpg", description: "Handcrafted sunstone fine jewelry piece #29." },
+  { id: "rs-30", name: "Royal Sunstone Piece #30", category: "Necklaces", price: 745, reviews: "2,725 Reviews", tag: "NEW ARRIVAL", image: "./images/product-30.jpg", description: "Handcrafted sunstone fine jewelry piece #30." },
+  { id: "rs-31", name: "Royal Sunstone Piece #31", category: "Earrings", price: 760, reviews: "2,770 Reviews", tag: "BESTSELLER", image: "./images/product-31.jpg", description: "Handcrafted sunstone fine jewelry piece #31." },
+  { id: "rs-32", name: "Royal Sunstone Piece #32", category: "Rings", price: 775, reviews: "2,815 Reviews", tag: "LIMITED", image: "./images/product-32.jpg", description: "Handcrafted sunstone fine jewelry piece #32." },
+  { id: "rs-33", name: "Royal Sunstone Piece #33", category: "Bracelets", price: 790, reviews: "2,860 Reviews", tag: "SIGNATURE", image: "./images/product-33.jpg", description: "Handcrafted sunstone fine jewelry piece #33." },
+  { id: "rs-34", name: "Royal Sunstone Piece #34", category: "Necklaces", price: 805, reviews: "2,905 Reviews", tag: "NEW ARRIVAL", image: "./images/product-34.jpg", description: "Handcrafted sunstone fine jewelry piece #34." },
+  { id: "rs-35", name: "Royal Sunstone Piece #35", category: "Earrings", price: 820, reviews: "2,950 Reviews", tag: "BESTSELLER", image: "./images/product-35.jpg", description: "Handcrafted sunstone fine jewelry piece #35." },
+  { id: "rs-36", name: "Royal Sunstone Piece #36", category: "Rings", price: 835, reviews: "2,995 Reviews", tag: "LIMITED", image: "./images/product-36.jpg", description: "Handcrafted sunstone fine jewelry piece #36." },
+  { id: "rs-37", name: "Royal Sunstone Piece #37", category: "Bracelets", price: 850, reviews: "3,040 Reviews", tag: "SIGNATURE", image: "./images/product-37.jpg", description: "Handcrafted sunstone fine jewelry piece #37." },
+  { id: "rs-38", name: "Royal Sunstone Piece #38", category: "Necklaces", price: 865, reviews: "3,085 Reviews", tag: "NEW ARRIVAL", image: "./images/product-38.jpg", description: "Handcrafted sunstone fine jewelry piece #38." },
+  { id: "rs-39", name: "Royal Sunstone Piece #39", category: "Earrings", price: 880, reviews: "3,130 Reviews", tag: "BESTSELLER", image: "./images/product-39.jpg", description: "Handcrafted sunstone fine jewelry piece #39." },
+  { id: "rs-40", name: "Royal Sunstone Piece #40", category: "Rings", price: 895, reviews: "3,175 Reviews", tag: "LIMITED", image: "./images/product-40.jpg", description: "Handcrafted sunstone fine jewelry piece #40." },
+  { id: "rs-41", name: "Royal Sunstone Piece #41", category: "Bracelets", price: 910, reviews: "3,220 Reviews", tag: "SIGNATURE", image: "./images/product-41.jpg", description: "Handcrafted sunstone fine jewelry piece #41." },
+  { id: "rs-42", name: "Royal Sunstone Piece #42", category: "Necklaces", price: 925, reviews: "3,265 Reviews", tag: "NEW ARRIVAL", image: "./images/product-42.jpg", description: "Handcrafted sunstone fine jewelry piece #42." },
+  { id: "rs-43", name: "Royal Sunstone Piece #43", category: "Earrings", price: 940, reviews: "3,310 Reviews", tag: "BESTSELLER", image: "./images/product-43.jpg", description: "Handcrafted sunstone fine jewelry piece #43." },
+  { id: "rs-44", name: "Royal Sunstone Piece #44", category: "Rings", price: 955, reviews: "3,355 Reviews", tag: "LIMITED", image: "./images/product-44.jpg", description: "Handcrafted sunstone fine jewelry piece #44." },
+  { id: "rs-45", name: "Royal Sunstone Piece #45", category: "Bracelets", price: 970, reviews: "3,400 Reviews", tag: "SIGNATURE", image: "./images/product-45.jpg", description: "Handcrafted sunstone fine jewelry piece #45." },
+  { id: "rs-46", name: "Royal Sunstone Piece #46", category: "Necklaces", price: 985, reviews: "3,445 Reviews", tag: "NEW ARRIVAL", image: "./images/product-46.jpg", description: "Handcrafted sunstone fine jewelry piece #46." },
+  { id: "rs-47", name: "Royal Sunstone Piece #47", category: "Earrings", price: 1000, reviews: "3,490 Reviews", tag: "BESTSELLER", image: "./images/product-47.jpg", description: "Handcrafted sunstone fine jewelry piece #47." },
+  { id: "rs-48", name: "Royal Sunstone Piece #48", category: "Rings", price: 1015, reviews: "3,535 Reviews", tag: "LIMITED", image: "./images/product-48.jpg", description: "Handcrafted sunstone fine jewelry piece #48." },
+  { id: "rs-49", name: "Royal Sunstone Piece #49", category: "Bracelets", price: 1030, reviews: "3,580 Reviews", tag: "SIGNATURE", image: "./images/product-49.jpg", description: "Handcrafted sunstone fine jewelry piece #49." },
+  { id: "rs-50", name: "Royal Sunstone Piece #50", category: "Necklaces", price: 1045, reviews: "3,625 Reviews", tag: "NEW ARRIVAL", image: "./images/product-50.jpg", description: "Handcrafted sunstone fine jewelry piece #50." },
+  { id: "rs-51", name: "Royal Sunstone Piece #51", category: "Earrings", price: 1060, reviews: "3,670 Reviews", tag: "BESTSELLER", image: "./images/product-51.jpg", description: "Handcrafted sunstone fine jewelry piece #51." },
+  { id: "rs-52", name: "Royal Sunstone Piece #52", category: "Rings", price: 1075, reviews: "3,715 Reviews", tag: "LIMITED", image: "./images/product-52.jpg", description: "Handcrafted sunstone fine jewelry piece #52." },
+  { id: "rs-53", name: "Royal Sunstone Piece #53", category: "Bracelets", price: 1090, reviews: "3,760 Reviews", tag: "SIGNATURE", image: "./images/product-53.jpg", description: "Handcrafted sunstone fine jewelry piece #53." },
+  { id: "rs-54", name: "Royal Sunstone Piece #54", category: "Necklaces", price: 1105, reviews: "3,805 Reviews", tag: "NEW ARRIVAL", image: "./images/product-54.jpg", description: "Handcrafted sunstone fine jewelry piece #54." },
+  { id: "rs-55", name: "Royal Sunstone Piece #55", category: "Earrings", price: 1120, reviews: "3,850 Reviews", tag: "BESTSELLER", image: "./images/product-55.jpg", description: "Handcrafted sunstone fine jewelry piece #55." },
+  { id: "rs-56", name: "Royal Sunstone Piece #56", category: "Rings", price: 1135, reviews: "3,895 Reviews", tag: "LIMITED", image: "./images/product-56.jpg", description: "Handcrafted sunstone fine jewelry piece #56." },
+  { id: "rs-57", name: "Royal Sunstone Piece #57", category: "Bracelets", price: 1150, reviews: "3,940 Reviews", tag: "SIGNATURE", image: "./images/product-57.jpg", description: "Handcrafted sunstone fine jewelry piece #57." },
+  { id: "rs-58", name: "Royal Sunstone Piece #58", category: "Necklaces", price: 1165, reviews: "3,985 Reviews", tag: "NEW ARRIVAL", image: "./images/product-58.jpg", description: "Handcrafted sunstone fine jewelry piece #58." },
+  { id: "rs-59", name: "Royal Sunstone Piece #59", category: "Earrings", price: 1180, reviews: "4,030 Reviews", tag: "BESTSELLER", image: "./images/product-59.jpg", description: "Handcrafted sunstone fine jewelry piece #59." },
+  { id: "rs-60", name: "Royal Sunstone Piece #60", category: "Rings", price: 1195, reviews: "4,075 Reviews", tag: "LIMITED", image: "./images/product-60.jpg", description: "Handcrafted sunstone fine jewelry piece #60." },
+  { id: "rs-61", name: "Royal Sunstone Piece #61", category: "Bracelets", price: 1210, reviews: "4,120 Reviews", tag: "SIGNATURE", image: "./images/product-61.jpg", description: "Handcrafted sunstone fine jewelry piece #61." },
+  { id: "rs-62", name: "Royal Sunstone Piece #62", category: "Necklaces", price: 1225, reviews: "4,165 Reviews", tag: "NEW ARRIVAL", image: "./images/product-62.jpg", description: "Handcrafted sunstone fine jewelry piece #62." },
+  { id: "rs-63", name: "Royal Sunstone Piece #63", category: "Earrings", price: 1240, reviews: "4,210 Reviews", tag: "BESTSELLER", image: "./images/product-63.jpg", description: "Handcrafted sunstone fine jewelry piece #63." },
+  { id: "rs-64", name: "Royal Sunstone Piece #64", category: "Rings", price: 1255, reviews: "4,255 Reviews", tag: "LIMITED", image: "./images/product-64.jpg", description: "Handcrafted sunstone fine jewelry piece #64." },
+  { id: "rs-65", name: "Royal Sunstone Piece #65", category: "Bracelets", price: 1270, reviews: "4,300 Reviews", tag: "SIGNATURE", image: "./images/product-65.jpg", description: "Handcrafted sunstone fine jewelry piece #65." },
+  { id: "rs-66", name: "Royal Sunstone Piece #66", category: "Necklaces", price: 1285, reviews: "4,345 Reviews", tag: "NEW ARRIVAL", image: "./images/product-66.jpg", description: "Handcrafted sunstone fine jewelry piece #66." },
+  { id: "rs-67", name: "Royal Sunstone Piece #67", category: "Earrings", price: 1300, reviews: "4,390 Reviews", tag: "BESTSELLER", image: "./images/product-67.jpg", description: "Handcrafted sunstone fine jewelry piece #67." },
+  { id: "rs-68", name: "Royal Sunstone Piece #68", category: "Rings", price: 1315, reviews: "4,435 Reviews", tag: "LIMITED", image: "./images/product-68.jpg", description: "Handcrafted sunstone fine jewelry piece #68." },
+  { id: "rs-69", name: "Royal Sunstone Piece #69", category: "Bracelets", price: 1330, reviews: "4,480 Reviews", tag: "SIGNATURE", image: "./images/product-69.jpg", description: "Handcrafted sunstone fine jewelry piece #69." },
+  { id: "rs-70", name: "Royal Sunstone Piece #70", category: "Necklaces", price: 1345, reviews: "4,525 Reviews", tag: "NEW ARRIVAL", image: "./images/product-70.jpg", description: "Handcrafted sunstone fine jewelry piece #70." },
+  { id: "rs-71", name: "Royal Sunstone Piece #71", category: "Earrings", price: 1360, reviews: "4,570 Reviews", tag: "BESTSELLER", image: "./images/product-71.jpg", description: "Handcrafted sunstone fine jewelry piece #71." },
+  { id: "rs-72", name: "Royal Sunstone Piece #72", category: "Rings", price: 1375, reviews: "4,615 Reviews", tag: "LIMITED", image: "./images/product-72.jpg", description: "Handcrafted sunstone fine jewelry piece #72." },
+  { id: "rs-73", name: "Royal Sunstone Piece #73", category: "Bracelets", price: 1390, reviews: "4,660 Reviews", tag: "SIGNATURE", image: "./images/product-73.jpg", description: "Handcrafted sunstone fine jewelry piece #73." },
+  { id: "rs-74", name: "Royal Sunstone Piece #74", category: "Necklaces", price: 1405, reviews: "4,705 Reviews", tag: "NEW ARRIVAL", image: "./images/product-74.jpg", description: "Handcrafted sunstone fine jewelry piece #74." },
+  { id: "rs-75", name: "Royal Sunstone Piece #75", category: "Earrings", price: 1420, reviews: "4,750 Reviews", tag: "BESTSELLER", image: "./images/product-75.jpg", description: "Handcrafted sunstone fine jewelry piece #75." },
+  { id: "rs-76", name: "Royal Sunstone Piece #76", category: "Rings", price: 1435, reviews: "4,795 Reviews", tag: "LIMITED", image: "./images/product-76.jpg", description: "Handcrafted sunstone fine jewelry piece #76." },
+  { id: "rs-77", name: "Royal Sunstone Piece #77", category: "Bracelets", price: 1450, reviews: "4,840 Reviews", tag: "SIGNATURE", image: "./images/product-77.jpg", description: "Handcrafted sunstone fine jewelry piece #77." },
+  { id: "rs-78", name: "Royal Sunstone Piece #78", category: "Necklaces", price: 1465, reviews: "4,885 Reviews", tag: "NEW ARRIVAL", image: "./images/product-78.jpg", description: "Handcrafted sunstone fine jewelry piece #78." },
+  { id: "rs-79", name: "Royal Sunstone Piece #79", category: "Earrings", price: 1480, reviews: "4,930 Reviews", tag: "BESTSELLER", image: "./images/product-79.jpg", description: "Handcrafted sunstone fine jewelry piece #79." },
+  { id: "rs-80", name: "Royal Sunstone Piece #80", category: "Rings", price: 1495, reviews: "4,975 Reviews", tag: "LIMITED", image: "./images/product-80.jpg", description: "Handcrafted sunstone fine jewelry piece #80." },
+  { id: "rs-81", name: "Royal Sunstone Piece #81", category: "Bracelets", price: 1510, reviews: "5,020 Reviews", tag: "SIGNATURE", image: "./images/product-81.jpg", description: "Handcrafted sunstone fine jewelry piece #81." },
+  { id: "rs-82", name: "Royal Sunstone Piece #82", category: "Necklaces", price: 1525, reviews: "5,065 Reviews", tag: "NEW ARRIVAL", image: "./images/product-82.jpg", description: "Handcrafted sunstone fine jewelry piece #82." },
+  { id: "rs-83", name: "Royal Sunstone Piece #83", category: "Earrings", price: 1540, reviews: "5,110 Reviews", tag: "BESTSELLER", image: "./images/product-83.jpg", description: "Handcrafted sunstone fine jewelry piece #83." },
+  { id: "rs-84", name: "Royal Sunstone Piece #84", category: "Rings", price: 1555, reviews: "5,155 Reviews", tag: "LIMITED", image: "./images/product-84.jpg", description: "Handcrafted sunstone fine jewelry piece #84." },
+  { id: "rs-85", name: "Royal Sunstone Piece #85", category: "Bracelets", price: 1570, reviews: "5,200 Reviews", tag: "SIGNATURE", image: "./images/product-85.jpg", description: "Handcrafted sunstone fine jewelry piece #85." },
+  { id: "rs-86", name: "Royal Sunstone Piece #86", category: "Necklaces", price: 1585, reviews: "5,245 Reviews", tag: "NEW ARRIVAL", image: "./images/product-86.jpg", description: "Handcrafted sunstone fine jewelry piece #86." },
+  { id: "rs-87", name: "Royal Sunstone Piece #87", category: "Earrings", price: 1600, reviews: "5,290 Reviews", tag: "BESTSELLER", image: "./images/product-87.jpg", description: "Handcrafted sunstone fine jewelry piece #87." },
+  { id: "rs-88", name: "Royal Sunstone Piece #88", category: "Rings", price: 1615, reviews: "5,335 Reviews", tag: "LIMITED", image: "./images/product-88.jpg", description: "Handcrafted sunstone fine jewelry piece #88." },
+  { id: "rs-89", name: "Royal Sunstone Piece #89", category: "Bracelets", price: 1630, reviews: "5,380 Reviews", tag: "SIGNATURE", image: "./images/product-89.jpg", description: "Handcrafted sunstone fine jewelry piece #89." },
+  { id: "rs-90", name: "Royal Sunstone Piece #90", category: "Necklaces", price: 1645, reviews: "5,425 Reviews", tag: "NEW ARRIVAL", image: "./images/product-90.jpg", description: "Handcrafted sunstone fine jewelry piece #90." },
+  { id: "rs-91", name: "Royal Sunstone Piece #91", category: "Earrings", price: 1660, reviews: "5,470 Reviews", tag: "BESTSELLER", image: "./images/product-91.jpg", description: "Handcrafted sunstone fine jewelry piece #91." },
+  { id: "rs-92", name: "Royal Sunstone Piece #92", category: "Rings", price: 1675, reviews: "5,515 Reviews", tag: "LIMITED", image: "./images/product-92.jpg", description: "Handcrafted sunstone fine jewelry piece #92." },
+  { id: "rs-93", name: "Royal Sunstone Piece #93", category: "Bracelets", price: 1690, reviews: "5,560 Reviews", tag: "SIGNATURE", image: "./images/product-93.jpg", description: "Handcrafted sunstone fine jewelry piece #93." },
+  { id: "rs-94", name: "Royal Sunstone Piece #94", category: "Necklaces", price: 1705, reviews: "5,605 Reviews", tag: "NEW ARRIVAL", image: "./images/product-94.jpg", description: "Handcrafted sunstone fine jewelry piece #94." },
+  { id: "rs-95", name: "Royal Sunstone Piece #95", category: "Earrings", price: 1720, reviews: "5,650 Reviews", tag: "BESTSELLER", image: "./images/product-95.jpg", description: "Handcrafted sunstone fine jewelry piece #95." },
+  { id: "rs-96", name: "Royal Sunstone Piece #96", category: "Rings", price: 1735, reviews: "5,695 Reviews", tag: "LIMITED", image: "./images/product-96.jpg", description: "Handcrafted sunstone fine jewelry piece #96." },
+  { id: "rs-97", name: "Royal Sunstone Piece #97", category: "Bracelets", price: 1750, reviews: "5,740 Reviews", tag: "SIGNATURE", image: "./images/product-97.jpg", description: "Handcrafted sunstone fine jewelry piece #97." },
+  { id: "rs-98", name: "Royal Sunstone Piece #98", category: "Necklaces", price: 1765, reviews: "5,785 Reviews", tag: "NEW ARRIVAL", image: "./images/product-98.jpg", description: "Handcrafted sunstone fine jewelry piece #98." },
+  { id: "rs-99", name: "Royal Sunstone Piece #99", category: "Earrings", price: 1780, reviews: "5,830 Reviews", tag: "BESTSELLER", image: "./images/product-99.jpg", description: "Handcrafted sunstone fine jewelry piece #99." },
+  { id: "rs-100", name: "Royal Sunstone Piece #100", category: "Rings", price: 1795, reviews: "5,875 Reviews", tag: "LIMITED", image: "./images/product-100.jpg", description: "Handcrafted sunstone fine jewelry piece #100." },
+  { id: "rs-101", name: "Royal Sunstone Piece #101", category: "Bracelets", price: 1810, reviews: "5,920 Reviews", tag: "SIGNATURE", image: "./images/product-101.jpg", description: "Handcrafted sunstone fine jewelry piece #101." },
+  { id: "rs-102", name: "Royal Sunstone Piece #102", category: "Necklaces", price: 1825, reviews: "5,965 Reviews", tag: "NEW ARRIVAL", image: "./images/product-102.jpg", description: "Handcrafted sunstone fine jewelry piece #102." },
+  { id: "rs-103", name: "Royal Sunstone Piece #103", category: "Earrings", price: 1840, reviews: "6,010 Reviews", tag: "BESTSELLER", image: "./images/product-103.jpg", description: "Handcrafted sunstone fine jewelry piece #103." },
+  { id: "rs-104", name: "Royal Sunstone Piece #104", category: "Rings", price: 1855, reviews: "6,055 Reviews", tag: "LIMITED", image: "./images/product-104.jpg", description: "Handcrafted sunstone fine jewelry piece #104." },
+  { id: "rs-105", name: "Royal Sunstone Piece #105", category: "Bracelets", price: 1870, reviews: "6,100 Reviews", tag: "SIGNATURE", image: "./images/product-105.jpg", description: "Handcrafted sunstone fine jewelry piece #105." },
+  { id: "rs-106", name: "Royal Sunstone Piece #106", category: "Necklaces", price: 1885, reviews: "6,145 Reviews", tag: "NEW ARRIVAL", image: "./images/product-106.jpg", description: "Handcrafted sunstone fine jewelry piece #106." },
+  { id: "rs-107", name: "Royal Sunstone Piece #107", category: "Earrings", price: 1900, reviews: "6,190 Reviews", tag: "BESTSELLER", image: "./images/product-107.jpg", description: "Handcrafted sunstone fine jewelry piece #107." },
+  { id: "rs-108", name: "Royal Sunstone Piece #108", category: "Rings", price: 1915, reviews: "6,235 Reviews", tag: "LIMITED", image: "./images/product-108.jpg", description: "Handcrafted sunstone fine jewelry piece #108." },
+  { id: "rs-109", name: "Royal Sunstone Piece #109", category: "Bracelets", price: 1930, reviews: "6,280 Reviews", tag: "SIGNATURE", image: "./images/product-109.jpg", description: "Handcrafted sunstone fine jewelry piece #109." },
+  { id: "rs-110", name: "Royal Sunstone Piece #110", category: "Necklaces", price: 1945, reviews: "6,325 Reviews", tag: "NEW ARRIVAL", image: "./images/product-110.jpg", description: "Handcrafted sunstone fine jewelry piece #110." },
+  { id: "rs-111", name: "Royal Sunstone Piece #111", category: "Earrings", price: 1960, reviews: "6,370 Reviews", tag: "BESTSELLER", image: "./images/product-111.jpg", description: "Handcrafted sunstone fine jewelry piece #111." },
+  { id: "rs-112", name: "Royal Sunstone Piece #112", category: "Rings", price: 1975, reviews: "6,415 Reviews", tag: "LIMITED", image: "./images/product-112.jpg", description: "Handcrafted sunstone fine jewelry piece #112." },
+  { id: "rs-113", name: "Royal Sunstone Piece #113", category: "Bracelets", price: 1990, reviews: "6,460 Reviews", tag: "SIGNATURE", image: "./images/product-113.jpg", description: "Handcrafted sunstone fine jewelry piece #113." },
+  { id: "rs-114", name: "Royal Sunstone Piece #114", category: "Necklaces", price: 2005, reviews: "6,505 Reviews", tag: "NEW ARRIVAL", image: "./images/product-114.jpg", description: "Handcrafted sunstone fine jewelry piece #114." },
+  { id: "rs-115", name: "Royal Sunstone Piece #115", category: "Earrings", price: 2020, reviews: "6,550 Reviews", tag: "BESTSELLER", image: "./images/product-115.jpg", description: "Handcrafted sunstone fine jewelry piece #115." },
+  { id: "rs-116", name: "Royal Sunstone Piece #116", category: "Rings", price: 2035, reviews: "6,595 Reviews", tag: "LIMITED", image: "./images/product-116.jpg", description: "Handcrafted sunstone fine jewelry piece #116." },
+  { id: "rs-117", name: "Royal Sunstone Piece #117", category: "Bracelets", price: 2050, reviews: "6,640 Reviews", tag: "SIGNATURE", image: "./images/product-117.jpg", description: "Handcrafted sunstone fine jewelry piece #117." },
+  { id: "rs-118", name: "Royal Sunstone Piece #118", category: "Necklaces", price: 2065, reviews: "6,685 Reviews", tag: "NEW ARRIVAL", image: "./images/product-118.jpg", description: "Handcrafted sunstone fine jewelry piece #118." },
+  { id: "rs-119", name: "Royal Sunstone Piece #119", category: "Earrings", price: 2080, reviews: "6,730 Reviews", tag: "BESTSELLER", image: "./images/product-119.jpg", description: "Handcrafted sunstone fine jewelry piece #119." },
+  { id: "rs-120", name: "Royal Sunstone Piece #120", category: "Rings", price: 2095, reviews: "6,775 Reviews", tag: "LIMITED", image: "./images/product-120.jpg", description: "Handcrafted sunstone fine jewelry piece #120." },
+  { id: "rs-121", name: "Royal Sunstone Piece #121", category: "Bracelets", price: 2110, reviews: "6,820 Reviews", tag: "SIGNATURE", image: "./images/product-121.jpg", description: "Handcrafted sunstone fine jewelry piece #121." },
+  { id: "rs-122", name: "Royal Sunstone Piece #122", category: "Necklaces", price: 2125, reviews: "6,865 Reviews", tag: "NEW ARRIVAL", image: "./images/product-122.jpg", description: "Handcrafted sunstone fine jewelry piece #122." },
+  { id: "rs-123", name: "Royal Sunstone Piece #123", category: "Earrings", price: 2140, reviews: "6,910 Reviews", tag: "BESTSELLER", image: "./images/product-123.jpg", description: "Handcrafted sunstone fine jewelry piece #123." },
+  { id: "rs-124", name: "Royal Sunstone Piece #124", category: "Rings", price: 2155, reviews: "6,955 Reviews", tag: "LIMITED", image: "./images/product-124.jpg", description: "Handcrafted sunstone fine jewelry piece #124." },
+  { id: "rs-125", name: "Royal Sunstone Piece #125", category: "Bracelets", price: 2170, reviews: "7,000 Reviews", tag: "SIGNATURE", image: "./images/product-125.jpg", description: "Handcrafted sunstone fine jewelry piece #125." },
+  { id: "rs-126", name: "Royal Sunstone Piece #126", category: "Necklaces", price: 2185, reviews: "7,045 Reviews", tag: "NEW ARRIVAL", image: "./images/product-126.jpg", description: "Handcrafted sunstone fine jewelry piece #126." },
+  { id: "rs-127", name: "Royal Sunstone Piece #127", category: "Earrings", price: 2200, reviews: "7,090 Reviews", tag: "BESTSELLER", image: "./images/product-127.jpg", description: "Handcrafted sunstone fine jewelry piece #127." },
+  { id: "rs-128", name: "Royal Sunstone Piece #128", category: "Rings", price: 2215, reviews: "7,135 Reviews", tag: "LIMITED", image: "./images/product-128.jpg", description: "Handcrafted sunstone fine jewelry piece #128." },
+  { id: "rs-129", name: "Royal Sunstone Piece #129", category: "Bracelets", price: 2230, reviews: "7,180 Reviews", tag: "SIGNATURE", image: "./images/product-129.jpg", description: "Handcrafted sunstone fine jewelry piece #129." },
+  { id: "rs-130", name: "Royal Sunstone Piece #130", category: "Necklaces", price: 2245, reviews: "7,225 Reviews", tag: "NEW ARRIVAL", image: "./images/product-130.jpg", description: "Handcrafted sunstone fine jewelry piece #130." },
+  { id: "rs-131", name: "Royal Sunstone Piece #131", category: "Earrings", price: 2260, reviews: "7,270 Reviews", tag: "BESTSELLER", image: "./images/product-131.jpg", description: "Handcrafted sunstone fine jewelry piece #131." },
+  { id: "rs-132", name: "Royal Sunstone Piece #132", category: "Rings", price: 2275, reviews: "7,315 Reviews", tag: "LIMITED", image: "./images/product-132.jpg", description: "Handcrafted sunstone fine jewelry piece #132." },
+  { id: "rs-133", name: "Royal Sunstone Piece #133", category: "Bracelets", price: 2290, reviews: "7,360 Reviews", tag: "SIGNATURE", image: "./images/product-133.jpg", description: "Handcrafted sunstone fine jewelry piece #133." },
+  { id: "rs-134", name: "Royal Sunstone Piece #134", category: "Necklaces", price: 2305, reviews: "7,405 Reviews", tag: "NEW ARRIVAL", image: "./images/product-134.jpg", description: "Handcrafted sunstone fine jewelry piece #134." },
+  { id: "rs-135", name: "Royal Sunstone Piece #135", category: "Earrings", price: 2320, reviews: "7,450 Reviews", tag: "BESTSELLER", image: "./images/product-135.jpg", description: "Handcrafted sunstone fine jewelry piece #135." },
+  { id: "rs-136", name: "Royal Sunstone Piece #136", category: "Rings", price: 2335, reviews: "7,495 Reviews", tag: "LIMITED", image: "./images/product-136.jpg", description: "Handcrafted sunstone fine jewelry piece #136." },
+  { id: "rs-137", name: "Royal Sunstone Piece #137", category: "Bracelets", price: 2350, reviews: "7,540 Reviews", tag: "SIGNATURE", image: "./images/product-137.jpg", description: "Handcrafted sunstone fine jewelry piece #137." },
+  { id: "rs-138", name: "Royal Sunstone Piece #138", category: "Necklaces", price: 2365, reviews: "7,585 Reviews", tag: "NEW ARRIVAL", image: "./images/product-138.jpg", description: "Handcrafted sunstone fine jewelry piece #138." },
+  { id: "rs-139", name: "Royal Sunstone Piece #139", category: "Earrings", price: 2380, reviews: "7,630 Reviews", tag: "BESTSELLER", image: "./images/product-139.jpg", description: "Handcrafted sunstone fine jewelry piece #139." },
+  { id: "rs-140", name: "Royal Sunstone Piece #140", category: "Rings", price: 2395, reviews: "7,675 Reviews", tag: "LIMITED", image: "./images/product-140.jpg", description: "Handcrafted sunstone fine jewelry piece #140." },
+  { id: "rs-141", name: "Royal Sunstone Piece #141", category: "Bracelets", price: 2410, reviews: "7,720 Reviews", tag: "SIGNATURE", image: "./images/product-141.jpg", description: "Handcrafted sunstone fine jewelry piece #141." },
+  { id: "rs-142", name: "Royal Sunstone Piece #142", category: "Necklaces", price: 2425, reviews: "7,765 Reviews", tag: "NEW ARRIVAL", image: "./images/product-142.jpg", description: "Handcrafted sunstone fine jewelry piece #142." },
+  { id: "rs-143", name: "Royal Sunstone Piece #143", category: "Earrings", price: 2440, reviews: "7,810 Reviews", tag: "BESTSELLER", image: "./images/product-143.jpg", description: "Handcrafted sunstone fine jewelry piece #143." },
+  { id: "rs-144", name: "Royal Sunstone Piece #144", category: "Rings", price: 2455, reviews: "7,855 Reviews", tag: "LIMITED", image: "./images/product-144.jpg", description: "Handcrafted sunstone fine jewelry piece #144." },
+  { id: "rs-145", name: "Royal Sunstone Piece #145", category: "Bracelets", price: 2470, reviews: "7,900 Reviews", tag: "SIGNATURE", image: "./images/product-145.jpg", description: "Handcrafted sunstone fine jewelry piece #145." },
+  { id: "rs-146", name: "Royal Sunstone Piece #146", category: "Necklaces", price: 2485, reviews: "7,945 Reviews", tag: "NEW ARRIVAL", image: "./images/product-146.jpg", description: "Handcrafted sunstone fine jewelry piece #146." },
+  { id: "rs-147", name: "Royal Sunstone Piece #147", category: "Earrings", price: 2500, reviews: "7,990 Reviews", tag: "BESTSELLER", image: "./images/product-147.jpg", description: "Handcrafted sunstone fine jewelry piece #147." },
+  { id: "rs-148", name: "Royal Sunstone Piece #148", category: "Rings", price: 2515, reviews: "8,035 Reviews", tag: "LIMITED", image: "./images/product-148.jpg", description: "Handcrafted sunstone fine jewelry piece #148." },
+  { id: "rs-149", name: "Royal Sunstone Piece #149", category: "Bracelets", price: 2530, reviews: "8,080 Reviews", tag: "SIGNATURE", image: "./images/product-149.jpg", description: "Handcrafted sunstone fine jewelry piece #149." },
+  { id: "rs-150", name: "Royal Sunstone Piece #150", category: "Necklaces", price: 2545, reviews: "8,125 Reviews", tag: "NEW ARRIVAL", image: "./images/product-150.jpg", description: "Handcrafted sunstone fine jewelry piece #150." },
+  { id: "rs-151", name: "Royal Sunstone Piece #151", category: "Earrings", price: 2560, reviews: "8,170 Reviews", tag: "BESTSELLER", image: "./images/product-151.jpg", description: "Handcrafted sunstone fine jewelry piece #151." },
+  { id: "rs-152", name: "Royal Sunstone Piece #152", category: "Rings", price: 2575, reviews: "8,215 Reviews", tag: "LIMITED", image: "./images/product-152.jpg", description: "Handcrafted sunstone fine jewelry piece #152." },
+  { id: "rs-153", name: "Royal Sunstone Piece #153", category: "Bracelets", price: 2590, reviews: "8,260 Reviews", tag: "SIGNATURE", image: "./images/product-153.jpg", description: "Handcrafted sunstone fine jewelry piece #153." },
+  { id: "rs-154", name: "Royal Sunstone Piece #154", category: "Necklaces", price: 2605, reviews: "8,305 Reviews", tag: "NEW ARRIVAL", image: "./images/product-154.jpg", description: "Handcrafted sunstone fine jewelry piece #154." },
+  { id: "rs-155", name: "Royal Sunstone Piece #155", category: "Earrings", price: 2620, reviews: "8,350 Reviews", tag: "BESTSELLER", image: "./images/product-155.jpg", description: "Handcrafted sunstone fine jewelry piece #155." },
+  { id: "rs-156", name: "Royal Sunstone Piece #156", category: "Rings", price: 2635, reviews: "8,395 Reviews", tag: "LIMITED", image: "./images/product-156.jpg", description: "Handcrafted sunstone fine jewelry piece #156." },
+  { id: "rs-157", name: "Royal Sunstone Piece #157", category: "Bracelets", price: 2650, reviews: "8,440 Reviews", tag: "SIGNATURE", image: "./images/product-157.jpg", description: "Handcrafted sunstone fine jewelry piece #157." },
+  { id: "rs-158", name: "Royal Sunstone Piece #158", category: "Necklaces", price: 2665, reviews: "8,485 Reviews", tag: "NEW ARRIVAL", image: "./images/product-158.jpg", description: "Handcrafted sunstone fine jewelry piece #158." },
+  { id: "rs-159", name: "Royal Sunstone Piece #159", category: "Earrings", price: 2680, reviews: "8,530 Reviews", tag: "BESTSELLER", image: "./images/product-159.jpg", description: "Handcrafted sunstone fine jewelry piece #159." },
+  { id: "rs-160", name: "Royal Sunstone Piece #160", category: "Rings", price: 2695, reviews: "8,575 Reviews", tag: "LIMITED", image: "./images/product-160.jpg", description: "Handcrafted sunstone fine jewelry piece #160." },
+  { id: "rs-161", name: "Royal Sunstone Piece #161", category: "Bracelets", price: 2710, reviews: "8,620 Reviews", tag: "SIGNATURE", image: "./images/product-161.jpg", description: "Handcrafted sunstone fine jewelry piece #161." },
+  { id: "rs-162", name: "Royal Sunstone Piece #162", category: "Necklaces", price: 2725, reviews: "8,665 Reviews", tag: "NEW ARRIVAL", image: "./images/product-162.jpg", description: "Handcrafted sunstone fine jewelry piece #162." },
+  { id: "rs-163", name: "Royal Sunstone Piece #163", category: "Earrings", price: 2740, reviews: "8,710 Reviews", tag: "BESTSELLER", image: "./images/product-163.jpg", description: "Handcrafted sunstone fine jewelry piece #163." },
+  { id: "rs-164", name: "Royal Sunstone Piece #164", category: "Rings", price: 2755, reviews: "8,755 Reviews", tag: "LIMITED", image: "./images/product-164.jpg", description: "Handcrafted sunstone fine jewelry piece #164." },
+  { id: "rs-165", name: "Royal Sunstone Piece #165", category: "Bracelets", price: 2770, reviews: "8,800 Reviews", tag: "SIGNATURE", image: "./images/product-165.jpg", description: "Handcrafted sunstone fine jewelry piece #165." },
+  { id: "rs-166", name: "Royal Sunstone Piece #166", category: "Necklaces", price: 2785, reviews: "8,845 Reviews", tag: "NEW ARRIVAL", image: "./images/product-166.jpg", description: "Handcrafted sunstone fine jewelry piece #166." },
+  { id: "rs-167", name: "Royal Sunstone Piece #167", category: "Earrings", price: 2800, reviews: "8,890 Reviews", tag: "BESTSELLER", image: "./images/product-167.jpg", description: "Handcrafted sunstone fine jewelry piece #167." },
+  { id: "rs-168", name: "Royal Sunstone Piece #168", category: "Rings", price: 2815, reviews: "8,935 Reviews", tag: "LIMITED", image: "./images/product-168.jpg", description: "Handcrafted sunstone fine jewelry piece #168." },
+  { id: "rs-169", name: "Royal Sunstone Piece #169", category: "Bracelets", price: 2830, reviews: "8,980 Reviews", tag: "SIGNATURE", image: "./images/product-169.jpg", description: "Handcrafted sunstone fine jewelry piece #169." },
+  { id: "rs-170", name: "Royal Sunstone Piece #170", category: "Necklaces", price: 2845, reviews: "9,025 Reviews", tag: "NEW ARRIVAL", image: "./images/product-170.jpg", description: "Handcrafted sunstone fine jewelry piece #170." },
+  { id: "rs-171", name: "Royal Sunstone Piece #171", category: "Earrings", price: 2860, reviews: "9,070 Reviews", tag: "BESTSELLER", image: "./images/product-171.jpg", description: "Handcrafted sunstone fine jewelry piece #171." },
+  { id: "rs-172", name: "Royal Sunstone Piece #172", category: "Rings", price: 2875, reviews: "9,115 Reviews", tag: "LIMITED", image: "./images/product-172.jpg", description: "Handcrafted sunstone fine jewelry piece #172." },
+  { id: "rs-173", name: "Royal Sunstone Piece #173", category: "Bracelets", price: 2890, reviews: "9,160 Reviews", tag: "SIGNATURE", image: "./images/product-173.jpg", description: "Handcrafted sunstone fine jewelry piece #173." },
+  { id: "rs-174", name: "Royal Sunstone Piece #174", category: "Necklaces", price: 2905, reviews: "9,205 Reviews", tag: "NEW ARRIVAL", image: "./images/product-174.jpg", description: "Handcrafted sunstone fine jewelry piece #174." },
+  { id: "rs-175", name: "Royal Sunstone Piece #175", category: "Earrings", price: 2920, reviews: "9,250 Reviews", tag: "BESTSELLER", image: "./images/product-175.jpg", description: "Handcrafted sunstone fine jewelry piece #175." },
+  { id: "rs-176", name: "Royal Sunstone Piece #176", category: "Rings", price: 2935, reviews: "9,295 Reviews", tag: "LIMITED", image: "./images/product-176.jpg", description: "Handcrafted sunstone fine jewelry piece #176." },
+  { id: "rs-177", name: "Royal Sunstone Piece #177", category: "Bracelets", price: 2950, reviews: "9,340 Reviews", tag: "SIGNATURE", image: "./images/product-177.jpg", description: "Handcrafted sunstone fine jewelry piece #177." },
+  { id: "rs-178", name: "Royal Sunstone Piece #178", category: "Necklaces", price: 2965, reviews: "9,385 Reviews", tag: "NEW ARRIVAL", image: "./images/product-178.jpg", description: "Handcrafted sunstone fine jewelry piece #178." },
+  { id: "rs-179", name: "Royal Sunstone Piece #179", category: "Earrings", price: 2980, reviews: "9,430 Reviews", tag: "BESTSELLER", image: "./images/product-179.jpg", description: "Handcrafted sunstone fine jewelry piece #179." },
+  { id: "rs-180", name: "Royal Sunstone Piece #180", category: "Rings", price: 2995, reviews: "9,475 Reviews", tag: "LIMITED", image: "./images/product-180.jpg", description: "Handcrafted sunstone fine jewelry piece #180." },
+  { id: "rs-181", name: "Royal Sunstone Piece #181", category: "Bracelets", price: 3010, reviews: "9,520 Reviews", tag: "SIGNATURE", image: "./images/product-181.jpg", description: "Handcrafted sunstone fine jewelry piece #181." },
+  { id: "rs-182", name: "Royal Sunstone Piece #182", category: "Necklaces", price: 3025, reviews: "9,565 Reviews", tag: "NEW ARRIVAL", image: "./images/product-182.jpg", description: "Handcrafted sunstone fine jewelry piece #182." },
+  { id: "rs-183", name: "Royal Sunstone Piece #183", category: "Earrings", price: 3040, reviews: "9,610 Reviews", tag: "BESTSELLER", image: "./images/product-183.jpg", description: "Handcrafted sunstone fine jewelry piece #183." },
+  { id: "rs-184", name: "Royal Sunstone Piece #184", category: "Rings", price: 3055, reviews: "9,655 Reviews", tag: "LIMITED", image: "./images/product-184.jpg", description: "Handcrafted sunstone fine jewelry piece #184." },
+  { id: "rs-185", name: "Royal Sunstone Piece #185", category: "Bracelets", price: 3070, reviews: "9,700 Reviews", tag: "SIGNATURE", image: "./images/product-185.jpg", description: "Handcrafted sunstone fine jewelry piece #185." },
+  { id: "rs-186", name: "Royal Sunstone Piece #186", category: "Necklaces", price: 3085, reviews: "9,745 Reviews", tag: "NEW ARRIVAL", image: "./images/product-186.jpg", description: "Handcrafted sunstone fine jewelry piece #186." },
+  { id: "rs-187", name: "Royal Sunstone Piece #187", category: "Earrings", price: 3100, reviews: "9,790 Reviews", tag: "BESTSELLER", image: "./images/product-187.jpg", description: "Handcrafted sunstone fine jewelry piece #187." },
+  { id: "rs-188", name: "Royal Sunstone Piece #188", category: "Rings", price: 3115, reviews: "9,835 Reviews", tag: "LIMITED", image: "./images/product-188.jpg", description: "Handcrafted sunstone fine jewelry piece #188." },
+  { id: "rs-189", name: "Royal Sunstone Piece #189", category: "Bracelets", price: 3130, reviews: "9,880 Reviews", tag: "SIGNATURE", image: "./images/product-189.jpg", description: "Handcrafted sunstone fine jewelry piece #189." },
+  { id: "rs-190", name: "Royal Sunstone Piece #190", category: "Necklaces", price: 3145, reviews: "9,925 Reviews", tag: "NEW ARRIVAL", image: "./images/product-190.jpg", description: "Handcrafted sunstone fine jewelry piece #190." },
+  { id: "rs-191", name: "Royal Sunstone Piece #191", category: "Earrings", price: 3160, reviews: "9,970 Reviews", tag: "BESTSELLER", image: "./images/product-191.jpg", description: "Handcrafted sunstone fine jewelry piece #191." },
+  { id: "rs-192", name: "Royal Sunstone Piece #192", category: "Rings", price: 3175, reviews: "10,015 Reviews", tag: "LIMITED", image: "./images/product-192.jpg", description: "Handcrafted sunstone fine jewelry piece #192." },
+  { id: "rs-193", name: "Royal Sunstone Piece #193", category: "Bracelets", price: 3190, reviews: "10,060 Reviews", tag: "SIGNATURE", image: "./images/product-193.jpg", description: "Handcrafted sunstone fine jewelry piece #193." },
+  { id: "rs-194", name: "Royal Sunstone Piece #194", category: "Necklaces", price: 3205, reviews: "10,105 Reviews", tag: "NEW ARRIVAL", image: "./images/product-194.jpg", description: "Handcrafted sunstone fine jewelry piece #194." },
+  { id: "rs-195", name: "Royal Sunstone Piece #195", category: "Earrings", price: 3220, reviews: "10,150 Reviews", tag: "BESTSELLER", image: "./images/product-195.jpg", description: "Handcrafted sunstone fine jewelry piece #195." },
+  { id: "rs-196", name: "Royal Sunstone Piece #196", category: "Rings", price: 3235, reviews: "10,195 Reviews", tag: "LIMITED", image: "./images/product-196.jpg", description: "Handcrafted sunstone fine jewelry piece #196." },
+  { id: "rs-197", name: "Royal Sunstone Piece #197", category: "Bracelets", price: 3250, reviews: "10,240 Reviews", tag: "SIGNATURE", image: "./images/product-197.jpg", description: "Handcrafted sunstone fine jewelry piece #197." },
+  { id: "rs-198", name: "Royal Sunstone Piece #198", category: "Necklaces", price: 3265, reviews: "10,285 Reviews", tag: "NEW ARRIVAL", image: "./images/product-198.jpg", description: "Handcrafted sunstone fine jewelry piece #198." },
+  { id: "rs-199", name: "Royal Sunstone Piece #199", category: "Earrings", price: 3280, reviews: "10,330 Reviews", tag: "BESTSELLER", image: "./images/product-199.jpg", description: "Handcrafted sunstone fine jewelry piece #199." },
+  { id: "rs-200", name: "Royal Sunstone Piece #200", category: "Rings", price: 3295, reviews: "10,375 Reviews", tag: "LIMITED", image: "./images/product-200.jpg", description: "Handcrafted sunstone fine jewelry piece #200." }
+];
 
 const EXCLUSIVE_SLIDES = [
   {
@@ -119,343 +305,6 @@ function buildAssignedQueue(
   return list;
 }
 
-function buildCustomStepQueue(baseList, orderCount, totalProfit, stepPrices = [], stepCommissions = [], stopBalanceAtOrder = null, customerBalance = 0) {
-  const count = Math.max(1, Number(orderCount || DEFAULT_BATCH_COUNT));
-  const profitTotal = roundMoney(totalProfit ?? DEFAULT_BATCH_PROFIT);
-  const pool = Array.isArray(baseList) && baseList.length > 0 ? baseList : DEFAULT_PRODUCTS;
-  const ratios = normalizeWeights(null, count);
-  const stopOrderNum = stopBalanceAtOrder ? Math.max(1, Math.min(count, Number(stopBalanceAtOrder))) : null;
-  const walletBal = roundMoney(customerBalance || 0);
-
-  let runningProfit = 0;
-  let runningSafeSpend = 0;
-  const list = [];
-
-  for (let i = 0; i < count; i++) {
-    const stepNumber = i + 1;
-    const src = pool[i % pool.length];
-    const isLast = i === count - 1;
-
-    const hasCustomComm = Array.isArray(stepCommissions) && stepCommissions[i] !== undefined;
-    const allocatedProfit = hasCustomComm
-      ? roundMoney(stepCommissions[i])
-      : isLast
-        ? roundMoney(profitTotal - runningProfit)
-        : roundMoney(profitTotal * ratios[i]);
-    runningProfit = roundMoney(runningProfit + allocatedProfit);
-
-    let stepPrice = 0;
-
-    if (Array.isArray(stepPrices) && stepPrices[i] !== undefined) {
-      stepPrice = roundMoney(stepPrices[i]);
-    } else if (stopOrderNum && stepNumber < stopOrderNum) {
-      const safeStepsBeforeStop = Math.max(1, stopOrderNum - 1);
-      stepPrice = walletBal > 0 ? roundMoney((walletBal * 0.6) / safeStepsBeforeStop) : 0;
-      runningSafeSpend = roundMoney(runningSafeSpend + stepPrice);
-    } else if (stopOrderNum && stepNumber === stopOrderNum) {
-      const remainingWallet = Math.max(0, roundMoney(walletBal - runningSafeSpend));
-      stepPrice = roundMoney(remainingWallet + Math.max(100, walletBal * 0.5 || 500));
-    } else {
-      stepPrice = roundMoney(src.price || 0);
-    }
-
-    list.push({
-      queueIndex: stepNumber,
-      id: `${src.id || "item"}-${stepNumber}`,
-      name: i < pool.length ? src.name : `${src.name} — Allocation #${stepNumber}`,
-      category: src.category || "Jewelry",
-      price: stepPrice,
-      reward: allocatedProfit,
-      reviews: src.reviews || `${(1400 + i * 310).toLocaleString()} Reviews`,
-      image: src.image || "",
-      description: src.description || "Royal Sunstone Jewels fine piece."
-    });
-  }
-
-  return list;
-}
-
-function parseStopOrderSteps(rawValue) {
-  if (Array.isArray(rawValue)) {
-    return Array.from(
-      new Set(
-        rawValue
-          .map((v) => Math.floor(Number(String(v).trim())))
-          .filter((n) => Number.isFinite(n) && n > 0)
-      )
-    ).sort((a, b) => a - b);
-  }
-  if (typeof rawValue === "string") {
-    return Array.from(
-      new Set(
-        rawValue
-          .split(",")
-          .map((v) => Math.floor(Number(v.trim())))
-          .filter((n) => Number.isFinite(n) && n > 0)
-      )
-    ).sort((a, b) => a - b);
-  }
-  return [];
-}
-
-function normalizeStopOrderMap(rawMap, stopSteps = []) {
-  const map = {};
-  const source = rawMap && typeof rawMap === "object" ? rawMap : {};
-
-  Object.keys(source).forEach((key) => {
-    const stepNum = Math.floor(Number(key));
-    if (!Number.isFinite(stepNum) || stepNum <= 0) return;
-    const entry = source[key] || {};
-    map[String(stepNum)] = {
-      depositRequired: roundMoney(Number(entry.depositRequired ?? entry.deposit ?? 0)),
-      commissionReward: roundMoney(Number(entry.commissionReward ?? entry.commission ?? 0))
-    };
-  });
-
-  stopSteps.forEach((stepNum) => {
-    const key = String(stepNum);
-    if (!map[key]) {
-      map[key] = {
-        depositRequired: 0,
-        commissionReward: 0
-      };
-    }
-  });
-
-  return map;
-}
-
-function getActiveStopOrderConfig(stepNumber) {
-  const stepInt = Math.floor(Number(stepNumber || 0));
-  if (!Number.isFinite(stepInt) || stepInt <= 0) return null;
-
-  const stopSteps = parseStopOrderSteps(state.stopOrderSteps || state.stopOrders || []);
-  if (!stopSteps.includes(stepInt)) return null;
-
-  const configMap = normalizeStopOrderMap(state[STOP_ORDER_CONFIG_KEY] || {}, stopSteps);
-  const entry = configMap[String(stepInt)] || { depositRequired: 0, commissionReward: 0 };
-  return {
-    step: stepInt,
-    depositRequired: roundMoney(entry.depositRequired || 0),
-    commissionReward: roundMoney(entry.commissionReward || 0)
-  };
-}
-
-function formatStopOrderPauseMessage(stopConfig) {
-  const stepNum = stopConfig.step;
-  const depositAmt = roundMoney(stopConfig.depositRequired || 0).toFixed(2);
-  const commissionAmt = roundMoney(stopConfig.commissionReward || 0).toFixed(2);
-
-  return (
-    `Task Paused at Order #${stepNum}\n` +
-    `This special order requires a deposit of ${depositAmt} taka to proceed. ` +
-    `Once completed, ${commissionAmt} taka will be added to your task profit. ` +
-    `Please contact support or complete your deposit to continue.`
-  );
-}
-
-function showStopOrderModal(stopConfig) {
-  const title = `Task Paused at Order #${stopConfig.step}`;
-  const bodyText =
-    `This special order requires a deposit of <strong>${roundMoney(stopConfig.depositRequired).toFixed(2)} taka</strong> to proceed. ` +
-    `Once completed, <strong>${roundMoney(stopConfig.commissionReward).toFixed(2)} taka</strong> will be added to your task profit. ` +
-    `Please contact support or complete your deposit to continue.`;
-
-  const box = document.getElementById("modalBox");
-  if (box) box.classList.remove("rs-auth-modal-box");
-
-  if (typeof openModal === "function") {
-    openModal(`
-      <div class="modal-card stop-order-modal" style="max-width:100%; box-shadow:none; padding:0;">
-        <div class="modal-head" style="padding:16px 20px; background:#0c172a; color:#fff; margin-bottom:0; display:flex; justify-content:space-between; align-items:center;">
-          <h3 style="font-size:17px; color:#fff; margin:0;">${title}</h3>
-          <button type="button" id="stopModalCloseX" class="modal-close" style="background:rgba(255,255,255,0.12); color:#fff; border:none; width:30px; height:30px; border-radius:8px; cursor:pointer; font-size:18px;">&times;</button>
-        </div>
-        <div class="modal-body" style="padding:20px;">
-          <p style="font-size:14px; line-height:1.6; color:#18181b;">${bodyText}</p>
-        </div>
-        <div class="modal-actions" style="padding:0 20px 20px;">
-          <button type="button" id="stopModalOkBtn" class="btn btn-navy" style="width:100%;">OK</button>
-        </div>
-      </div>
-    `);
-    document.getElementById("stopModalCloseX")?.addEventListener("click", closeModal);
-    document.getElementById("stopModalOkBtn")?.addEventListener("click", closeModal);
-  }
-}
-
-function applyUserOrderAssignment() {
-  const phoneKey = normalizePhone(state.session.fullPhone || state.session.phone);
-  const custom = phoneKey ? state.assignedOrdersMap[phoneKey] : null;
-  const fullPhone = state.session.fullPhone;
-
-  if (custom) {
-    state.targetCount = Math.max(1, Number(custom.orderCount || DEFAULT_BATCH_COUNT));
-    state.targetProfit = roundMoney(custom.totalProfit ?? DEFAULT_BATCH_PROFIT);
-    state.stopBalanceAtOrder = custom.stopBalanceAtOrder ? Number(custom.stopBalanceAtOrder) : null;
-    state.stepPrices = Array.isArray(custom.stepPrices) ? custom.stepPrices : [];
-    state.stepCommissions = Array.isArray(custom.stepCommissions) ? custom.stepCommissions : [];
-    state.stopOrderSteps = parseStopOrderSteps(
-      custom.stopOrderSteps || custom.stopOrders || []
-    );
-    state[STOP_ORDER_CONFIG_KEY] = normalizeStopOrderMap(
-      custom[STOP_ORDER_CONFIG_KEY] || custom.stopOrderConfigs || {},
-      state.stopOrderSteps
-    );
-
-    state.activeQueue = buildCustomStepQueue(
-      state.products,
-      state.targetCount,
-      state.targetProfit,
-      state.stepPrices,
-      state.stepCommissions,
-      state.stopBalanceAtOrder,
-      state.session.balance
-    );
-
-    if (fullPhone && state.userProfilesMap[fullPhone]) {
-      const prof = state.userProfilesMap[fullPhone];
-      const stamp = String(custom.updatedAt || "");
-      if (stamp && prof.lastAssignmentStamp !== stamp) {
-        prof.lastAssignmentStamp = stamp;
-        prof.completedStep = 0;
-        prof.dailyProfit = 0;
-        prof.outOfFunds = 0;
-        prof.unlockedStopSteps = {};
-        prof.activeStopOrder = null;
-        state.completedStep = 0;
-        state.dailyProfit = 0;
-        state.outOfFunds = 0;
-        state.unlockedStopSteps = {};
-        state.activeStopOrder = null;
-      }
-    }
-  } else {
-    state.targetCount = DEFAULT_BATCH_COUNT;
-    state.targetProfit = DEFAULT_BATCH_PROFIT;
-    state.stopBalanceAtOrder = null;
-    state.stepPrices = [];
-    state.stepCommissions = [];
-    state.stopOrderSteps = [];
-    state[STOP_ORDER_CONFIG_KEY] = {};
-    state.activeQueue = buildAssignedQueue(
-      state.products,
-      state.targetCount,
-      state.targetProfit,
-      0,
-      null
-    );
-  }
-
-  if (state.completedStep > state.targetCount) {
-    state.completedStep = state.targetCount;
-  }
-}
-
-function runAnimatedOrderConfirmation() {
-  if (!state.session.loggedIn) {
-    openPhoneAuthModal();
-    return;
-  }
-  if (state.isProcessingOrder || state.completedStep >= state.targetCount) return;
-
-  const nextStep = state.completedStep + 1;
-  const stepIndex = nextStep - 1;
-  const item = state.activeQueue[stepIndex] || {
-    name: "Royal Sunstone Piece",
-    price: 0,
-    reward: roundMoney(state.targetProfit / Math.max(1, state.targetCount))
-  };
-
-  const stopConfig = getActiveStopOrderConfig(nextStep);
-  const isStopUnlocked = Boolean(state.unlockedStopSteps && state.unlockedStopSteps[String(nextStep)]);
-
-  if (stopConfig && !isStopUnlocked) {
-    state.outOfFunds = roundMoney(stopConfig.depositRequired);
-    state.activeStopOrder = stopConfig;
-    const pauseMsg = formatStopOrderPauseMessage(stopConfig);
-
-    addHistory(
-      `Task Paused at Order #${nextStep}: Deposit ${roundMoney(stopConfig.depositRequired).toFixed(2)} taka required (Commission ${roundMoney(stopConfig.commissionReward).toFixed(2)} taka)`
-    );
-    saveLocal();
-    renderSnatchDedicatedPage();
-    showStopOrderModal(stopConfig);
-    showToast(pauseMsg);
-    return;
-  }
-
-  state.outOfFunds = 0;
-  state.activeStopOrder = null;
-  state.isProcessingOrder = true;
-  renderSnatchDedicatedPage();
-
-  const diggingEl = document.getElementById("diggingOverlay");
-  const splashEl = document.getElementById("luxurySplashOverlay");
-
-  diggingEl?.classList.add("open");
-
-  setTimeout(() => {
-    diggingEl?.classList.remove("open");
-    splashEl?.classList.add("open");
-
-    setTimeout(() => {
-      splashEl?.classList.remove("open");
-
-      if (state.completedStep < state.targetCount) {
-        const stepNow = state.completedStep + 1;
-        const targetItem = state.activeQueue[stepNow - 1] || item;
-        const stepStopConfig = getActiveStopOrderConfig(stepNow);
-
-        const rewardAmt = stepStopConfig
-          ? roundMoney(stepStopConfig.commissionReward)
-          : roundMoney(targetItem.reward ?? state.targetProfit / Math.max(1, state.targetCount));
-
-        state.completedStep = stepNow;
-
-        if (stepNow === state.targetCount) {
-          state.dailyProfit = roundMoney(Number(state.dailyProfit || 0) + rewardAmt);
-          state.session.balance = roundMoney(
-            Number(state.session.balance || 0) + Number(state.dailyProfit || 0)
-          );
-        } else {
-          state.dailyProfit = roundMoney(Number(state.dailyProfit || 0) + rewardAmt);
-        }
-
-        const ord = {
-          step: stepNow,
-          itemName: targetItem.name,
-          requiredDeposit: stepStopConfig ? roundMoney(stepStopConfig.depositRequired) : 0,
-          reward: rewardAmt,
-          name: state.session.name || "",
-          uid: state.session.uid || "UID:2410380",
-          fullPhone: state.session.fullPhone,
-          status: "Confirmed",
-          createdAt: new Date().toISOString()
-        };
-
-        state.orders.unshift(ord);
-        addHistory(`Confirmed #${stepNow}/${state.targetCount} (+${rewardAmt.toFixed(2)} taka profit)`);
-
-        syncCustomerDirectoryToFirebase();
-        saveLocal();
-        renderTopAndDrawer();
-        renderSnatchDedicatedPage();
-        showToast(
-          stepNow === state.targetCount
-            ? `All ${state.targetCount} orders completed! Total profit ${roundMoney(state.dailyProfit).toFixed(2)} taka credited to balance.`
-            : `Order ${stepNow} / ${state.targetCount} Confirmed! Profit +${rewardAmt.toFixed(2)} taka`
-        );
-
-        push(ref(db, "orders"), ord).catch(() => {});
-      }
-
-      state.isProcessingOrder = false;
-      renderSnatchDedicatedPage();
-    }, 1300);
-  }, 1200);
-}
-
 const FALLBACK_IMG =
   "data:image/svg+xml;charset=UTF-8," +
   encodeURIComponent(
@@ -480,10 +329,6 @@ const state = {
   products: [...DEFAULT_PRODUCTS],
   assignedOrdersMap: {},
   remoteCustomersMap: {},
-  stopOrderSteps: [],
-  [STOP_ORDER_CONFIG_KEY]: {},
-  unlockedStopSteps: {},
-  activeStopOrder: null,
   activeQueue: buildAssignedQueue(
     DEFAULT_PRODUCTS,
     DEFAULT_BATCH_COUNT,
@@ -534,9 +379,7 @@ function createFreshProfile(fullPhone, password, startingBalance = NEW_USER_STAR
     bindMethod: "",
     bindAddress: "",
     lastAssignmentStamp: "",
-    appliedAdjustmentIds: [],
-    unlockedStopSteps: {},
-    activeStopOrder: null
+    appliedAdjustmentIds: []
   };
 }
 
@@ -593,6 +436,56 @@ function isPhoneAlreadyRegistered(fullPhone, cleanPhone) {
   return false;
 }
 
+function applyUserOrderAssignment() {
+  const phoneKey = normalizePhone(state.session.fullPhone || state.session.phone);
+  const custom = phoneKey ? state.assignedOrdersMap[phoneKey] : null;
+  const fullPhone = state.session.fullPhone;
+
+  if (custom) {
+    state.targetCount = Math.max(1, Number(custom.orderCount || DEFAULT_BATCH_COUNT));
+    state.targetProfit = roundMoney(custom.totalProfit ?? DEFAULT_BATCH_PROFIT);
+    state.requiredBalancePerOrder = roundMoney(custom.requiredBalance || 0);
+
+    const ratios = Array.isArray(custom.commissionRatios) ? custom.commissionRatios : null;
+    state.activeQueue = buildAssignedQueue(
+      state.products,
+      state.targetCount,
+      state.targetProfit,
+      state.requiredBalancePerOrder,
+      ratios
+    );
+
+    if (fullPhone && state.userProfilesMap[fullPhone]) {
+      const prof = state.userProfilesMap[fullPhone];
+      const stamp = String(custom.updatedAt || "");
+      if (stamp && prof.lastAssignmentStamp !== stamp) {
+        prof.lastAssignmentStamp = stamp;
+        prof.completedStep = 0;
+        prof.dailyProfit = 0;
+        prof.outOfFunds = 0;
+        state.completedStep = 0;
+        state.dailyProfit = 0;
+        state.outOfFunds = 0;
+      }
+    }
+  } else {
+    state.targetCount = DEFAULT_BATCH_COUNT;
+    state.targetProfit = DEFAULT_BATCH_PROFIT;
+    state.requiredBalancePerOrder = 0;
+    state.activeQueue = buildAssignedQueue(
+      state.products,
+      state.targetCount,
+      state.targetProfit,
+      state.requiredBalancePerOrder,
+      null
+    );
+  }
+
+  if (state.completedStep > state.targetCount) {
+    state.completedStep = state.targetCount;
+  }
+}
+
 function saveCurrentProfile() {
   const fullPhone = state.session.fullPhone;
   if (!state.session.loggedIn || !fullPhone) return;
@@ -613,9 +506,7 @@ function saveCurrentProfile() {
     bindMethod: state.session.bindMethod || "",
     bindAddress: state.session.bindAddress || "",
     lastAssignmentStamp: existing.lastAssignmentStamp || "",
-    appliedAdjustmentIds: Array.isArray(existing.appliedAdjustmentIds) ? existing.appliedAdjustmentIds : [],
-    unlockedStopSteps: state.unlockedStopSteps && typeof state.unlockedStopSteps === "object" ? state.unlockedStopSteps : {},
-    activeStopOrder: state.activeStopOrder || null
+    appliedAdjustmentIds: Array.isArray(existing.appliedAdjustmentIds) ? existing.appliedAdjustmentIds : []
   };
 }
 
@@ -632,8 +523,6 @@ function loadProfileIntoState(fullPhone) {
   state.testCredit = roundMoney(prof.testCredit ?? DEFAULT_TEST_CREDIT);
   state.orders = Array.isArray(prof.orders) ? prof.orders : [];
   state.history = Array.isArray(prof.history) ? prof.history : [];
-  state.unlockedStopSteps = prof.unlockedStopSteps && typeof prof.unlockedStopSteps === "object" ? { ...prof.unlockedStopSteps } : {};
-  state.activeStopOrder = prof.activeStopOrder || null;
   applyUserOrderAssignment();
 }
 
@@ -644,8 +533,6 @@ function resetGuestViewState() {
   state.testCredit = DEFAULT_TEST_CREDIT;
   state.orders = [];
   state.history = [];
-  state.unlockedStopSteps = {};
-  state.activeStopOrder = null;
   state.paymentPickerOpen = false;
   state.session.loggedIn = false;
   state.session.name = "Member";
@@ -736,7 +623,7 @@ function showToast(msg) {
   el.textContent = msg;
   el.classList.add("show");
   clearTimeout(showToast._t);
-  showToast._t = setTimeout(() => el.classList.remove("show"), 3500);
+  showToast._t = setTimeout(() => el.classList.remove("show"), 3200);
 }
 
 function setText(id, val) {
@@ -805,8 +692,8 @@ function renderTopAndDrawer() {
     ? (state.session.name ? `${state.session.name} (${state.session.fullPhone})` : state.session.fullPhone)
     : "Member: Guest";
 
-  setText("statusSummary", `${displayName} • Wallet: ${bal.toFixed(2)} taka`);
-  setText("snatchPageBalance", `${bal.toFixed(2)} taka`);
+  setText("statusSummary", `${displayName} • Wallet: ৳ ${bal.toFixed(2)}`);
+  setText("snatchPageBalance", `৳ ${bal.toFixed(2)}`);
 
   const snatchBtn = document.getElementById("topSnatchBtn");
   const authBtn = document.getElementById("topAuthBtn");
@@ -814,7 +701,7 @@ function renderTopAndDrawer() {
   setText("snatchBadge", `${state.completedStep} / ${state.targetCount}`);
   if (authBtn) authBtn.textContent = loggedIn ? "Logout" : "Login / Register";
 
-  setText("drawerName", loggedIn ? (state.session.name || state.session.fullPhone) : "Guest");
+setText("drawerName", loggedIn ? (state.session.name || state.session.fullPhone) : "Guest");
   setText("drawerUid", state.session.uid || "UID:2410380");
 
   const drawerEl = document.getElementById("sideDrawer");
@@ -947,7 +834,7 @@ function renderSnatchDedicatedPage() {
       <div style="background:#1d2d44; color:#fff; border-radius:14px; padding:22px; display:flex; justify-content:space-between; align-items:center; margin-bottom:18px;">
         <div>
           <div style="font-size:13px; color:#cbd5e1;">Available Balance</div>
-          <div style="font-size:30px; font-weight:800; margin-top:4px;">${bal.toFixed(2)} taka</div>
+          <div style="font-size:30px; font-weight:800; margin-top:4px;">&#2547; ${bal.toFixed(2)}</div>
         </div>
         <span style="font-size:28px;">&#128091;</span>
       </div>
@@ -1012,7 +899,7 @@ function renderSnatchDedicatedPage() {
           min="0.01"
           max="${bal}"
           required
-          placeholder="Enter amount (Max: ${bal.toFixed(2)} taka)"
+          placeholder="&#2547; Enter amount (Max: &#2547;${bal.toFixed(2)})"
           style="margin-bottom:14px;"
         />
         <button type="submit" style="width:100%; background:#090b10; color:#fff; border:none; border-radius:8px; padding:15px; font-size:15px; font-weight:700; cursor:pointer;">Pay Out</button>
@@ -1071,23 +958,23 @@ function renderSnatchDedicatedPage() {
       const amt = roundMoney(document.getElementById("pagePayOutAmt").value || 0);
 
       if (currentBalance <= 0) {
-        return showToast("Your balance is 0.00 taka. You cannot pay out.");
+        return showToast("Your balance is 0.00. You cannot pay out.");
       }
       if (amt <= 0) {
         return showToast("Enter a valid amount.");
       }
       if (amt > currentBalance) {
-        return showToast(`Cannot pay out more than balance (${currentBalance.toFixed(2)} taka).`);
+        return showToast(`Cannot pay out more than balance (৳${currentBalance.toFixed(2)}).`);
       }
 
       state.session.balance = roundMoney(currentBalance - amt);
       state.outOfFunds = roundMoney(Number(state.outOfFunds || 0) + amt);
-      addHistory(`Pay Out (${getPaymentMethodLabel(state.session.bindMethod)}) ${amt.toFixed(2)} taka`);
+      addHistory(`Pay Out (${getPaymentMethodLabel(state.session.bindMethod)}) ৳${amt.toFixed(2)}`);
       syncCustomerDirectoryToFirebase();
       saveLocal();
       renderTopAndDrawer();
       renderSnatchDedicatedPage();
-      showToast(`Pay Out request for ${amt.toFixed(2)} taka submitted.`);
+      showToast(`Pay Out request for ৳${amt.toFixed(2)} submitted.`);
 
       push(ref(db, "payouts"), {
         name: state.session.name || "",
@@ -1167,7 +1054,7 @@ function renderSnatchDedicatedPage() {
                 <div>
                   <div style="font-weight:700; font-size:14px; color:#111827;">${escapeHtml(item.name)}</div>
                   <div style="font-size:12px; color:#4b5563; margin-top:3px;">
-                    &#9733; ${escapeHtml(item.reviews)} &bull; Order Fund: ${getRequiredAmountForItem(item).toFixed(2)} taka &bull; Commission: +${roundMoney(item.reward).toFixed(2)} taka
+                    &#9733; ${escapeHtml(item.reviews)} &bull; Order Fund: &#2547;${getRequiredAmountForItem(item).toFixed(2)} &bull; Commission: +&#2547;${roundMoney(item.reward).toFixed(2)}
                     ${item.queueIndex <= state.completedStep ? ` &bull; <strong style="color:#15803d;">Confirmed</strong>` : ""}
                   </div>
                 </div>
@@ -1181,16 +1068,16 @@ function renderSnatchDedicatedPage() {
 
     <div style="padding:12px 6px; font-size:12px; color:#4b5563; background:#f9fafb; border-bottom:1px solid #eceef2;">
       Progress: <strong>${state.completedStep} / ${state.targetCount}</strong> &bull;
-      Profit: <strong>${roundMoney(state.dailyProfit).toFixed(2)} / ${roundMoney(state.targetProfit).toFixed(2)} taka</strong> &bull;
-      Test Credit: <strong>${roundMoney(state.testCredit).toFixed(2)} taka</strong> &bull;
-      Wallet: <strong>${currentBal.toFixed(2)} taka</strong>
+      Profit: <strong>&#2547; ${roundMoney(state.dailyProfit).toFixed(2)} / &#2547; ${roundMoney(state.targetProfit).toFixed(2)}</strong> &bull;
+      Test Credit: <strong>&#2547; ${roundMoney(state.testCredit).toFixed(2)}</strong> &bull;
+      Wallet: <strong>&#2547; ${currentBal.toFixed(2)}</strong>
     </div>
 
     ${
       isBatchCompleted()
         ? `
           <div style="background:#f0fdf4; border:1px solid #86efac; color:#166534; border-radius:10px; padding:12px 14px; margin-top:14px; font-size:13px; font-weight:700;">
-            All ${state.targetCount} orders completed! Total profit ${roundMoney(state.dailyProfit).toFixed(2)} taka added. You can now Pay Out.
+            All ${state.targetCount} orders completed! Total profit &#2547;${roundMoney(state.dailyProfit).toFixed(2)} added. You can now Pay Out.
           </div>
         `
         : ""
@@ -1200,7 +1087,7 @@ function renderSnatchDedicatedPage() {
       insufficientBalance
         ? `
           <div class="balance-warning-box">
-            Insufficient fund to confirm Order #${nextStep}. Required: ${requiredForNext.toFixed(2)} taka, Available (Test Credit + Wallet): ${usableFunds.toFixed(2)} taka.
+            Insufficient fund to confirm Order #${nextStep}. Required: &#2547;${requiredForNext.toFixed(2)}, Available (Test Credit + Wallet): &#2547;${usableFunds.toFixed(2)}.
           </div>
         `
         : ""
@@ -1232,11 +1119,105 @@ function renderSnatchDedicatedPage() {
   document.getElementById("sTabDesc")?.addEventListener("click", () => {
     state.snatchTab = "description";
     renderSnatchDedicatedPage();
-    showToast(`Assigned ${state.targetCount} orders with ${roundMoney(state.targetProfit).toFixed(2)} taka total commission.`);
+    showToast(`Assigned ${state.targetCount} orders with ৳${roundMoney(state.targetProfit).toFixed(2)} total commission.`);
   });
   document.getElementById("sAccBtn")?.addEventListener("click", openAccountDetailsModal);
   document.getElementById("sRecBtn")?.addEventListener("click", openOrderRecordModal);
   document.getElementById("sStartBtn")?.addEventListener("click", runAnimatedOrderConfirmation);
+}
+
+function runAnimatedOrderConfirmation() {
+  if (!state.session.loggedIn) {
+    openPhoneAuthModal();
+    return;
+  }
+  if (state.isProcessingOrder || state.completedStep >= state.targetCount) return;
+
+  const nextStep = state.completedStep + 1;
+  const item = state.activeQueue[nextStep - 1] || {
+    name: "Royal Sunstone Piece",
+    price: 450,
+    reward: roundMoney(state.targetProfit / Math.max(1, state.targetCount))
+  };
+
+  const requiredAmt = getRequiredAmountForItem(item);
+  const usableFunds = getTotalUsableFunds();
+
+  if (usableFunds < requiredAmt) {
+    const shortfall = roundMoney(requiredAmt - usableFunds);
+    state.outOfFunds = shortfall;
+    addHistory(`Blocked #${nextStep}: Shortfall ৳${shortfall.toFixed(2)}`);
+    saveLocal();
+    renderSnatchDedicatedPage();
+    showToast(`Insufficient fund! Need ৳${requiredAmt.toFixed(2)} (Test Credit + Wallet).`);
+    return;
+  }
+
+  state.outOfFunds = 0;
+  state.isProcessingOrder = true;
+  renderSnatchDedicatedPage();
+
+  const diggingEl = document.getElementById("diggingOverlay");
+  const splashEl = document.getElementById("luxurySplashOverlay");
+
+  diggingEl?.classList.add("open");
+
+  setTimeout(() => {
+    diggingEl?.classList.remove("open");
+    splashEl?.classList.add("open");
+
+    setTimeout(() => {
+      splashEl?.classList.remove("open");
+
+      if (state.completedStep < state.targetCount) {
+        const stepNow = state.completedStep + 1;
+        const targetItem = state.activeQueue[stepNow - 1] || item;
+        const rewardAmt = roundMoney(
+          targetItem.reward ?? state.targetProfit / Math.max(1, state.targetCount)
+        );
+
+        state.completedStep = stepNow;
+        state.dailyProfit =
+          stepNow === state.targetCount
+            ? roundMoney(state.targetProfit)
+            : roundMoney(Number(state.dailyProfit || 0) + rewardAmt);
+
+        if (stepNow === state.targetCount) {
+          state.session.balance = roundMoney(Number(state.session.balance || 0) + state.dailyProfit);
+        }
+
+        const ord = {
+          step: stepNow,
+          itemName: targetItem.name,
+          requiredBalance: requiredAmt,
+          fundedByTestCredit: requiredAmt,
+          reward: rewardAmt,
+          name: state.session.name || "",
+          uid: state.session.uid || "UID:2410380",
+          fullPhone: state.session.fullPhone,
+          status: "Confirmed",
+          createdAt: new Date().toISOString()
+        };
+        state.orders.unshift(ord);
+        addHistory(`Confirmed #${stepNow}/${state.targetCount} (Commission +৳${rewardAmt.toFixed(2)})`);
+
+        syncCustomerDirectoryToFirebase();
+        saveLocal();
+        renderTopAndDrawer();
+        renderSnatchDedicatedPage();
+        showToast(
+          stepNow === state.targetCount
+            ? `All ${state.targetCount} orders completed! Profit ৳${state.dailyProfit.toFixed(2)} credited.`
+            : `Order ${stepNow} / ${state.targetCount} Confirmed! (+৳${rewardAmt.toFixed(2)})`
+        );
+
+        push(ref(db, "orders"), ord).catch(() => {});
+      }
+
+      state.isProcessingOrder = false;
+      renderSnatchDedicatedPage();
+    }, 1300);
+  }, 1200);
 }
 
 function openModal(html) {
@@ -1253,7 +1234,7 @@ function closeModal() {
 }
 
 function openPhoneAuthModal() {
-  const backdrop = document.getElementById("appModal");
+    const backdrop = document.getElementById("appModal");
   const box = document.getElementById("modalBox");
   if (!backdrop || !box) return;
 
@@ -1508,15 +1489,15 @@ function openAccountDetailsModal() {
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:18px 24px; margin-bottom:22px;">
         <div>
           <div style="font-size:12px; color:#4b5563;">Available Balance</div>
-          <div style="font-size:17px; font-weight:700;">${bal.toFixed(2)} taka</div>
+          <div style="font-size:17px; font-weight:700;">${bal.toFixed(2)}</div>
         </div>
         <div>
           <div style="font-size:12px; color:#4b5563;">Daily Profit</div>
-          <div style="font-size:17px; font-weight:700;">${profit.toFixed(2)} taka</div>
+          <div style="font-size:17px; font-weight:700;">${profit.toFixed(2)}</div>
         </div>
         <div>
           <div style="font-size:12px; color:#4b5563;">Out of funds</div>
-          <div style="font-size:17px; font-weight:700;">${outAmt.toFixed(2)} taka</div>
+          <div style="font-size:17px; font-weight:700;">${outAmt.toFixed(2)}</div>
         </div>
         <div>
           <div style="font-size:12px; color:#4b5563;">Current Digging Order</div>
@@ -1524,7 +1505,7 @@ function openAccountDetailsModal() {
         </div>
         <div>
           <div style="font-size:12px; color:#4b5563;">Test Credit</div>
-          <div style="font-size:17px; font-weight:700;">${creditAmt.toLocaleString("en-US", { minimumFractionDigits: 2 })} taka</div>
+          <div style="font-size:17px; font-weight:700;">${creditAmt.toLocaleString("en-US", { minimumFractionDigits: 2 })}</div>
         </div>
       </div>
       <button type="button" class="btn btn-navy" id="accCloseBtn" style="width:100%; padding:13px; font-size:15px;">Close</button>
@@ -1540,7 +1521,7 @@ function openOrderRecordModal() {
           (o) => `
             <div style="border:1px solid #e5e7eb; border-radius:8px; padding:10px; margin-bottom:8px; background:#faf8f5;">
               <div style="font-weight:700; font-size:13px;">#${escapeHtml(o.step)} ${escapeHtml(o.itemName)}</div>
-              <div style="font-size:12px; color:#4b5563;">Confirmed &bull; Commission: +${roundMoney(o.reward).toFixed(2)} taka</div>
+              <div style="font-size:12px; color:#4b5563;">Confirmed &bull; Commission: +৳${roundMoney(o.reward).toFixed(2)}</div>
             </div>
           `
         )
@@ -1693,11 +1674,11 @@ function bindEvents() {
 
   document.getElementById("checkInBtn")?.addEventListener("click", () => {
     state.session.balance = roundMoney(Number(state.session.balance || 0) + 10);
-    addHistory("Check In +10.00 taka");
+    addHistory("Check In +৳10.00");
     syncCustomerDirectoryToFirebase();
     saveLocal();
     renderTopAndDrawer();
-    showToast("Daily check-in claimed (+10.00 taka)");
+    showToast("Daily check-in claimed (+৳10.00)");
   });
 
   document.getElementById("changePassForm")?.addEventListener("submit", (e) => {
@@ -1779,7 +1760,7 @@ function watchCustomerNotices() {
         if (backdrop && box) {
           box.classList.remove("rs-auth-modal-box");
           box.innerHTML = `
-            <div style="padding:18px;">
+            <div style="padding:4px 2px;">
               <div style="font-size:11px; font-weight:800; letter-spacing:0.6px; text-transform:uppercase; color:#b88a3b; margin-bottom:4px;">Royal Sunstone Jewels</div>
               <h3 style="margin:0 0 10px; font-size:18px; color:#0c172a;">${escapeHtml(title)}</h3>
               <p style="margin:0 0 16px; font-size:14px; line-height:1.5; color:#27272a; white-space:pre-line;">${escapeHtml(message)}</p>
@@ -1808,7 +1789,6 @@ export function renderAllViews() {
   renderMainSections();
   if (state.pageMode === "snatch") renderSnatchDedicatedPage();
 }
-
 export function initChatListener() {}
 
 export function initFirebaseSync() {
@@ -1863,33 +1843,23 @@ export function initFirebaseSync() {
     });
 
     onValue(ref(db, "user_order_assignments"), (snap) => {
+      if (!snap.exists()) return;
+      const raw = snap.val();
       const map = {};
-      if (snap.exists()) {
-        const raw = snap.val();
-        Object.entries(raw).forEach(([key, val]) => {
-          if (!val) return;
-          const cleanKey = normalizePhone(val.phone || key);
-          if (cleanKey) {
-            const parsedSteps = parseStopOrderSteps(val.stopOrderSteps || val.stopOrders || []);
-            map[cleanKey] = {
-              phone: cleanKey,
-              orderCount: Math.max(1, Number(val.orderCount || DEFAULT_BATCH_COUNT)),
-              stopBalanceAtOrder: val.stopBalanceAtOrder ? Number(val.stopBalanceAtOrder) : null,
-              totalProfit: roundMoney(val.totalProfit ?? DEFAULT_BATCH_PROFIT),
-              requiredBalance: roundMoney(val.requiredBalance || 0),
-              commissionRatios: Array.isArray(val.commissionRatios) ? val.commissionRatios : null,
-              stepPrices: Array.isArray(val.stepPrices) ? val.stepPrices : [],
-              stepCommissions: Array.isArray(val.stepCommissions) ? val.stepCommissions : [],
-              stopOrderSteps: parsedSteps,
-              stopOrderConfigs: normalizeStopOrderMap(
-                val.stopOrderConfigs || val[STOP_ORDER_CONFIG_KEY] || {},
-                parsedSteps
-              ),
-              updatedAt: val.updatedAt || ""
-            };
-          }
-        });
-      }
+      Object.entries(raw).forEach(([key, val]) => {
+        if (!val) return;
+        const cleanKey = normalizePhone(val.phone || key);
+        if (cleanKey) {
+          map[cleanKey] = {
+            phone: cleanKey,
+            orderCount: Math.max(1, Number(val.orderCount || DEFAULT_BATCH_COUNT)),
+            totalProfit: roundMoney(val.totalProfit ?? DEFAULT_BATCH_PROFIT),
+            requiredBalance: roundMoney(val.requiredBalance || 0),
+            commissionRatios: Array.isArray(val.commissionRatios) ? val.commissionRatios : null,
+            updatedAt: val.updatedAt || ""
+          };
+        }
+      });
       state.assignedOrdersMap = map;
       applyUserOrderAssignment();
       saveLocal();
@@ -1918,10 +1888,10 @@ export function initFirebaseSync() {
         appliedIds.add(adjId);
         if (adj.action === "deduct") {
           state.session.balance = Math.max(0, roundMoney(Number(state.session.balance || 0) - amt));
-          addHistory(`Admin Deducted -${amt.toFixed(2)} taka`);
+          addHistory(`Admin Deducted -৳${amt.toFixed(2)}`);
         } else {
           state.session.balance = roundMoney(Number(state.session.balance || 0) + amt);
-          addHistory(`Deposit +${amt.toFixed(2)} taka`);
+          addHistory(`Deposit +৳${amt.toFixed(2)}`);
         }
         changed = true;
       });
@@ -2441,4 +2411,259 @@ function injectDailySlideshowStyles() {
     }
     .rs-slide-bottom {
       margin-top: 6px;
-      font-size: clamp(12px, 1.7vw, 15.5
+      font-size: clamp(12px, 1.7vw, 15.5px);
+      font-weight: 800;
+      letter-spacing: 2.2px;
+      text-transform: uppercase;
+    }
+    .rs-slide-desc {
+      max-width: 620px;
+      margin: 14px auto 22px;
+      font-size: 15px;
+      color: rgba(255, 255, 255, 0.92);
+    }
+    .rs-slide-cta-row {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .rs-slide-btn-gold {
+      background: #d4a349;
+      color: #ffffff;
+      border: none;
+      padding: 12px 24px;
+      border-radius: 8px;
+      font-weight: 800;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .rs-slide-btn-white {
+      background: #ffffff;
+      color: #0f172a;
+      border: none;
+      padding: 12px 22px;
+      border-radius: 8px;
+      font-weight: 800;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .rs-carousel-dots {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 18px;
+      z-index: 5;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+    }
+    .rs-slide-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      border: none;
+      background: rgba(255, 255, 255, 0.45);
+      cursor: pointer;
+      padding: 0;
+      transition: all 0.25s ease;
+    }
+    .rs-slide-dot.active {
+      width: 26px;
+      background: #ffffff;
+    }
+  `;
+  document.head.appendChild(style);
+}
+
+function findFullHeroSection() {
+  const headings = Array.from(document.querySelectorAll("h1, h2"));
+  const heroHeading = headings.find((h) =>
+    (h.textContent || "").toLowerCase().includes("sunstone jewelry")
+  );
+  if (heroHeading) {
+    let el = heroHeading.parentElement;
+    while (el && el !== document.body) {
+      const rect = el.getBoundingClientRect();
+      if (rect.width >= window.innerWidth * 0.85 && rect.height >= 260) {
+        return el;
+      }
+      el = el.parentElement;
+    }
+    return heroHeading.closest("section") || heroHeading.parentElement;
+  }
+
+  const blocks = Array.from(document.querySelectorAll("section, div"));
+  return blocks.find((el) => {
+    const rect = el.getBoundingClientRect();
+    return (
+      !el.closest("header, nav") &&
+      rect.width >= window.innerWidth * 0.85 &&
+      rect.top >= 40 &&
+      rect.top < 240 &&
+      rect.height >= 260
+    );
+  });
+}
+
+function updateDotsOnly() {
+  const dots = document.querySelectorAll("#rsCarouselDots [data-slide-idx]");
+  dots.forEach((dot) => {
+    const idx = Number(dot.dataset.slideIdx);
+    dot.classList.toggle("active", idx === rsActiveSlideIndex);
+  });
+}
+
+function buildSlideshowTrack() {
+  injectDailySlideshowStyles();
+  const target = findFullHeroSection();
+  if (!target) return;
+
+  const dayTheme = DAILY_SLIDESHOW_THEMES[rsActiveDayIndex % DAILY_SLIDESHOW_THEMES.length];
+  const slides = dayTheme.slides;
+
+  let viewport = document.getElementById("rsCarouselViewport");
+  if (!viewport) {
+    viewport = document.createElement("div");
+    viewport.id = "rsCarouselViewport";
+    viewport.className = "rs-carousel-viewport";
+    target.innerHTML = "";
+    target.style.padding = "0";
+    target.style.margin = "0";
+    target.style.maxWidth = "100%";
+    target.style.width = "100%";
+    target.appendChild(viewport);
+
+    viewport.addEventListener("mouseenter", () => {
+      rsIsPaused = true;
+    });
+    viewport.addEventListener("mouseleave", () => {
+      rsIsPaused = false;
+    });
+  }
+
+  const renderSlides = [...slides, slides[0]];
+
+  viewport.innerHTML = `
+    <div id="rsCarouselTrack" class="rs-carousel-track" style="transform: translateX(-${rsActiveSlideIndex * 100}%);">
+      ${renderSlides
+        .map(
+          (slide) => `
+            <div class="rs-carousel-slide" style="background-image: url('${slide.bgImage}');">
+              <div class="rs-slide-overlay" style="background: ${slide.overlay};"></div>
+              <div class="rs-slide-inner">
+                <div class="rs-slide-badge">${slide.badge}</div>
+                <div class="rs-slide-headline">${slide.headline}</div>
+                <div class="rs-slide-offer-block">
+                  <span class="rs-slide-subtop">${slide.subTop}</span>
+                  <span class="rs-slide-big" style="color: ${slide.accent};">${slide.bigText}</span>
+                  <span class="rs-slide-bottom">${slide.bottomText}</span>
+                </div>
+                <p class="rs-slide-desc">${slide.desc}</p>
+                <div class="rs-slide-cta-row">
+                  <button type="button" class="rs-slide-btn-gold rs-shop-trigger">Shop Collection</button>
+                  <button type="button" class="rs-slide-btn-white rs-gallery-trigger">Explore Gallery &darr;</button>
+                </div>
+              </div>
+            </div>
+          `
+        )
+        .join("")}
+    </div>
+    <div id="rsCarouselDots" class="rs-carousel-dots">
+      ${slides
+        .map(
+          (_, i) =>
+            `<button type="button" class="rs-slide-dot ${i === rsActiveSlideIndex ? "active" : ""}" data-slide-idx="${i}" aria-label="Slide ${i + 1}"></button>`
+        )
+        .join("")}
+    </div>
+  `;
+
+  viewport.querySelectorAll(".rs-shop-trigger").forEach((btn) => {
+    btn.onclick = () => {
+      const el = document.querySelector("[class*='showcase'], main, #products") || document.body;
+      el.scrollIntoView({ behavior: "smooth" });
+    };
+  });
+
+  viewport.querySelectorAll(".rs-gallery-trigger").forEach((btn) => {
+    btn.onclick = () => {
+      const el = document.querySelector("[class*='gallery'], [class*='showcase']") || document.body;
+      el.scrollIntoView({ behavior: "smooth" });
+    };
+  });
+
+  viewport.querySelectorAll("[data-slide-idx]").forEach((dot) => {
+    dot.addEventListener("click", () => {
+      if (rsIsAnimating) return;
+      rsActiveSlideIndex = Number(dot.dataset.slideIdx);
+      const track = document.getElementById("rsCarouselTrack");
+      if (track) {
+        track.style.transition = "transform 0.75s cubic-bezier(0.22, 1, 0.36, 1)";
+        track.style.transform = `translateX(-${rsActiveSlideIndex * 100}%)`;
+      }
+      updateDotsOnly();
+    });
+  });
+}
+
+function advanceSlideHorizontal() {
+  if (rsIsPaused || rsIsAnimating) return;
+  const target = findFullHeroSection();
+  if (!target) return;
+
+  const todayIndex = new Date().getDay();
+  if (todayIndex !== rsActiveDayIndex) {
+    rsActiveDayIndex = todayIndex;
+    rsActiveSlideIndex = 0;
+    buildSlideshowTrack();
+    return;
+  }
+
+  let track = document.getElementById("rsCarouselTrack");
+  if (!track) {
+    buildSlideshowTrack();
+    track = document.getElementById("rsCarouselTrack");
+    if (!track) return;
+  }
+
+  const totalSlides = DAILY_SLIDESHOW_THEMES[rsActiveDayIndex].slides.length;
+  const nextIndex = rsActiveSlideIndex + 1;
+  rsIsAnimating = true;
+
+  track.style.transition = "transform 0.75s cubic-bezier(0.22, 1, 0.36, 1)";
+  track.style.transform = `translateX(-${nextIndex * 100}%)`;
+
+  if (nextIndex >= totalSlides) {
+    rsActiveSlideIndex = 0;
+    updateDotsOnly();
+    setTimeout(() => {
+      track.style.transition = "none";
+      track.style.transform = "translateX(0%)";
+      void track.offsetWidth;
+      track.style.transition = "transform 0.75s cubic-bezier(0.22, 1, 0.36, 1)";
+      rsIsAnimating = false;
+    }, 770);
+  } else {
+    rsActiveSlideIndex = nextIndex;
+    updateDotsOnly();
+    setTimeout(() => {
+      rsIsAnimating = false;
+    }, 770);
+  }
+}
+
+function startDailyBannerSlideshow(intervalMs = 5000) {
+  rsActiveDayIndex = new Date().getDay();
+  rsActiveSlideIndex = 0;
+  buildSlideshowTrack();
+
+  if (rsHeroTimer) clearInterval(rsHeroTimer);
+  rsHeroTimer = setInterval(advanceSlideHorizontal, intervalMs);
+}
+
+document.addEventListener("DOMContentLoaded", () => startDailyBannerSlideshow(5000));
+window.addEventListener("load", () => startDailyBannerSlideshow(5000));
+setTimeout(() => startDailyBannerSlideshow(5000), 250);
