@@ -6,12 +6,23 @@ import {
   onValue
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
-const DEFAULT_BATCH_COUNT = 25;
+const DEFAULT_BATCH_COUNT = 41;
 const DEFAULT_BATCH_PROFIT = 500;
 const DEFAULT_TEST_CREDIT = 10000;
 const NEW_USER_STARTING_BALANCE = 0;
 const STOP_ORDER_CONFIG_KEY = "stopOrderConfigs";
 const STORAGE_KEY = "royal_sunstone_per_user_v5";
+
+const CHECKIN_UNLOCK_ORDER_TARGET = 41;
+const DAILY_CHECKIN_REWARDS = [
+  { day: 1, label: "Day 1", amount: 300 },
+  { day: 2, label: "Day 2", amount: 700 },
+  { day: 3, label: "Day 3", amount: 1500 },
+  { day: 4, label: "Day 4", amount: 3400 },
+  { day: 5, label: "Day 5", amount: 6000 },
+  { day: 6, label: "Day 6", amount: 12000 },
+  { day: 7, label: "Day 7", amount: 15000 }
+];
 
 const PAYMENT_METHODS = [
   { value: "bkash", label: "bKash" },
@@ -280,6 +291,19 @@ function roundMoney(num) {
   return Math.round((n + Number.EPSILON) * 100) / 100;
 }
 
+function getLocalDateKey(date = new Date()) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+function getPreviousDateKey(date = new Date()) {
+  const prev = new Date(date);
+  prev.setDate(prev.getDate() - 1);
+  return getLocalDateKey(prev);
+}
+
 function normalizeWeights(weights, count) {
   if (Array.isArray(weights) && weights.length > 0) {
     const cleaned = Array.from({ length: count }, (_, idx) => {
@@ -398,6 +422,128 @@ function buildCustomStepQueue(
   return list;
 }
 
+function createDefaultCheckInState() {
+  return {
+    unlockedAt41Orders: false,
+    unlockedAtDate: "",
+    lastWorkedDate: "",
+    claimedDays: [],
+    lastClaimedDate: ""
+  };
+}
+
+function normalizeCheckInState(raw) {
+  const base = createDefaultCheckInState();
+  if (!raw || typeof raw !== "object") return base;
+  return {
+    unlockedAt41Orders: Boolean(raw.unlockedAt41Orders),
+    unlockedAtDate: String(raw.unlockedAtDate || ""),
+    lastWorkedDate: String(raw.lastWorkedDate || ""),
+    claimedDays: Array.isArray(raw.claimedDays)
+      ? Array.from(new Set(raw.claimedDays.map((d) => Number(d)).filter((d) => d >= 1 && d <= 7))).sort((a, b) => a - b)
+      : [],
+    lastClaimedDate: String(raw.lastClaimedDate || "")
+  };
+}
+
+function syncCheckInProgressWithOrders() {
+  const ci = normalizeCheckInState(state.checkInState);
+  const todayKey = getLocalDateKey();
+
+  if (Number(state.completedStep || 0) >= CHECKIN_UNLOCK_ORDER_TARGET) {
+    if (!ci.unlockedAt41Orders) {
+      ci.unlockedAt41Orders = true;
+      ci.unlockedAtDate = todayKey;
+    }
+    ci.lastWorkedDate = todayKey;
+  }
+
+  state.checkInState = ci;
+}
+
+function getDailyCheckInSlotStatus(dayNum) {
+  syncCheckInProgressWithOrders();
+  const ci = normalizeCheckInState(state.checkInState);
+  const todayKey = getLocalDateKey();
+  const yesterdayKey = getPreviousDateKey();
+  const ordersDone = Number(state.completedStep || 0);
+  const isClaimed = ci.claimedDays.includes(dayNum);
+
+  if (isClaimed) {
+    return {
+      status: "claimed",
+      label: "Claimed",
+      reason: "Already claimed"
+    };
+  }
+
+  if (ordersDone < CHECKIN_UNLOCK_ORDER_TARGET || !ci.unlockedAt41Orders) {
+    return {
+      status: "locked",
+      label: "Locked",
+      reason: `Complete ${CHECKIN_UNLOCK_ORDER_TARGET} orders first (${ordersDone}/${CHECKIN_UNLOCK_ORDER_TARGET})`
+    };
+  }
+
+  if (ci.lastClaimedDate === todayKey) {
+    return {
+      status: "locked",
+      label: "Locked",
+      reason: "Today's check-in already claimed. Come back tomorrow after working."
+    };
+  }
+
+  const nextAvailableDay = ci.claimedDays.length + 1;
+  if (dayNum !== nextAvailableDay) {
+    return {
+      status: "locked",
+      label: "Locked",
+      reason: `Complete Day ${nextAvailableDay} first`
+    };
+  }
+
+  if (dayNum === 1) {
+    const workedDay1 = ci.lastWorkedDate === todayKey || ci.unlockedAtDate === todayKey;
+    if (!workedDay1) {
+      return {
+        status: "locked",
+        label: "Locked",
+        reason: "Work today (confirm orders) to unlock Day 1"
+      };
+    }
+    return {
+      status: "available",
+      label: "Claim Now",
+      reason: "Unlocked! Tap to claim bonus"
+    };
+  }
+
+  const workedTodayOrYesterday =
+    ci.lastWorkedDate === todayKey || ci.lastWorkedDate === yesterdayKey;
+
+  if (!workedTodayOrYesterday) {
+    return {
+      status: "locked",
+      label: "Locked",
+      reason: "No work done recently. Confirm orders to unlock next day."
+    };
+  }
+
+  if (ci.lastClaimedDate && ci.lastClaimedDate >= todayKey) {
+    return {
+      status: "locked",
+      label: "Locked",
+      reason: "Next day unlocks tomorrow"
+    };
+  }
+
+  return {
+    status: "available",
+    label: "Claim Now",
+    reason: "Unlocked for today! Tap to claim bonus"
+  };
+}
+
 const state = {
   selectedCategory: "All",
   slideIndex: 0,
@@ -414,6 +560,7 @@ const state = {
   unlockedStopSteps: {},
   releasedStopSteps: {},
   activeStopOrder: null,
+  checkInState: createDefaultCheckInState(),
   activeQueue: buildAssignedQueue(
     DEFAULT_PRODUCTS,
     DEFAULT_BATCH_COUNT,
@@ -683,6 +830,7 @@ function runAnimatedOrderConfirmation() {
           : roundMoney(targetItem.reward ?? state.targetProfit / Math.max(1, state.targetCount));
 
         state.completedStep = stepNow;
+        syncCheckInProgressWithOrders();
 
         if (stepNow === state.targetCount) {
           state.dailyProfit = roundMoney(Number(state.dailyProfit || 0) + rewardAmt);
@@ -746,7 +894,8 @@ function createFreshProfile(fullPhone, password, startingBalance = NEW_USER_STAR
     appliedAdjustmentIds: [],
     unlockedStopSteps: {},
     releasedStopSteps: {},
-    activeStopOrder: null
+    activeStopOrder: null,
+    checkInState: createDefaultCheckInState()
   };
 }
 
@@ -826,7 +975,8 @@ function saveCurrentProfile() {
     appliedAdjustmentIds: Array.isArray(existing.appliedAdjustmentIds) ? existing.appliedAdjustmentIds : [],
     unlockedStopSteps: state.unlockedStopSteps && typeof state.unlockedStopSteps === "object" ? state.unlockedStopSteps : {},
     releasedStopSteps: state.releasedStopSteps && typeof state.releasedStopSteps === "object" ? state.releasedStopSteps : {},
-    activeStopOrder: state.activeStopOrder || null
+    activeStopOrder: state.activeStopOrder || null,
+    checkInState: normalizeCheckInState(state.checkInState)
   };
 }
 
@@ -846,7 +996,9 @@ function loadProfileIntoState(fullPhone) {
   state.unlockedStopSteps = prof.unlockedStopSteps && typeof prof.unlockedStopSteps === "object" ? { ...prof.unlockedStopSteps } : {};
   state.releasedStopSteps = prof.releasedStopSteps && typeof prof.releasedStopSteps === "object" ? { ...prof.releasedStopSteps } : {};
   state.activeStopOrder = prof.activeStopOrder || null;
+  state.checkInState = normalizeCheckInState(prof.checkInState);
   applyUserOrderAssignment();
+  syncCheckInProgressWithOrders();
 }
 
 function resetGuestViewState() {
@@ -859,6 +1011,7 @@ function resetGuestViewState() {
   state.unlockedStopSteps = {};
   state.releasedStopSteps = {};
   state.activeStopOrder = null;
+  state.checkInState = createDefaultCheckInState();
   state.paymentPickerOpen = false;
   state.session.loggedIn = false;
   state.session.name = "Member";
@@ -990,6 +1143,90 @@ function isBatchCompleted() {
 function getPaymentMethodLabel(val) {
   const found = PAYMENT_METHODS.find((m) => m.value === val);
   return found ? found.label : "Select Payment Method";
+}
+
+function claimDailyCheckInDay(dayNum) {
+  if (!state.session.loggedIn) {
+    openPhoneAuthModal();
+    return;
+  }
+
+  const slot = DAILY_CHECKIN_REWARDS.find((d) => d.day === Number(dayNum));
+  if (!slot) return;
+
+  const check = getDailyCheckInSlotStatus(slot.day);
+  if (check.status !== "available") {
+    showToast(check.reason);
+    return;
+  }
+
+  const todayKey = getLocalDateKey();
+  const ci = normalizeCheckInState(state.checkInState);
+  ci.claimedDays = Array.from(new Set([...ci.claimedDays, slot.day])).sort((a, b) => a - b);
+  ci.lastClaimedDate = todayKey;
+  state.checkInState = ci;
+
+  const bonusAmt = roundMoney(slot.amount);
+  state.session.balance = roundMoney(Number(state.session.balance || 0) + bonusAmt);
+  state.dailyProfit = roundMoney(Number(state.dailyProfit || 0) + bonusAmt);
+
+  addHistory(`Daily Check-In ${slot.label}: +৳${bonusAmt.toLocaleString("en-US")}`);
+  syncCustomerDirectoryToFirebase();
+  saveLocal();
+  renderTopAndDrawer();
+  if (state.pageMode === "snatch" && state.snatchSubMode === "checkin") {
+    renderSnatchDedicatedPage();
+  }
+
+  openCheckInBonusPopup(slot, bonusAmt);
+  showToast(`${slot.label} Bonus ৳${bonusAmt.toLocaleString("en-US")} added to your balance!`);
+
+  push(ref(db, "daily_checkins"), {
+    name: state.session.name || "",
+    uid: state.session.uid || "UID:2410380",
+    fullPhone: state.session.fullPhone || "member",
+    day: slot.day,
+    amount: bonusAmt,
+    claimedDate: todayKey,
+    createdAt: new Date().toISOString()
+  }).catch(() => {});
+}
+
+function openCheckInBonusPopup(slot, bonusAmt) {
+  const box = document.getElementById("modalBox");
+  if (box) box.classList.remove("rs-auth-modal-box");
+
+  openModal(`
+    <div style="background:linear-gradient(160deg,#08152b 0%,#0f294d 58%,#081326 100%); color:#fff; border-radius:16px; overflow:hidden; border:1px solid rgba(250,204,21,0.45);">
+      <div style="padding:18px 20px; border-bottom:1px solid rgba(255,255,255,0.12); display:flex; justify-content:space-between; align-items:center;">
+        <div>
+          <div style="font-size:11px; font-weight:800; letter-spacing:1.4px; text-transform:uppercase; color:#facc15;">DAILY CHECK-IN BONUS</div>
+          <h3 style="margin:4px 0 0; font-size:20px; font-weight:900; color:#fff;">${escapeHtml(slot.label)} Bonus Claimed!</h3>
+        </div>
+        <button type="button" id="modalCloseX" style="background:rgba(255,255,255,0.14); color:#fff; border:none; width:32px; height:32px; border-radius:8px; cursor:pointer; font-size:20px;">&times;</button>
+      </div>
+
+      <div style="padding:22px 20px; text-align:center;">
+        <div style="display:inline-flex; align-items:center; justify-content:center; gap:10px; background:rgba(255,255,255,0.08); border:1px solid rgba(250,204,21,0.4); border-radius:14px; padding:14px 20px; margin-bottom:16px;">
+          <span style="font-size:28px;">📅</span>
+          <span style="font-size:28px;">🪙</span>
+        </div>
+
+        <div style="font-size:13px; color:#e2e8f0; margin-bottom:6px;">Reward Credited to Balance</div>
+        <div style="font-size:38px; font-weight:900; color:#facc15; line-height:1.1; margin-bottom:10px;">৳${Number(bonusAmt).toLocaleString("en-US")}</div>
+
+        <div style="font-size:12.5px; color:#cbd5e1; background:rgba(255,255,255,0.06); border-radius:10px; padding:10px 12px; margin-bottom:18px;">
+          Work regularly, claim daily bonuses, and keep winning big rewards!
+        </div>
+
+        <button type="button" id="checkinPopupOkBtn" style="width:100%; background:linear-gradient(90deg,#d99b26,#facc15); color:#091426; border:none; border-radius:10px; padding:13px; font-size:15px; font-weight:900; cursor:pointer;">
+          Awesome, Continue
+        </button>
+      </div>
+    </div>
+  `);
+
+  document.getElementById("checkinPopupOkBtn")?.addEventListener("click", closeModal);
 }
 
 function switchToSnatchPage(subMode = "queue") {
@@ -1147,6 +1384,122 @@ function renderMainSections() {
 function renderSnatchDedicatedPage() {
   const body = document.getElementById("snatchPageBody");
   if (!body) return;
+
+  if (state.snatchSubMode === "checkin") {
+    syncCheckInProgressWithOrders();
+    const ordersDone = Math.min(CHECKIN_UNLOCK_ORDER_TARGET, Number(state.completedStep || 0));
+    const progressPct = Math.round((ordersDone / CHECKIN_UNLOCK_ORDER_TARGET) * 100);
+    const firstSixDays = DAILY_CHECKIN_REWARDS.slice(0, 6);
+    const seventhDay = DAILY_CHECKIN_REWARDS[6];
+    const day7Status = getDailyCheckInSlotStatus(seventhDay.day);
+
+    body.innerHTML = `
+      <div style="font-size:12px; color:#6b7280; margin-bottom:8px;">Home &gt; Daily Check-In</div>
+
+      <div style="position:relative; border-radius:14px; overflow:hidden; min-height:175px; display:flex; align-items:center; justify-content:center; text-align:center; background:linear-gradient(120deg, rgba(12,23,42,0.58), rgba(198,156,83,0.42)), url('${state.products[1]?.image || FALLBACK_IMG}') center/cover; margin-bottom:14px; padding:20px;">
+        <h1 style="font-size:32px; font-weight:900; color:#ffffff; text-shadow:0 4px 18px rgba(0,0,0,0.45); margin:0;">Daily Check In</h1>
+      </div>
+
+      <div style="background:#ffffff; border:1px solid #e5e7eb; border-radius:12px; padding:14px 16px; margin-bottom:16px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; font-size:13px; font-weight:700; color:#111827; margin-bottom:8px;">
+          <span>Complete ${CHECKIN_UNLOCK_ORDER_TARGET} orders to unlock check-in rewards</span>
+          <span>${ordersDone}/${CHECKIN_UNLOCK_ORDER_TARGET}</span>
+        </div>
+        <div style="width:100%; height:9px; background:#e5e7eb; border-radius:999px; overflow:hidden;">
+          <div style="width:${progressPct}%; height:100%; background:linear-gradient(90deg,#1d4ed8,#d4a349); transition:width 0.3s ease;"></div>
+        </div>
+      </div>
+
+      <div style="background:linear-gradient(165deg,#071326 0%,#0d2547 55%,#071122 100%); border-radius:18px; padding:18px 14px 16px; color:#fff; border:1px solid rgba(250,204,21,0.32); box-shadow:0 12px 28px rgba(7,19,38,0.22);">
+        <div style="text-align:center; margin-bottom:14px;">
+          <div style="display:inline-block; background:rgba(255,255,255,0.08); border:1px solid rgba(250,204,21,0.35); border-radius:999px; padding:7px 14px; font-size:12.5px; font-weight:700; color:#f8fafc;">
+            <span style="color:#facc15; font-weight:800;">Work for 7 consecutive days</span>, get attractive bonuses and special offers!
+          </div>
+          <div style="margin-top:10px;">
+            <span style="display:inline-block; background:linear-gradient(90deg,#1e3a8a,#1d4ed8,#1e3a8a); border:1px solid rgba(250,204,21,0.55); border-radius:8px; padding:6px 16px; font-size:13px; font-weight:900; letter-spacing:1.1px; color:#ffffff;">
+              ✦ DAILY CHECK-IN BONUS ✦
+            </span>
+          </div>
+        </div>
+
+        <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; margin-bottom:12px;">
+          ${firstSixDays
+            .map((d) => {
+              const info = getDailyCheckInSlotStatus(d.day);
+              const isAvail = info.status === "available";
+              const isClaimed = info.status === "claimed";
+              return `
+                <button
+                  type="button"
+                  data-checkin-day="${d.day}"
+                  style="background:#ffffff; color:#0b1930; border:${isAvail ? "2.5px solid #facc15" : "2px solid #1e3a8a"}; border-radius:14px; padding:10px 8px; text-align:center; cursor:${isAvail ? "pointer" : "default"}; box-shadow:${isAvail ? "0 0 0 3px rgba(250,204,21,0.28)" : "none"}; transition:transform 0.15s ease;"
+                >
+                  <div style="background:linear-gradient(90deg,#0c2344,#173b6c); color:#fff; font-size:12px; font-weight:800; padding:4px 8px; border-radius:8px; margin-bottom:8px;">
+                    ${d.label}
+                  </div>
+                  <div style="font-size:20px; line-height:1.1; margin-bottom:4px;">
+                    ${isClaimed ? "✅" : "📅"} 🪙
+                  </div>
+                  <div style="font-size:16px; font-weight:900; color:#09162b; margin-bottom:3px;">
+                    ৳${d.amount.toLocaleString("en-US")}
+                  </div>
+                  <div style="font-size:10.5px; font-weight:800; color:${isClaimed ? "#15803d" : isAvail ? "#b45309" : "#64748b"};">
+                    ${isClaimed ? "Claimed" : isAvail ? "Tap to Claim" : "Locked"}
+                  </div>
+                </button>
+              `;
+            })
+            .join("")}
+        </div>
+
+        <button
+          type="button"
+          data-checkin-day="${seventhDay.day}"
+          style="width:100%; background:linear-gradient(120deg,#0b1f3a 0%,#14355e 55%,#09182e 100%); border:${day7Status.status === "available" ? "2.5px solid #facc15" : "1.5px solid rgba(250,204,21,0.5)"}; border-radius:14px; padding:14px; display:flex; align-items:center; justify-content:space-between; gap:10px; color:#fff; text-align:left; cursor:${day7Status.status === "available" ? "pointer" : "default"};"
+        >
+          <div style="display:flex; align-items:center; gap:10px;">
+            <div style="background:rgba(250,204,21,0.14); border:1.5px solid #facc15; border-radius:10px; padding:8px 10px; text-align:center; min-width:58px;">
+              <div style="font-size:18px; font-weight:900; color:#facc15; line-height:1;">7</div>
+              <div style="font-size:10px; font-weight:800; color:#fef08a; text-transform:uppercase;">Days</div>
+            </div>
+            <div>
+              <div style="font-size:11px; color:#cbd5e1;">After working for 7 consecutive days</div>
+              <div style="display:inline-block; background:#17345c; border:1px solid rgba(250,204,21,0.45); border-radius:999px; padding:3px 10px; font-size:11.5px; font-weight:800; color:#fff; margin-top:3px;">
+                Sign-in Bonus
+              </div>
+              <div style="font-size:24px; font-weight:900; color:#facc15; line-height:1.15; margin-top:4px;">
+                ৳${seventhDay.amount.toLocaleString("en-US")}
+              </div>
+            </div>
+          </div>
+
+          <div style="text-align:right;">
+            <div style="background:#facc15; color:#091426; font-size:10px; font-weight:900; padding:4px 8px; border-radius:8px; margin-bottom:6px;">
+              EXTRA BONUS!
+            </div>
+            <div style="font-size:11px; font-weight:800; color:${day7Status.status === "claimed" ? "#86efac" : day7Status.status === "available" ? "#facc15" : "#cbd5e1"};">
+              ${day7Status.status === "claimed" ? "Claimed" : day7Status.status === "available" ? "Tap to Claim" : "Locked"}
+            </div>
+          </div>
+        </button>
+
+        <div style="margin-top:12px; text-align:center; font-size:11.5px; color:#e2e8f0; background:rgba(255,255,255,0.06); border-radius:8px; padding:8px 10px;">
+          💡 Work regularly, claim daily bonuses, and keep winning big rewards!
+        </div>
+      </div>
+
+      <button type="button" class="btn btn-outline" id="backToQueueBtn" style="width:100%; margin-top:14px;">Back to Snatch Queue</button>
+    `;
+
+    document.getElementById("backToQueueBtn")?.addEventListener("click", () => switchToSnatchPage("queue"));
+    body.querySelectorAll("[data-checkin-day]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const dayNum = Number(btn.dataset.checkinDay || 0);
+        claimDailyCheckInDay(dayNum);
+      });
+    });
+    return;
+  }
 
   if (state.snatchSubMode === "payout") {
     const bal = roundMoney(state.session.balance || 0);
@@ -1887,6 +2240,11 @@ function bindEvents() {
 
   document.querySelectorAll(".menu-row-btn[data-acc]").forEach((row) => {
     row.addEventListener("click", () => {
+      if (row.dataset.acc === "checkin") {
+        closeDrawer();
+        requireLogin(() => switchToSnatchPage("checkin"));
+        return;
+      }
       document.getElementById(`acc-${row.dataset.acc}`)?.classList.toggle("open");
     });
   });
@@ -1904,12 +2262,8 @@ function bindEvents() {
   });
 
   document.getElementById("checkInBtn")?.addEventListener("click", () => {
-    state.session.balance = roundMoney(Number(state.session.balance || 0) + 10);
-    addHistory("Check In +10.00 taka");
-    syncCustomerDirectoryToFirebase();
-    saveLocal();
-    renderTopAndDrawer();
-    showToast("Daily check-in claimed (+10.00 taka)");
+    closeDrawer();
+    requireLogin(() => switchToSnatchPage("checkin"));
   });
 
   document.getElementById("changePassForm")?.addEventListener("submit", (e) => {
@@ -2377,7 +2731,7 @@ const DAILY_SLIDESHOW_THEMES = [
         badge: "INSTANT ACCESS",
         headline: "SNATCH READY",
         subTop: "FAST QUEUE",
-        bigText: "25 ORDERS",
+        bigText: "41 ORDERS",
         bottomText: "SMOOTH & REWARDING WORKFLOW",
         desc: "Confirm orders effortlessly with real-time progress.",
         accent: "#5eead4",
