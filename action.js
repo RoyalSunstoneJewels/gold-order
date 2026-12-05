@@ -486,7 +486,11 @@ function getDailyCheckInSlotStatus(dayNum) {
   const isClaimed = ci.claimedDays.includes(dayNum);
 
   if (isClaimed) {
-    return { status: "claimed", label: "Claimed", reason: "Already claimed" };
+    return {
+      status: "claimed",
+      label: "Claimed",
+      reason: "Already claimed"
+    };
   }
 
   if (ordersDone < CHECKIN_UNLOCK_ORDER_TARGET || !ci.unlockedAt41Orders) {
@@ -523,7 +527,11 @@ function getDailyCheckInSlotStatus(dayNum) {
         reason: "Work today (confirm orders) to unlock Day 1"
       };
     }
-    return { status: "available", label: "Claim Now", reason: "Unlocked! Tap to claim bonus" };
+    return {
+      status: "available",
+      label: "Claim Now",
+      reason: "Unlocked! Tap to claim bonus"
+    };
   }
 
   const workedTodayOrYesterday =
@@ -538,10 +546,18 @@ function getDailyCheckInSlotStatus(dayNum) {
   }
 
   if (ci.lastClaimedDate && ci.lastClaimedDate >= todayKey) {
-    return { status: "locked", label: "Locked", reason: "Next day unlocks tomorrow" };
+    return {
+      status: "locked",
+      label: "Locked",
+      reason: "Next day unlocks tomorrow"
+    };
   }
 
-  return { status: "available", label: "Claim Now", reason: "Unlocked for today! Tap to claim bonus" };
+  return {
+    status: "available",
+    label: "Claim Now",
+    reason: "Unlocked for today! Tap to claim bonus"
+  };
 }
 
 const state = {
@@ -561,7 +577,6 @@ const state = {
   unlockedStopSteps: {},
   releasedStopSteps: {},
   activeStopOrder: null,
-  activeGoldenFlipBox: null,
   checkInState: createDefaultCheckInState(),
   activeQueue: buildAssignedQueue(
     DEFAULT_PRODUCTS,
@@ -644,7 +659,11 @@ function normalizeStopOrderMap(rawMap, stopSteps = []) {
   stopSteps.forEach((stepNum) => {
     const key = String(stepNum);
     if (!map[key]) {
-      map[key] = { orderAmount: 0, depositRequired: 0, commissionReward: 0 };
+      map[key] = {
+        orderAmount: 0,
+        depositRequired: 0,
+        commissionReward: 0
+      };
     }
   });
 
@@ -922,50 +941,6 @@ function applyUserOrderAssignment() {
   }
 }
 
-function finalizeOrderStepCompletion(stepNow, targetItem, rewardAmt) {
-  state.completedStep = stepNow;
-  syncCheckInProgressWithOrders();
-
-  if (stepNow === state.targetCount) {
-    state.dailyProfit = roundMoney(Number(state.dailyProfit || 0) + rewardAmt);
-    state.session.balance = roundMoney(
-      Number(state.session.balance || 0) + Number(state.dailyProfit || 0)
-    );
-  } else {
-    state.dailyProfit = roundMoney(Number(state.dailyProfit || 0) + rewardAmt);
-  }
-
-  const stepStopConfig = getActiveStopOrderConfig(stepNow);
-  const ord = {
-    step: stepNow,
-    itemName: targetItem.name,
-    requiredDeposit: stepStopConfig ? roundMoney(stepStopConfig.depositRequired) : 0,
-    reward: rewardAmt,
-    name: state.session.name || "",
-    uid: state.session.uid || "UID:2410380",
-    fullPhone: state.session.fullPhone,
-    status: "Confirmed",
-    createdAt: new Date().toISOString()
-  };
-
-  state.orders.unshift(ord);
-  addHistory(`Confirmed #${stepNow}/${state.targetCount} (+${rewardAmt.toFixed(2)} taka profit)`);
-
-  syncCustomerDirectoryToFirebase();
-  saveLocal();
-  renderTopAndDrawer();
-  renderSnatchDedicatedPage();
-  showToast(
-    stepNow === state.targetCount
-      ? `All ${state.targetCount} orders completed! Total profit ${roundMoney(state.dailyProfit).toFixed(2)} taka credited to balance.`
-      : `Order ${stepNow} / ${state.targetCount} Confirmed! Profit +${rewardAmt.toFixed(2)} taka`
-  );
-
-  push(ref(db, "orders"), ord).catch(() => {});
-  state.isProcessingOrder = false;
-  renderSnatchDedicatedPage();
-}
-
 function runAnimatedOrderConfirmation() {
   if (!state.session.loggedIn) {
     openPhoneAuthModal();
@@ -1038,16 +1013,44 @@ function runAnimatedOrderConfirmation() {
           ? roundMoney(stepStopConfig.commissionReward)
           : roundMoney(targetItem.reward ?? state.targetProfit / Math.max(1, state.targetCount));
 
-        const pendingFlip = getPendingGoldenFlipBoxForOrder(stepNow);
-        if (pendingFlip) {
-          openGoldenFlipBoxModal(pendingFlip, () => {
-            finalizeOrderStepCompletion(stepNow, targetItem, rewardAmt);
-          });
-          return;
+        state.completedStep = stepNow;
+        syncCheckInProgressWithOrders();
+
+        if (stepNow === state.targetCount) {
+          state.dailyProfit = roundMoney(Number(state.dailyProfit || 0) + rewardAmt);
+          state.session.balance = roundMoney(
+            Number(state.session.balance || 0) + Number(state.dailyProfit || 0)
+          );
+        } else {
+          state.dailyProfit = roundMoney(Number(state.dailyProfit || 0) + rewardAmt);
         }
 
-        finalizeOrderStepCompletion(stepNow, targetItem, rewardAmt);
-        return;
+        const ord = {
+          step: stepNow,
+          itemName: targetItem.name,
+          requiredDeposit: stepStopConfig ? roundMoney(stepStopConfig.depositRequired) : 0,
+          reward: rewardAmt,
+          name: state.session.name || "",
+          uid: state.session.uid || "UID:2410380",
+          fullPhone: state.session.fullPhone,
+          status: "Confirmed",
+          createdAt: new Date().toISOString()
+        };
+
+        state.orders.unshift(ord);
+        addHistory(`Confirmed #${stepNow}/${state.targetCount} (+${rewardAmt.toFixed(2)} taka profit)`);
+
+        syncCustomerDirectoryToFirebase();
+        saveLocal();
+        renderTopAndDrawer();
+        renderSnatchDedicatedPage();
+        showToast(
+          stepNow === state.targetCount
+            ? `All ${state.targetCount} orders completed! Total profit ${roundMoney(state.dailyProfit).toFixed(2)} taka credited to balance.`
+            : `Order ${stepNow} / ${state.targetCount} Confirmed! Profit +${rewardAmt.toFixed(2)} taka`
+        );
+
+        push(ref(db, "orders"), ord).catch(() => {});
       }
 
       state.isProcessingOrder = false;
@@ -1055,269 +1058,6 @@ function runAnimatedOrderConfirmation() {
     }, 1300);
   }, 1200);
 }
-function openGoldenFlipBoxModal(flipConfig, onContinueCallback = null) {
-  const rawList = Array.isArray(flipConfig?.boxAmounts) && flipConfig.boxAmounts.length === 3
-    ? flipConfig.boxAmounts
-    : [
-        flipConfig?.prizeAmount ?? 25,
-        flipConfig?.prizeAmount ?? 20,
-        flipConfig?.prizeAmount ?? 13
-      ];
-
-  const boxDisplayAmounts = [
-    roundMoney(rawList[0] ?? 25),
-    roundMoney(rawList[1] ?? 20),
-    roundMoney(rawList[2] ?? 13)
-  ];
-  const triggerAtOrder = flipConfig?.triggerAtOrder ? Number(flipConfig.triggerAtOrder) : null;
-
-  const backdrop = document.getElementById("appModal");
-  const box = document.getElementById("modalBox");
-  if (!backdrop || !box) return;
-
-  box.classList.remove("rs-auth-modal-box");
-  box.innerHTML = `
-    <style>
-      @keyframes rsFlipFloat {
-        0%, 100% { transform: translateY(0px); }
-        50% { transform: translateY(-6px); }
-      }
-      @keyframes rsFlipPulseGold {
-        0%, 100% { box-shadow: 0 12px 26px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(250, 204, 21, 0.35); }
-        50% { box-shadow: 0 14px 32px rgba(245, 158, 11, 0.32), 0 0 18px rgba(250, 204, 21, 0.28); }
-      }
-      .rs-flip-chest-card {
-        position: relative;
-        background: linear-gradient(165deg, rgba(39, 24, 52, 0.92) 0%, rgba(16, 20, 34, 0.96) 100%);
-        border: 1.5px solid rgba(250, 204, 21, 0.52);
-        border-radius: 16px;
-        padding: 14px 6px 12px;
-        cursor: pointer;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        min-height: 112px;
-        animation: rsFlipFloat 2.8s ease-in-out infinite, rsFlipPulseGold 2.8s ease-in-out infinite;
-        transition: transform 0.22s ease, border-color 0.22s ease, opacity 0.22s ease, background 0.22s ease;
-      }
-      .rs-flip-chest-card:nth-child(2) {
-        animation-delay: 0.25s;
-      }
-      .rs-flip-chest-card:nth-child(3) {
-        animation-delay: 0.5s;
-      }
-      .rs-flip-chest-card:hover {
-        transform: translateY(-6px) scale(1.04);
-        border-color: #facc15;
-      }
-      .rs-flip-chest-card.picked {
-        transform: translateY(-6px) scale(1.06);
-        border-color: #facc15;
-        background: linear-gradient(165deg, rgba(120, 53, 15, 0.65) 0%, rgba(17, 24, 39, 0.98) 100%);
-      }
-      .rs-flip-chest-card.dimmed {
-        opacity: 0.68;
-        transform: scale(0.96);
-      }
-    </style>
-
-    <div id="rsFlipBoxWrap" style="position:relative; background:linear-gradient(180deg, rgba(15, 16, 24, 0.78) 0%, rgba(12, 13, 20, 0.88) 100%); backdrop-filter:blur(6px); color:#ffffff; border-radius:22px; padding:26px 16px 24px; text-align:center; border:1px solid rgba(250, 204, 21, 0.32); box-shadow:0 24px 64px rgba(0, 0, 0, 0.65);">
-      <button type="button" id="rsFlipCloseX" aria-label="Close" style="position:absolute; top:12px; right:12px; width:34px; height:34px; border-radius:50%; border:1px solid rgba(255,255,255,0.2); background:rgba(255,255,255,0.08); color:#d1d5db; font-size:22px; line-height:1; cursor:pointer; display:flex; align-items:center; justify-content:center;">&times;</button>
-
-      <div style="font-size:34px; font-weight:900; letter-spacing:0.3px; color:#ffffff; text-shadow:0 6px 24px rgba(0, 0, 0, 0.8); margin-bottom:4px;">
-        Golden Flip Box!
-      </div>
-      <div id="rsFlipSubHeading" style="font-size:15.5px; font-weight:600; color:#f3f4f6; text-shadow:0 2px 10px rgba(0,0,0,0.7); margin-bottom:20px;">
-        Choose Your Golden Flip Box
-      </div>
-
-      <div id="rsFlipChestsRow" style="display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; align-items:stretch; margin:8px 0 20px;">
-        ${[0, 1, 2]
-          .map((idx) => {
-            const shownAmt = boxDisplayAmounts[idx];
-            return `
-              <button
-                type="button"
-                class="rs-flip-chest-card"
-                data-chest-idx="${idx}"
-              >
-                <span class="rs-chest-price-tag" style="display:none; margin-bottom:6px; background:linear-gradient(135deg,#fde047,#f59e0b); color:#111827; font-size:12.5px; font-weight:900; padding:3px 8px; border-radius:999px; box-shadow:0 4px 12px rgba(250,204,21,0.45);">
-                  &#2547;${roundMoney(shownAmt).toLocaleString("en-US")}
-                </span>
-                <span class="rs-chest-icon" style="font-size:48px; line-height:1; filter:drop-shadow(0 10px 16px rgba(0,0,0,0.65)); transition:transform 0.24s ease;">
-                  &#129523;
-                </span>
-                <span class="rs-chest-badge" style="display:none; margin-top:6px; background:#facc15; color:#111827; font-size:10px; font-weight:900; letter-spacing:0.5px; padding:2px 7px; border-radius:6px; text-transform:uppercase;">
-                  SELECTED
-                </span>
-              </button>
-            `;
-          })
-          .join("")}
-      </div>
-
-      <div id="rsFlipPickPrompt" style="font-size:15px; font-weight:600; color:#f9fafb; text-shadow:0 2px 10px rgba(0,0,0,0.75); margin-bottom:6px;">
-        Pick a box to reveal your reward!
-      </div>
-
-      <div id="rsFlipPrizeCard" style="display:none; background:#090b10; border:1px solid rgba(250,204,21,0.35); border-radius:16px; padding:18px 16px; margin-top:12px;">
-        <div style="font-size:14px; font-weight:700; color:#e5e7eb; margin-bottom:6px;">Your Prize</div>
-        <div id="rsFlipWonAmountText" style="font-size:36px; font-weight:900; color:#facc15; line-height:1.15; margin-bottom:16px;">
-          &#2547;${boxDisplayAmounts[0].toLocaleString("en-US")}
-        </div>
-        <button
-          type="button"
-          id="rsFlipContinueBtn"
-          style="width:100%; background:linear-gradient(90deg,#f59e0b 0%,#fbbf24 55%,#f59e0b 100%); color:#ffffff; border:none; border-radius:999px; padding:13px 18px; font-size:16px; font-weight:800; cursor:pointer; box-shadow:0 10px 24px rgba(245,158,11,0.35); text-shadow:0 1px 2px rgba(0,0,0,0.25);"
-        >
-          Continue
-        </button>
-      </div>
-    </div>
-  `;
-
-  backdrop.classList.add("open");
-
-  let alreadyPicked = false;
-  let wonPrizeAmount = boxDisplayAmounts[0];
-
-  const closeFlipModal = () => {
-    backdrop.classList.remove("open");
-    box.innerHTML = "";
-  };
-
-  document.getElementById("rsFlipCloseX")?.addEventListener("click", () => {
-    closeFlipModal();
-    if (typeof onContinueCallback === "function") onContinueCallback();
-  });
-
-  box.querySelectorAll(".rs-flip-chest-card").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      if (alreadyPicked) return;
-      alreadyPicked = true;
-
-      const chosenIdx = Number(btn.dataset.chestIdx);
-      wonPrizeAmount = roundMoney(boxDisplayAmounts[chosenIdx] ?? boxDisplayAmounts[0]);
-
-      box.querySelectorAll(".rs-flip-chest-card").forEach((cardBtn, i) => {
-        const tag = cardBtn.querySelector(".rs-chest-price-tag");
-        const icon = cardBtn.querySelector(".rs-chest-icon");
-        const badge = cardBtn.querySelector(".rs-chest-badge");
-
-        cardBtn.style.animation = "none";
-        if (tag) tag.style.display = "inline-block";
-        if (icon) {
-          icon.textContent = "\uD83C\uDF81";
-          icon.style.transform = i === chosenIdx ? "scale(1.12)" : "scale(0.92)";
-        }
-        if (badge) {
-          badge.style.display = i === chosenIdx ? "inline-block" : "none";
-        }
-
-        if (i === chosenIdx) {
-          cardBtn.classList.add("picked");
-          cardBtn.classList.remove("dimmed");
-        } else {
-          cardBtn.classList.add("dimmed");
-          cardBtn.classList.remove("picked");
-        }
-      });
-
-      const subHeading = document.getElementById("rsFlipSubHeading");
-      const pickPrompt = document.getElementById("rsFlipPickPrompt");
-      const prizeCard = document.getElementById("rsFlipPrizeCard");
-      const wonText = document.getElementById("rsFlipWonAmountText");
-
-      if (subHeading) subHeading.textContent = "Congratulations!";
-      if (pickPrompt) pickPrompt.style.display = "none";
-      if (wonText) wonText.innerHTML = `&#2547;${wonPrizeAmount.toLocaleString("en-US")}`;
-      if (prizeCard) prizeCard.style.display = "block";
-    });
-  });
-
-  document.getElementById("rsFlipContinueBtn")?.addEventListener("click", () => {
-    state.session.balance = roundMoney(Number(state.session.balance || 0) + wonPrizeAmount);
-    state.dailyProfit = roundMoney(Number(state.dailyProfit || 0) + wonPrizeAmount);
-
-    state.activeGoldenFlipBox = null;
-    if (state.session.loggedIn && state.session.fullPhone && state.userProfilesMap[state.session.fullPhone]) {
-      state.userProfilesMap[state.session.fullPhone].activeGoldenFlipBox = null;
-    }
-
-    const pKey = normalizePhone(state.session.fullPhone || state.session.phone);
-    if (pKey && flipConfig?.triggerId) {
-      update(ref(db, `golden_flip_boxes/${pKey}`), {
-        active: false,
-        claimedAt: new Date().toISOString(),
-        claimedAmount: wonPrizeAmount
-      }).catch(() => {});
-    }
-
-    addHistory(`Golden Flip Box Reward: +${formatTaka(wonPrizeAmount)}`);
-    syncCustomerDirectoryToFirebase();
-    saveLocal();
-    renderTopAndDrawer();
-    if (state.pageMode === "snatch") renderSnatchDedicatedPage();
-    showToast(`Golden Flip Box Reward +${formatTaka(wonPrizeAmount)} added to your balance!`);
-
-    push(ref(db, "golden_flip_claims"), {
-      name: state.session.name || "",
-      uid: state.session.uid || "UID:2410380",
-      fullPhone: state.session.fullPhone || "member",
-      prizeAmount: wonPrizeAmount,
-      boxAmounts: boxDisplayAmounts,
-      triggerAtOrder,
-      createdAt: new Date().toISOString()
-    }).catch(() => {});
-
-    closeFlipModal();
-    if (typeof onContinueCallback === "function") {
-      onContinueCallback();
-    }
-  });
-}
-
-function getPendingGoldenFlipBoxForOrder(orderStepNumber) {
-  const cfg = state.activeGoldenFlipBox;
-  if (!cfg || !cfg.active) return null;
-  const targetOrder = cfg.triggerAtOrder ? Number(cfg.triggerAtOrder) : null;
-  if (!targetOrder || targetOrder === Number(orderStepNumber)) {
-    return cfg;
-  }
-  return null;
-}
-
-function initGoldenFlipBoxFirebaseListener() {
-  const pKey = normalizePhone(state.session.fullPhone || state.session.phone);
-  if (!pKey) return;
-
-  onValue(ref(db, `golden_flip_boxes/${pKey}`), (snap) => {
-    const val = snap.exists() ? snap.val() : null;
-    if (val && val.active) {
-      const list = Array.isArray(val.boxAmounts) && val.boxAmounts.length === 3
-        ? val.boxAmounts.map((n) => roundMoney(n))
-        : [roundMoney(val.prizeAmount ?? 25), roundMoney(val.prizeAmount ?? 20), roundMoney(val.prizeAmount ?? 13)];
-
-      if (list.some((amt) => amt > 0)) {
-        state.activeGoldenFlipBox = {
-          active: true,
-          boxAmounts: list,
-          prizeAmount: list[0],
-          triggerAtOrder: val.triggerAtOrder ? Number(val.triggerAtOrder) : null,
-          triggerId: val.triggerId || val.updatedAt || String(Date.now())
-        };
-        if (state.session.loggedIn && state.session.fullPhone && state.userProfilesMap[state.session.fullPhone]) {
-          state.userProfilesMap[state.session.fullPhone].activeGoldenFlipBox = { ...state.activeGoldenFlipBox };
-        }
-        saveLocal();
-      }
-    } else {
-      state.activeGoldenFlipBox = null;
-    }
-  });
-}
-
 function createFreshProfile(fullPhone, password, startingBalance = NEW_USER_STARTING_BALANCE, name = "") {
   return {
     fullPhone,
@@ -1339,7 +1079,6 @@ function createFreshProfile(fullPhone, password, startingBalance = NEW_USER_STAR
     unlockedStopSteps: {},
     releasedStopSteps: {},
     activeStopOrder: null,
-    activeGoldenFlipBox: null,
     checkInState: createDefaultCheckInState()
   };
 }
@@ -1364,14 +1103,26 @@ function validatePhoneByCountry(code, rawInput) {
   }
 
   if (code === "+91") {
-    return { valid: clean.length === 10, clean, message: "India phone number must be 10 digits." };
+    return {
+      valid: clean.length === 10,
+      clean,
+      message: "India phone number must be 10 digits."
+    };
   }
 
   if (code === "+1") {
-    return { valid: clean.length === 10, clean, message: "US/Canada phone number must be 10 digits." };
+    return {
+      valid: clean.length === 10,
+      clean,
+      message: "US/Canada phone number must be 10 digits."
+    };
   }
 
-  return { valid: clean.length >= 7 && clean.length <= 15, clean, message: "Invalid phone number length." };
+  return {
+    valid: clean.length >= 7 && clean.length <= 15,
+    clean,
+    message: "Invalid phone number length."
+  };
 }
 
 function buildFullPhone(code, cleanDigits) {
@@ -1410,7 +1161,6 @@ function saveCurrentProfile() {
     unlockedStopSteps: state.unlockedStopSteps && typeof state.unlockedStopSteps === "object" ? state.unlockedStopSteps : {},
     releasedStopSteps: state.releasedStopSteps && typeof state.releasedStopSteps === "object" ? state.releasedStopSteps : {},
     activeStopOrder: state.activeStopOrder || null,
-    activeGoldenFlipBox: state.activeGoldenFlipBox || null,
     checkInState: normalizeCheckInState(state.checkInState)
   };
 }
@@ -1431,7 +1181,6 @@ function loadProfileIntoState(fullPhone) {
   state.unlockedStopSteps = prof.unlockedStopSteps && typeof prof.unlockedStopSteps === "object" ? { ...prof.unlockedStopSteps } : {};
   state.releasedStopSteps = prof.releasedStopSteps && typeof prof.releasedStopSteps === "object" ? { ...prof.releasedStopSteps } : {};
   state.activeStopOrder = prof.activeStopOrder || null;
-  state.activeGoldenFlipBox = prof.activeGoldenFlipBox || null;
   state.checkInState = normalizeCheckInState(prof.checkInState);
   applyUserOrderAssignment();
   syncCheckInProgressWithOrders();
@@ -1447,7 +1196,6 @@ function resetGuestViewState() {
   state.unlockedStopSteps = {};
   state.releasedStopSteps = {};
   state.activeStopOrder = null;
-  state.activeGoldenFlipBox = null;
   state.checkInState = createDefaultCheckInState();
   state.paymentPickerOpen = false;
   state.session.loggedIn = false;
@@ -1487,10 +1235,18 @@ function loadLocal() {
       return;
     }
     const p = JSON.parse(raw);
-    if (Array.isArray(p.products) && p.products.length > 0) state.products = p.products;
-    if (p.assignedOrdersMap && typeof p.assignedOrdersMap === "object") state.assignedOrdersMap = p.assignedOrdersMap;
-    if (p.userProfilesMap && typeof p.userProfilesMap === "object") state.userProfilesMap = p.userProfilesMap;
-    if (p.supportConfig && typeof p.supportConfig === "object") state.supportConfig = { ...state.supportConfig, ...p.supportConfig };
+    if (Array.isArray(p.products) && p.products.length > 0) {
+      state.products = p.products;
+    }
+    if (p.assignedOrdersMap && typeof p.assignedOrdersMap === "object") {
+      state.assignedOrdersMap = p.assignedOrdersMap;
+    }
+    if (p.userProfilesMap && typeof p.userProfilesMap === "object") {
+      state.userProfilesMap = p.userProfilesMap;
+    }
+    if (p.supportConfig && typeof p.supportConfig === "object") {
+      state.supportConfig = { ...state.supportConfig, ...p.supportConfig };
+    }
     if (p.session && typeof p.session === "object") {
       state.session = {
         ...state.session,
@@ -1731,8 +1487,9 @@ function renderTopAndDrawer() {
           .join("")
       : "No history yet.";
   }
+}
 
-  const menuBtnEl = document.getElementById("menu3LineBtn");
+const menuBtnEl = document.getElementById("menu3LineBtn");
   if (menuBtnEl) {
     menuBtnEl.style.position = "relative";
     let badgeEl = document.getElementById("rsMenuNotifBadge");
@@ -1747,7 +1504,6 @@ function renderTopAndDrawer() {
     badgeEl.textContent = String(count);
     badgeEl.style.display = count > 0 ? "inline-flex" : "none";
   }
-}
 
 function renderMainSections() {
   const filtered =
@@ -1778,6 +1534,7 @@ function renderMainSections() {
             </div>
           </article>
         `;
+
       })
       .join("");
   }
@@ -1840,9 +1597,11 @@ function renderSnatchDedicatedPage() {
 
     body.innerHTML = `
       <div style="font-size:12px; color:#6b7280; margin-bottom:8px;">Home &gt; Daily Check-In</div>
+
       <div style="position:relative; border-radius:14px; overflow:hidden; min-height:175px; display:flex; align-items:center; justify-content:center; text-align:center; background:linear-gradient(120deg, rgba(12,23,42,0.58), rgba(198,156,83,0.42)), url('${state.products[1]?.image || FALLBACK_IMG}') center/cover; margin-bottom:14px; padding:20px;">
         <h1 style="font-size:32px; font-weight:900; color:#ffffff; text-shadow:0 4px 18px rgba(0,0,0,0.45); margin:0;">Daily Check In</h1>
       </div>
+
       <div style="background:#ffffff; border:1px solid #e5e7eb; border-radius:12px; padding:14px 16px; margin-bottom:16px;">
         <div style="display:flex; justify-content:space-between; align-items:center; font-size:13px; font-weight:700; color:#111827; margin-bottom:8px;">
           <span>Complete ${CHECKIN_UNLOCK_ORDER_TARGET} orders to unlock check-in rewards</span>
@@ -1852,6 +1611,7 @@ function renderSnatchDedicatedPage() {
           <div style="width:${progressPct}%; height:100%; background:linear-gradient(90deg,#1d4ed8,#d4a349); transition:width 0.3s ease;"></div>
         </div>
       </div>
+
       <div style="background:linear-gradient(165deg,#071326 0%,#0d2547 55%,#071122 100%); border-radius:18px; padding:18px 14px 16px; color:#fff; border:1px solid rgba(250,204,21,0.32); box-shadow:0 12px 28px rgba(7,19,38,0.22);">
         <div style="text-align:center; margin-bottom:14px;">
           <div style="display:inline-block; background:rgba(255,255,255,0.08); border:1px solid rgba(250,204,21,0.35); border-radius:999px; padding:7px 14px; font-size:12.5px; font-weight:700; color:#f8fafc;">
@@ -1863,6 +1623,7 @@ function renderSnatchDedicatedPage() {
             </span>
           </div>
         </div>
+
         <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; margin-bottom:12px;">
           ${firstSixDays
             .map((d) => {
@@ -1873,17 +1634,26 @@ function renderSnatchDedicatedPage() {
                 <button
                   type="button"
                   data-checkin-day="${d.day}"
-                  style="background:#ffffff; color:#0b1930; border:${isAvail ? "2.5px solid #facc15" : "2px solid #1e3a8a"}; border-radius:14px; padding:10px 8px; text-align:center; cursor:${isAvail ? "pointer" : "default"};"
+                  style="background:#ffffff; color:#0b1930; border:${isAvail ? "2.5px solid #facc15" : "2px solid #1e3a8a"}; border-radius:14px; padding:10px 8px; text-align:center; cursor:${isAvail ? "pointer" : "default"}; box-shadow:${isAvail ? "0 0 0 3px rgba(250,204,21,0.28)" : "none"}; transition:transform 0.15s ease;"
                 >
-                  <div style="background:linear-gradient(90deg,#0c2344,#173b6c); color:#fff; font-size:12px; font-weight:800; padding:4px 8px; border-radius:8px; margin-bottom:8px;">${d.label}</div>
-                  <div style="font-size:20px; line-height:1.1; margin-bottom:4px;">${isClaimed ? "✅" : "📅"} 🪙</div>
-                  <div style="font-size:16px; font-weight:900; color:#09162b; margin-bottom:3px;">৳${d.amount.toLocaleString("en-US")}</div>
-                  <div style="font-size:10.5px; font-weight:800; color:${isClaimed ? "#15803d" : isAvail ? "#b45309" : "#64748b"};">${isClaimed ? "Claimed" : isAvail ? "Tap to Claim" : "Locked"}</div>
+                  <div style="background:linear-gradient(90deg,#0c2344,#173b6c); color:#fff; font-size:12px; font-weight:800; padding:4px 8px; border-radius:8px; margin-bottom:8px;">
+                    ${d.label}
+                  </div>
+                  <div style="font-size:20px; line-height:1.1; margin-bottom:4px;">
+                    ${isClaimed ? "✅" : "📅"} 🪙
+                  </div>
+                  <div style="font-size:16px; font-weight:900; color:#09162b; margin-bottom:3px;">
+                    ৳${d.amount.toLocaleString("en-US")}
+                  </div>
+                  <div style="font-size:10.5px; font-weight:800; color:${isClaimed ? "#15803d" : isAvail ? "#b45309" : "#64748b"};">
+                    ${isClaimed ? "Claimed" : isAvail ? "Tap to Claim" : "Locked"}
+                  </div>
                 </button>
               `;
             })
             .join("")}
         </div>
+
         <button
           type="button"
           data-checkin-day="${seventhDay.day}"
@@ -1896,22 +1666,39 @@ function renderSnatchDedicatedPage() {
             </div>
             <div>
               <div style="font-size:11px; color:#cbd5e1;">After working for 7 consecutive days</div>
-              <div style="display:inline-block; background:#17345c; border:1px solid rgba(250,204,21,0.45); border-radius:999px; padding:3px 10px; font-size:11.5px; font-weight:800; color:#fff; margin-top:3px;">Sign-in Bonus</div>
-              <div style="font-size:24px; font-weight:900; color:#facc15; line-height:1.15; margin-top:4px;">৳${seventhDay.amount.toLocaleString("en-US")}</div>
+              <div style="display:inline-block; background:#17345c; border:1px solid rgba(250,204,21,0.45); border-radius:999px; padding:3px 10px; font-size:11.5px; font-weight:800; color:#fff; margin-top:3px;">
+                Sign-in Bonus
+              </div>
+              <div style="font-size:24px; font-weight:900; color:#facc15; line-height:1.15; margin-top:4px;">
+                ৳${seventhDay.amount.toLocaleString("en-US")}
+              </div>
             </div>
           </div>
+
           <div style="text-align:right;">
-            <div style="background:#facc15; color:#091426; font-size:10px; font-weight:900; padding:4px 8px; border-radius:8px; margin-bottom:6px;">EXTRA BONUS!</div>
-            <div style="font-size:11px; font-weight:800; color:${day7Status.status === "claimed" ? "#86efac" : day7Status.status === "available" ? "#facc15" : "#cbd5e1"};">${day7Status.status === "claimed" ? "Claimed" : day7Status.status === "available" ? "Tap to Claim" : "Locked"}</div>
+            <div style="background:#facc15; color:#091426; font-size:10px; font-weight:900; padding:4px 8px; border-radius:8px; margin-bottom:6px;">
+              EXTRA BONUS!
+            </div>
+            <div style="font-size:11px; font-weight:800; color:${day7Status.status === "claimed" ? "#86efac" : day7Status.status === "available" ? "#facc15" : "#cbd5e1"};">
+              ${day7Status.status === "claimed" ? "Claimed" : day7Status.status === "available" ? "Tap to Claim" : "Locked"}
+            </div>
           </div>
         </button>
+
+        <div style="margin-top:12px; text-align:center; font-size:11.5px; color:#e2e8f0; background:rgba(255,255,255,0.06); border-radius:8px; padding:8px 10px;">
+          💡 Work regularly, claim daily bonuses, and keep winning big rewards!
+        </div>
       </div>
+
       <button type="button" class="btn btn-outline" id="backToQueueBtn" style="width:100%; margin-top:14px;">Back to Snatch Queue</button>
     `;
 
     document.getElementById("backToQueueBtn")?.addEventListener("click", () => switchToSnatchPage("queue"));
     body.querySelectorAll("[data-checkin-day]").forEach((btn) => {
-      btn.addEventListener("click", () => claimDailyCheckInDay(Number(btn.dataset.checkinDay || 0)));
+      btn.addEventListener("click", () => {
+        const dayNum = Number(btn.dataset.checkinDay || 0);
+        claimDailyCheckInDay(dayNum);
+      });
     });
     return;
   }
@@ -1932,6 +1719,7 @@ function renderSnatchDedicatedPage() {
         </div>
         <span style="font-size:28px;">&#128091;</span>
       </div>
+
       <div style="font-weight:700; font-size:13px; margin-bottom:8px;">Payment Method</div>
       <button
         type="button"
@@ -1940,10 +1728,13 @@ function renderSnatchDedicatedPage() {
       >
         <div>
           <div style="font-weight:700; font-size:15px; color:#111827;">${escapeHtml(methodTitle)}</div>
-          <div style="color:#4b5563; font-size:13px; margin-top:2px;">${hasAddress ? escapeHtml(state.session.bindAddress) : "Tap to choose bKash, Nagad, Rocket, Upay, or Bank"}</div>
+          <div style="color:#4b5563; font-size:13px; margin-top:2px;">${
+            hasAddress ? escapeHtml(state.session.bindAddress) : "Tap to choose bKash, Nagad, Rocket, Upay, or Bank"
+          }</div>
         </div>
         <span style="color:#111827; font-weight:800; font-size:16px;">${hasMethod ? "&#10003;" : "&#9662;"}</span>
       </button>
+
       ${
         state.paymentPickerOpen
           ? `
@@ -1952,32 +1743,58 @@ function renderSnatchDedicatedPage() {
               <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin-bottom:12px;">
                 ${PAYMENT_METHODS.map(
                   (m) => `
-                    <button type="button" class="btn ${state.session.bindMethod === m.value ? "btn-navy" : "btn-outline"}" data-pick-method="${m.value}" style="padding:10px 8px;">${m.label}</button>
+                    <button
+                      type="button"
+                      class="btn ${state.session.bindMethod === m.value ? "btn-navy" : "btn-outline"}"
+                      data-pick-method="${m.value}"
+                      style="padding:10px 8px;"
+                    >
+                      ${m.label}
+                    </button>
                   `
                 ).join("")}
               </div>
               <label style="display:block; font-weight:700; font-size:12px; margin-bottom:6px;">Account / Wallet Number</label>
               <div style="display:flex; gap:8px;">
-                <input type="text" id="inlineBindAddrInput" class="input" value="${escapeHtml(state.session.bindAddress || "")}" placeholder="Enter account number" />
+                <input
+                  type="text"
+                  id="inlineBindAddrInput"
+                  class="input"
+                  value="${escapeHtml(state.session.bindAddress || "")}"
+                  placeholder="Enter account number"
+                />
                 <button type="button" class="btn btn-navy" id="saveInlinePaymentBtn">Save</button>
               </div>
             </div>
           `
           : ""
       }
+
       <form id="pagePayOutForm">
         <label style="display:block; font-weight:700; font-size:13px; margin-bottom:6px;">Pay Out Amount</label>
-        <input type="number" id="pagePayOutAmt" class="input" step="0.01" min="0.01" max="${bal}" required placeholder="Enter amount (Max: ${bal.toFixed(2)} taka)" style="margin-bottom:14px;" />
+        <input
+          type="number"
+          id="pagePayOutAmt"
+          class="input"
+          step="0.01"
+          min="0.01"
+          max="${bal}"
+          required
+          placeholder="Enter amount (Max: ${bal.toFixed(2)} taka)"
+          style="margin-bottom:14px;"
+        />
         <button type="submit" style="width:100%; background:#090b10; color:#fff; border:none; border-radius:8px; padding:15px; font-size:15px; font-weight:700; cursor:pointer;">Pay Out</button>
       </form>
       <button type="button" class="btn btn-outline" id="backToQueueBtn" style="width:100%; margin-top:12px;">Back to Snatch Queue</button>
     `;
 
     document.getElementById("backToQueueBtn")?.addEventListener("click", () => switchToSnatchPage("queue"));
+
     document.getElementById("selectPaymentMethodBtn")?.addEventListener("click", () => {
       state.paymentPickerOpen = !state.paymentPickerOpen;
       renderSnatchDedicatedPage();
     });
+
     body.querySelectorAll("[data-pick-method]").forEach((btn) => {
       btn.addEventListener("click", () => {
         state.session.bindMethod = btn.dataset.pickMethod || "";
@@ -1988,10 +1805,15 @@ function renderSnatchDedicatedPage() {
         renderSnatchDedicatedPage();
       });
     });
+
     document.getElementById("saveInlinePaymentBtn")?.addEventListener("click", () => {
       const addrVal = String(document.getElementById("inlineBindAddrInput")?.value || "").trim();
-      if (!state.session.bindMethod) return showToast("Select a payment method first.");
-      if (!addrVal) return showToast("Enter account or wallet number.");
+      if (!state.session.bindMethod) {
+        return showToast("Select a payment method first.");
+      }
+      if (!addrVal) {
+        return showToast("Enter account or wallet number.");
+      }
       state.session.bindAddress = addrVal;
       state.paymentPickerOpen = false;
       addHistory(`Bound ${getPaymentMethodLabel(state.session.bindMethod)}: ${addrVal}`);
@@ -2001,19 +1823,30 @@ function renderSnatchDedicatedPage() {
       renderSnatchDedicatedPage();
       showToast("Payment method saved.");
     });
+
     document.getElementById("pagePayOutForm")?.addEventListener("submit", (e) => {
       e.preventDefault();
-      if (!isBatchCompleted()) return showToast(`Complete all ${state.targetCount} orders first (${state.completedStep}/${state.targetCount}).`);
+      if (!isBatchCompleted()) {
+        return showToast(`Complete all ${state.targetCount} orders first (${state.completedStep}/${state.targetCount}).`);
+      }
       if (!state.session.bindMethod || !String(state.session.bindAddress || "").trim()) {
         state.paymentPickerOpen = true;
         renderSnatchDedicatedPage();
         return showToast("Please select a payment method and account number.");
       }
+
       const currentBalance = roundMoney(state.session.balance || 0);
       const amt = roundMoney(document.getElementById("pagePayOutAmt").value || 0);
-      if (currentBalance <= 0) return showToast("Your balance is 0.00 taka. You cannot pay out.");
-      if (amt <= 0) return showToast("Enter a valid amount.");
-      if (amt > currentBalance) return showToast(`Cannot pay out more than balance (${currentBalance.toFixed(2)} taka).`);
+
+      if (currentBalance <= 0) {
+        return showToast("Your balance is 0.00 taka. You cannot pay out.");
+      }
+      if (amt <= 0) {
+        return showToast("Enter a valid amount.");
+      }
+      if (amt > currentBalance) {
+        return showToast(`Cannot pay out more than balance (${currentBalance.toFixed(2)} taka).`);
+      }
 
       state.session.balance = roundMoney(currentBalance - amt);
       state.outOfFunds = roundMoney(Number(state.outOfFunds || 0) + amt);
@@ -2042,6 +1875,7 @@ function renderSnatchDedicatedPage() {
   if (state.snatchSubMode === "contact") {
     const cleanWa = String(state.supportConfig.whatsappNumber || "").replace(/\D/g, "");
     const tgUrl = getConfiguredTelegramUrl();
+
     body.innerHTML = `
       <div style="font-size:12px; color:#6b7280; margin-bottom:8px;">Snatch Orders &gt; Contact Us</div>
       <div style="position:relative; border-radius:10px; overflow:hidden; min-height:200px; display:grid; place-items:center; text-align:center; color:#fff; background:linear-gradient(rgba(30,27,24,0.58),rgba(30,27,24,0.68)), url('${state.products[3]?.image || FALLBACK_IMG}') center/cover; padding:22px; margin-bottom:18px;">
@@ -2050,6 +1884,7 @@ function renderSnatchDedicatedPage() {
           <p style="font-size:13px;">Reach our official Telegram and WhatsApp support channels configured in Control Panel.</p>
         </div>
       </div>
+
       <h3 style="font-size:17px; font-weight:800; margin-bottom:12px;">Knowledge Base</h3>
       <a href="${escapeHtml(tgUrl)}" target="_blank" rel="noopener noreferrer" style="display:flex; align-items:center; justify-content:center; gap:10px; width:100%; background:#fff; border:1px solid #111; border-radius:6px; padding:15px; margin-bottom:12px; font-weight:700;">
         <span style="width:30px; height:30px; border-radius:50%; background:#111; color:#fff; display:inline-grid; place-items:center;">&#9992;</span>
@@ -2076,10 +1911,16 @@ function renderSnatchDedicatedPage() {
   body.innerHTML = `
     <div style="font-size:12px; color:#6b7280; margin-bottom:6px;">Home &gt; Snatch Orders</div>
     <h1 style="font-size:28px; font-weight:800; color:#111827; margin-bottom:14px;">Royal Sunstone Order</h1>
+
     <div class="tab-strip">
-      <button type="button" class="tab-btn ${state.snatchTab === "collection" ? "active" : ""}" id="sTabCol">Collection (${state.targetCount})</button>
-      <button type="button" class="tab-btn ${state.snatchTab === "description" ? "active" : ""}" id="sTabDesc">Description</button>
+      <button type="button" class="tab-btn ${state.snatchTab === "collection" ? "active" : ""}" id="sTabCol">
+        Collection (${state.targetCount})
+      </button>
+      <button type="button" class="tab-btn ${state.snatchTab === "description" ? "active" : ""}" id="sTabDesc">
+        Description
+      </button>
     </div>
+
     <div>
       ${visibleItems
         .map(
@@ -2087,10 +1928,18 @@ function renderSnatchDedicatedPage() {
             <div class="queue-row">
               <div class="queue-left">
                 <span class="queue-num">${item.queueIndex}</span>
-                <img src="${item.image || FALLBACK_IMG}" alt="${escapeHtml(item.name)}" class="queue-thumb" onerror="this.onerror=null;this.src='${FALLBACK_IMG}';" />
+                <img
+                  src="${item.image || FALLBACK_IMG}"
+                  alt="${escapeHtml(item.name)}"
+                  class="queue-thumb"
+                  onerror="this.onerror=null;this.src='${FALLBACK_IMG}';"
+                />
                 <div>
                   <div style="font-weight:700; font-size:14px; color:#111827;">${escapeHtml(item.name)}</div>
-                  <div style="font-size:12px; color:#4b5563; margin-top:3px;">&#9733; ${escapeHtml(item.reviews)} ${item.queueIndex <= state.completedStep ? ` &bull; <strong style="color:#15803d;">Confirmed</strong>` : ""}</div>
+                  <div style="font-size:12px; color:#4b5563; margin-top:3px;">
+                    &#9733; ${escapeHtml(item.reviews)}
+                    ${item.queueIndex <= state.completedStep ? ` &bull; <strong style="color:#15803d;">Confirmed</strong>` : ""}
+                  </div>
                 </div>
               </div>
               <span style="font-size:20px; color:#6b7280;">&rsaquo;</span>
@@ -2099,28 +1948,50 @@ function renderSnatchDedicatedPage() {
         )
         .join("")}
     </div>
+
     <div style="padding:12px 6px; font-size:12px; color:#4b5563; background:#f9fafb; border-bottom:1px solid #eceef2;">
       Progress: <strong>${state.completedStep} / ${state.targetCount}</strong> &bull;
       Profit: <strong>${roundMoney(state.dailyProfit).toFixed(2)} / ${roundMoney(state.targetProfit).toFixed(2)} taka</strong> &bull;
       Test Credit: <strong>${roundMoney(state.testCredit).toFixed(2)} taka</strong> &bull;
       Wallet: <strong>${currentBal.toFixed(2)} taka</strong>
     </div>
+
     ${
       isBatchCompleted()
-        ? `<div style="background:#f0fdf4; border:1px solid #86efac; color:#166534; border-radius:10px; padding:12px 14px; margin-top:14px; font-size:13px; font-weight:700;">All ${state.targetCount} orders completed! Total profit ${roundMoney(state.dailyProfit).toFixed(2)} taka added. You can now Pay Out.</div>`
+        ? `
+          <div style="background:#f0fdf4; border:1px solid #86efac; color:#166534; border-radius:10px; padding:12px 14px; margin-top:14px; font-size:13px; font-weight:700;">
+            All ${state.targetCount} orders completed! Total profit ${roundMoney(state.dailyProfit).toFixed(2)} taka added. You can now Pay Out.
+          </div>
+        `
         : ""
     }
+
     ${
       insufficientBalance
-        ? `<div class="balance-warning-box">Insufficient fund to confirm Order #${nextStep}. Required: ${requiredForNext.toFixed(2)} taka, Available (Test Credit + Wallet): ${usableFunds.toFixed(2)} taka.</div>`
+        ? `
+          <div class="balance-warning-box">
+            Insufficient fund to confirm Order #${nextStep}. Required: ${requiredForNext.toFixed(2)} taka, Available (Test Credit + Wallet): ${usableFunds.toFixed(2)} taka.
+          </div>
+        `
         : ""
     }
+
     <div class="action-pair">
       <button type="button" class="btn btn-purple" id="sAccBtn">Account Details</button>
       <button type="button" class="btn btn-purple" id="sRecBtn">Order Record</button>
     </div>
-    <button type="button" class="start-batch-btn ${insufficientBalance ? "locked" : ""}" id="sStartBtn" ${state.completedStep >= state.targetCount || state.isProcessingOrder ? "disabled" : ""}>
-      ${state.completedStep >= state.targetCount ? `Completed ${state.targetCount} / ${state.targetCount} (Ready to Pay Out)` : `Start ${nextStep} / ${state.targetCount}`}
+
+    <button
+      type="button"
+      class="start-batch-btn ${insufficientBalance ? "locked" : ""}"
+      id="sStartBtn"
+      ${state.completedStep >= state.targetCount || state.isProcessingOrder ? "disabled" : ""}
+    >
+      ${
+        state.completedStep >= state.targetCount
+          ? `Completed ${state.targetCount} / ${state.targetCount} (Ready to Pay Out)`
+          : `Start ${nextStep} / ${state.targetCount}`
+      }
     </button>
   `;
 
@@ -2165,11 +2036,13 @@ function openPhoneAuthModal() {
       </div>
       <button type="button" id="modalCloseX" class="rs-auth-close" aria-label="Close">&times;</button>
     </div>
+
     <div class="rs-auth-body">
       <div class="rs-auth-tabs" role="tablist">
         <button type="button" id="rsTabLogin" class="rs-auth-tab-btn active">Sign In</button>
         <button type="button" id="rsTabRegister" class="rs-auth-tab-btn">Create Account</button>
       </div>
+
       <form id="mLoginForm">
         <div class="rs-field-group">
           <label class="rs-field-label" for="mLoginPhone">Phone Number</label>
@@ -2182,6 +2055,7 @@ function openPhoneAuthModal() {
             <input type="tel" id="mLoginPhone" class="rs-phone-input" required placeholder="017XXXXXXXX" />
           </div>
         </div>
+
         <div class="rs-field-group">
           <label class="rs-field-label" for="mLoginPass">Password</label>
           <div class="rs-input-wrap">
@@ -2189,14 +2063,21 @@ function openPhoneAuthModal() {
             <button type="button" class="rs-eye-btn" data-toggle-pass="mLoginPass">Show</button>
           </div>
         </div>
+
         <button type="submit" class="rs-submit-primary">Sign In</button>
-        <div class="rs-auth-switch-note">New member? <button type="button" id="rsGoRegister" class="rs-auth-link-btn">Register now</button></div>
+
+        <div class="rs-auth-switch-note">
+          New member?
+          <button type="button" id="rsGoRegister" class="rs-auth-link-btn">Register now</button>
+        </div>
       </form>
+
       <form id="mRegForm" style="display:none;">
         <div class="rs-field-group">
           <label class="rs-field-label" for="mRegName">Full Name</label>
           <input type="text" id="mRegName" class="rs-modern-input" required placeholder="Enter customer full name" />
         </div>
+
         <div class="rs-field-group">
           <label class="rs-field-label" for="mRegPhone">Phone Number</label>
           <div class="rs-phone-box">
@@ -2208,6 +2089,7 @@ function openPhoneAuthModal() {
             <input type="tel" id="mRegPhone" class="rs-phone-input" required placeholder="017XXXXXXXX" />
           </div>
         </div>
+
         <div class="rs-field-group">
           <label class="rs-field-label" for="mRegPass">Password</label>
           <div class="rs-input-wrap">
@@ -2215,6 +2097,7 @@ function openPhoneAuthModal() {
             <button type="button" class="rs-eye-btn" data-toggle-pass="mRegPass">Show</button>
           </div>
         </div>
+
         <div class="rs-field-group">
           <label class="rs-field-label" for="mRegConfirmPass">Confirm Password</label>
           <div class="rs-input-wrap">
@@ -2222,13 +2105,21 @@ function openPhoneAuthModal() {
             <button type="button" class="rs-eye-btn" data-toggle-pass="mRegConfirmPass">Show</button>
           </div>
         </div>
+
         <button type="submit" class="rs-submit-gold">Create Account</button>
-        <div class="rs-auth-switch-note">Already registered? <button type="button" id="rsGoLogin" class="rs-auth-link-btn">Sign in</button></div>
+
+        <div class="rs-auth-switch-note">
+          Already registered?
+          <button type="button" id="rsGoLogin" class="rs-auth-link-btn">Sign in</button>
+        </div>
       </form>
     </div>
   `;
 
-  if (typeof populateAllCountrySelects === "function") populateAllCountrySelects(box);
+  if (typeof populateAllCountrySelects === "function") {
+    populateAllCountrySelects(box);
+  }
+
   backdrop.classList.add("open");
 
   const loginForm = document.getElementById("mLoginForm");
@@ -2243,7 +2134,9 @@ function openPhoneAuthModal() {
     regForm.style.display = isReg ? "block" : "none";
     tabLogin.classList.toggle("active", !isReg);
     tabRegister.classList.toggle("active", isReg);
-    if (heading) heading.textContent = isReg ? "Create Account" : "Sign In";
+    if (heading) {
+      heading.textContent = isReg ? "Create Account" : "Sign In";
+    }
   }
 
   tabLogin?.addEventListener("click", () => setAuthMode("login"));
@@ -2268,11 +2161,21 @@ function openPhoneAuthModal() {
 
   const handleLogin = (code, rawPhone, pass) => {
     const check = validatePhoneByCountry(code, rawPhone);
-    if (!check.valid) return showToast(check.message);
+    if (!check.valid) {
+      showToast(check.message);
+      return;
+    }
     const fullPhone = buildFullPhone(code, check.clean);
     const existing = state.userProfilesMap[fullPhone];
-    if (!existing) return showToast("Account not found. Please register first.");
-    if (existing.password && existing.password !== pass) return showToast("Incorrect password.");
+
+    if (!existing) {
+      showToast("Account not found. Please register first.");
+      return;
+    }
+    if (existing.password && existing.password !== pass) {
+      showToast("Incorrect password.");
+      return;
+    }
 
     state.session.loggedIn = true;
     state.session.name = existing.name || "Member";
@@ -2281,7 +2184,6 @@ function openPhoneAuthModal() {
     state.session.fullPhone = fullPhone;
 
     loadProfileIntoState(fullPhone);
-    initGoldenFlipBoxFirebaseListener();
     syncCustomerDirectoryToFirebase();
     addHistory(`Login: ${state.session.name} (${fullPhone})`);
     saveLocal();
@@ -2294,15 +2196,35 @@ function openPhoneAuthModal() {
 
   const handleRegister = (code, rawPhone, pass, confirmPass, customerName) => {
     const cleanName = String(customerName || "").trim();
-    if (!cleanName) return showToast("Please enter your full name.");
+    if (!cleanName) {
+      showToast("Please enter your full name.");
+      return;
+    }
+
     const check = validatePhoneByCountry(code, rawPhone);
-    if (!check.valid) return showToast(check.message);
-    if (pass !== confirmPass) return showToast("Password and Confirm Password do not match.");
+    if (!check.valid) {
+      showToast(check.message);
+      return;
+    }
+
+    if (pass !== confirmPass) {
+      showToast("Password and Confirm Password do not match.");
+      return;
+    }
 
     const fullPhone = buildFullPhone(code, check.clean);
-    if (isPhoneAlreadyRegistered(fullPhone, check.clean)) return showToast("Already registered with this phone number.");
+    if (isPhoneAlreadyRegistered(fullPhone, check.clean)) {
+      showToast("Already registered with this phone number.");
+      return;
+    }
 
-    state.userProfilesMap[fullPhone] = createFreshProfile(fullPhone, pass, NEW_USER_STARTING_BALANCE, cleanName);
+    state.userProfilesMap[fullPhone] = createFreshProfile(
+      fullPhone,
+      pass,
+      NEW_USER_STARTING_BALANCE,
+      cleanName
+    );
+
     state.session.loggedIn = true;
     state.session.name = cleanName;
     state.session.countryCode = code;
@@ -2310,7 +2232,6 @@ function openPhoneAuthModal() {
     state.session.fullPhone = fullPhone;
 
     loadProfileIntoState(fullPhone);
-    initGoldenFlipBoxFirebaseListener();
     syncCustomerDirectoryToFirebase();
     addHistory(`Register: ${cleanName} (${fullPhone})`);
     saveLocal();
@@ -2323,7 +2244,11 @@ function openPhoneAuthModal() {
 
   loginForm?.addEventListener("submit", (e) => {
     e.preventDefault();
-    handleLogin(document.getElementById("mLoginCode").value, document.getElementById("mLoginPhone").value, document.getElementById("mLoginPass").value);
+    handleLogin(
+      document.getElementById("mLoginCode").value,
+      document.getElementById("mLoginPhone").value,
+      document.getElementById("mLoginPass").value
+    );
   });
 
   regForm?.addEventListener("submit", (e) => {
@@ -2351,11 +2276,26 @@ function openAccountDetailsModal() {
     </div>
     <div style="padding:22px;">
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:18px 24px; margin-bottom:22px;">
-        <div><div style="font-size:12px; color:#4b5563;">Available Balance</div><div style="font-size:17px; font-weight:700;">${bal.toFixed(2)} taka</div></div>
-        <div><div style="font-size:12px; color:#4b5563;">Daily Profit</div><div style="font-size:17px; font-weight:700;">${profit.toFixed(2)} taka</div></div>
-        <div><div style="font-size:12px; color:#4b5563;">Out of funds</div><div style="font-size:17px; font-weight:700;">${outAmt.toFixed(2)} taka</div></div>
-        <div><div style="font-size:12px; color:#4b5563;">Current Digging Order</div><div style="font-size:17px; font-weight:700;">${state.completedStep} / ${state.targetCount}</div></div>
-        <div><div style="font-size:12px; color:#4b5563;">Test Credit</div><div style="font-size:17px; font-weight:700;">${creditAmt.toLocaleString("en-US", { minimumFractionDigits: 2 })} taka</div></div>
+        <div>
+          <div style="font-size:12px; color:#4b5563;">Available Balance</div>
+          <div style="font-size:17px; font-weight:700;">${bal.toFixed(2)} taka</div>
+        </div>
+        <div>
+          <div style="font-size:12px; color:#4b5563;">Daily Profit</div>
+          <div style="font-size:17px; font-weight:700;">${profit.toFixed(2)} taka</div>
+        </div>
+        <div>
+          <div style="font-size:12px; color:#4b5563;">Out of funds</div>
+          <div style="font-size:17px; font-weight:700;">${outAmt.toFixed(2)} taka</div>
+        </div>
+        <div>
+          <div style="font-size:12px; color:#4b5563;">Current Digging Order</div>
+          <div style="font-size:17px; font-weight:700;">${state.completedStep} / ${state.targetCount}</div>
+        </div>
+        <div>
+          <div style="font-size:12px; color:#4b5563;">Test Credit</div>
+          <div style="font-size:17px; font-weight:700;">${creditAmt.toLocaleString("en-US", { minimumFractionDigits: 2 })} taka</div>
+        </div>
       </div>
       <button type="button" class="btn btn-navy" id="accCloseBtn" style="width:100%; padding:13px; font-size:15px;">Close</button>
     </div>
@@ -2404,9 +2344,6 @@ function bindEvents() {
   bindEvents._bound = true;
 
   loadLocal();
-  if (state.session.loggedIn) {
-    initGoldenFlipBoxFirebaseListener();
-  }
 
   const drawer = document.getElementById("sideDrawer");
   const backdrop = document.getElementById("drawerBackdrop");
@@ -2474,8 +2411,11 @@ function bindEvents() {
   };
 
   document.getElementById("topAuthBtn")?.addEventListener("click", () => {
-    if (state.session.loggedIn) handleLogoutAction();
-    else openPhoneAuthModal();
+    if (state.session.loggedIn) {
+      handleLogoutAction();
+    } else {
+      openPhoneAuthModal();
+    }
   });
 
   document.getElementById("topSnatchBtn")?.addEventListener("click", () => requireLogin(() => switchToSnatchPage("queue")));
@@ -2533,12 +2473,25 @@ function bindEvents() {
 
   document.getElementById("changePassForm")?.addEventListener("submit", (e) => {
     e.preventDefault();
-    if (!state.session.loggedIn || !state.session.fullPhone) return showToast("Please login first.");
+    if (!state.session.loggedIn || !state.session.fullPhone) {
+      showToast("Please login first.");
+      return;
+    }
+
     const prof = state.userProfilesMap[state.session.fullPhone];
     const currentInput = document.getElementById("currentPassField")?.value || "";
     const newPass = document.getElementById("newPassField")?.value || "";
-    if (!prof || prof.password !== currentInput) return showToast("Current password is incorrect.");
-    if (newPass.length < 6) return showToast("New password must be at least 6 characters.");
+
+    if (!prof || prof.password !== currentInput) {
+      showToast("Current password is incorrect.");
+      return;
+    }
+
+    if (newPass.length < 6) {
+      showToast("New password must be at least 6 characters.");
+      return;
+    }
+
     prof.password = newPass;
     e.target.reset();
     addHistory("Password changed");
@@ -2567,6 +2520,8 @@ function bindEvents() {
 
 function enhanceControlPanelPayoutsAndBonus() {
   const headings = Array.from(document.querySelectorAll("h1, h2, h3, h4, label, button"));
+
+  // 1. Add Bonus button beside Add Balance button if present in control panel
   const addBalBtn = headings.find((el) => {
     if (el.tagName !== "BUTTON" && !el.classList.contains("btn")) return false;
     const t = (el.textContent || "").trim().toLowerCase();
@@ -2581,13 +2536,25 @@ function enhanceControlPanelPayoutsAndBonus() {
     bonusBtn.textContent = "Add Bonus";
     bonusBtn.style.marginLeft = "8px";
     bonusBtn.addEventListener("click", () => {
-      const container = addBalBtn.closest("form, .card, .panel, section, div") || document.body;
-      const phoneInput = container.querySelector("input[type='tel'], input[placeholder*='phone' i], input[name*='phone' i], select[name*='user' i], select[name*='customer' i]");
-      const amtInput = container.querySelector("input[type='number'], input[placeholder*='amount' i], input[name*='amount' i]");
-      const phoneKey = normalizePhone(phoneInput ? String(phoneInput.value || "").trim() : "");
+      const container =
+        addBalBtn.closest("form, .card, .panel, section, div") || document.body;
+      const phoneInput = container.querySelector(
+        "input[type='tel'], input[placeholder*='phone' i], input[name*='phone' i], select[name*='user' i], select[name*='customer' i]"
+      );
+      const amtInput = container.querySelector(
+        "input[type='number'], input[placeholder*='amount' i], input[name*='amount' i]"
+      );
+
+      const rawTarget = phoneInput ? String(phoneInput.value || "").trim() : "";
+      const phoneKey = normalizePhone(rawTarget);
       const bonusAmt = roundMoney(amtInput ? amtInput.value : 0);
-      if (!phoneKey) return showToast("Enter or select customer phone number first.");
-      if (!(bonusAmt > 0)) return showToast("Enter a valid bonus amount first.");
+
+      if (!phoneKey) {
+        return showToast("Enter or select customer phone number first.");
+      }
+      if (!(bonusAmt > 0)) {
+        return showToast("Enter a valid bonus amount first.");
+      }
 
       push(ref(db, "user_balance_adjustments"), {
         phone: phoneKey,
@@ -2595,12 +2562,127 @@ function enhanceControlPanelPayoutsAndBonus() {
         action: "bonus",
         note: "Admin Bonus",
         createdAt: new Date().toISOString()
-      }).then(() => {
-        if (amtInput) amtInput.value = "";
-        showToast(`Bonus ${formatTaka(bonusAmt)} added for ${phoneKey}`);
-      }).catch(() => showToast("Failed to send bonus."));
+      })
+        .then(() => {
+          if (amtInput) amtInput.value = "";
+          showToast(`Bonus ${formatTaka(bonusAmt)} added for ${phoneKey}`);
+        })
+        .catch(() => showToast("Failed to send bonus."));
     });
     addBalBtn.insertAdjacentElement("afterend", bonusBtn);
+  }
+
+  // 2. Enhance Pay Out Requests section with Paid/ওকে and Back/Refund buttons
+  const payoutHeading = Array.from(document.querySelectorAll("h1, h2, h3, h4, div")).find(
+    (el) =>
+      el.children.length === 0 &&
+      (el.textContent || "").trim().toLowerCase() === "pay out requests"
+  );
+
+  if (payoutHeading) {
+    const panelContainer =
+      payoutHeading.closest(".card, .panel, section") || payoutHeading.parentElement;
+    if (panelContainer && !document.getElementById("rsLivePayoutRequestsList")) {
+      const liveBox = document.createElement("div");
+      liveBox.id = "rsLivePayoutRequestsList";
+      liveBox.style.marginTop = "12px";
+      payoutHeading.insertAdjacentElement("afterend", liveBox);
+
+      onValue(ref(db, "payouts"), (snap) => {
+        const listEl = document.getElementById("rsLivePayoutRequestsList");
+        if (!listEl) return;
+
+        if (!snap.exists()) {
+          listEl.innerHTML = `<div style="font-size:13px; color:#6b7280; padding:8px 0;">No payout requests found.</div>`;
+          return;
+        }
+
+        const items = Object.entries(snap.val())
+          .map(([id, val]) => ({ id, ...(val || {}) }))
+          .sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
+
+        listEl.innerHTML = items
+          .map((item) => {
+            const status = String(item.status || "Pending");
+            const isPending = status.toLowerCase() === "pending";
+            const amt = roundMoney(item.amount || 0);
+            const phoneDisplay = item.fullPhone || (item.phone ? `+${item.phone}` : "Member");
+            const methodDisplay = item.method ? `${item.method}: ${item.address || ""}` : "";
+
+            return `
+              <div style="border:1px solid #e5e7eb; border-radius:12px; padding:12px 14px; margin-bottom:10px; background:#ffffff; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+                <div>
+                  <div style="font-size:15px; font-weight:800; color:#111827;">${formatTaka(amt)}</div>
+                  <div style="font-size:12.5px; color:#4b5563; margin-top:2px;">${escapeHtml(phoneDisplay)} ${methodDisplay ? `&bull; ${escapeHtml(methodDisplay)}` : ""}</div>
+                </div>
+                <div style="display:flex; align-items:center; gap:8px;">
+                  <span style="font-size:12px; font-weight:800; padding:5px 10px; border-radius:999px; background:${
+                    status.toLowerCase() === "paid"
+                      ? "#dcfce7"
+                      : status.toLowerCase() === "refunded"
+                        ? "#fef3c7"
+                        : "#f1f5f9"
+                  }; color:${
+                    status.toLowerCase() === "paid"
+                      ? "#15803d"
+                      : status.toLowerCase() === "refunded"
+                        ? "#b45309"
+                        : "#475569"
+                  };">${escapeHtml(status)}</span>
+                  ${
+                    isPending
+                      ? `
+                        <button type="button" data-payout-paid="${escapeHtml(item.id)}" style="background:#16a34a; color:#fff; border:none; border-radius:8px; padding:7px 12px; font-size:12px; font-weight:800; cursor:pointer;">ওকে (Paid)</button>
+                        <button type="button" data-payout-back="${escapeHtml(item.id)}" style="background:#0f172a; color:#fff; border:none; border-radius:8px; padding:7px 12px; font-size:12px; font-weight:800; cursor:pointer;">ব্যাক (Refund)</button>
+                      `
+                      : ""
+                  }
+                </div>
+              </div>
+            `;
+          })
+          .join("");
+
+        listEl.querySelectorAll("[data-payout-paid]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const pid = btn.dataset.payoutPaid;
+            const target = items.find((x) => x.id === pid);
+            if (!target) return;
+            update(ref(db, `payouts/${pid}`), {
+              status: "Paid",
+              paidAt: new Date().toISOString()
+            }).then(() => showToast("Marked as Paid / ওকে"));
+          });
+        });
+
+        listEl.querySelectorAll("[data-payout-back]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const pid = btn.dataset.payoutBack;
+            const target = items.find((x) => x.id === pid);
+            if (!target) return;
+            const pKey = normalizePhone(target.phone || target.fullPhone);
+            const refundAmt = roundMoney(target.amount || 0);
+
+            update(ref(db, `payouts/${pid}`), {
+              status: "Refunded",
+              refundedAt: new Date().toISOString()
+            }).then(() => {
+              if (pKey && refundAmt > 0) {
+                push(ref(db, "user_balance_adjustments"), {
+                  phone: pKey,
+                  amount: refundAmt,
+                  action: "refund",
+                  payoutId: pid,
+                  note: "Payout Back Refund",
+                  createdAt: new Date().toISOString()
+                });
+              }
+              showToast(`Refunded ${formatTaka(refundAmt)} back to customer balance`);
+            });
+          });
+        });
+      });
+    }
   }
 }
 
@@ -2623,9 +2705,13 @@ function watchCustomerNotices() {
 
       if (updatedAt && updatedAt !== lastSeen) {
         localStorage.setItem(seenKey, updatedAt);
+
         const title = notice.title || "Admin Notice";
         const message = notice.message || "";
-        showToast(`${title}: ${message}`);
+
+        if (typeof showToast === "function") {
+          showToast(`${title}: ${message}`);
+        }
 
         const backdrop = document.getElementById("appModal");
         const box = document.getElementById("modalBox");
@@ -2640,10 +2726,15 @@ function watchCustomerNotices() {
             </div>
           `;
           backdrop.classList.add("open");
-          document.getElementById("rsCloseNoticeBtn")?.addEventListener("click", () => backdrop.classList.remove("open"));
+          document.getElementById("rsCloseNoticeBtn")?.addEventListener("click", () => {
+            backdrop.classList.remove("open");
+          });
         }
-        addHistory(`Notice: ${title}`);
-        saveLocal();
+
+        if (typeof addHistory === "function") {
+          addHistory(`Notice: ${title}`);
+          if (typeof saveLocal === "function") saveLocal();
+        }
       }
     });
   });
@@ -2662,10 +2753,6 @@ export function initChatListener() {}
 
 export function initFirebaseSync() {
   try {
-    if (state.session.loggedIn) {
-      initGoldenFlipBoxFirebaseListener();
-    }
-
     onValue(ref(db, "registered_customers"), (snap) => {
       const map = {};
       if (snap.exists()) {
@@ -2695,7 +2782,9 @@ export function initFirebaseSync() {
         whatsappNumber: cfg.whatsappNumber || state.supportConfig.whatsappNumber
       };
       saveLocal();
-      if (state.pageMode === "snatch" && state.snatchSubMode === "contact") renderSnatchDedicatedPage();
+      if (state.pageMode === "snatch" && state.snatchSubMode === "contact") {
+        renderSnatchDedicatedPage();
+      }
     });
 
     onValue(ref(db, "products"), (snap) => {
@@ -2732,7 +2821,10 @@ export function initFirebaseSync() {
               stepPrices: Array.isArray(val.stepPrices) ? val.stepPrices : [],
               stepCommissions: Array.isArray(val.stepCommissions) ? val.stepCommissions : [],
               stopOrderSteps: parsedSteps,
-              stopOrderConfigs: normalizeStopOrderMap(val.stopOrderConfigs || val[STOP_ORDER_CONFIG_KEY] || {}, parsedSteps),
+              stopOrderConfigs: normalizeStopOrderMap(
+                val.stopOrderConfigs || val[STOP_ORDER_CONFIG_KEY] || {},
+                parsedSteps
+              ),
               resetStamp: val.resetStamp || "",
               updatedAt: val.updatedAt || ""
             };
@@ -2750,13 +2842,19 @@ export function initFirebaseSync() {
     if (stopApprovalPhoneKey) {
       onValue(ref(db, `stop_order_approvals/${stopApprovalPhoneKey}`), (snap) => {
         const val = snap.exists() ? snap.val() : null;
-        const stepsMap = val?.releasedSteps && typeof val.releasedSteps === "object" ? val.releasedSteps : {};
+        const stepsMap = val?.releasedSteps && typeof val.releasedSteps === "object"
+          ? val.releasedSteps
+          : {};
         state.releasedStopSteps = { ...stepsMap };
+
         if (state.session.loggedIn && state.session.fullPhone && state.userProfilesMap[state.session.fullPhone]) {
           state.userProfilesMap[state.session.fullPhone].releasedStopSteps = { ...stepsMap };
         }
+
         saveLocal();
-        if (state.pageMode === "snatch") renderSnatchDedicatedPage();
+        if (state.pageMode === "snatch") {
+          renderSnatchDedicatedPage();
+        }
       });
     }
 
@@ -2842,11 +2940,20 @@ function populateAllCountrySelects(root = document) {
   const selects = root.querySelectorAll("select");
   selects.forEach((sel) => {
     const firstOpt = sel.options[0]?.textContent || "";
-    const isPhoneCodeSelect = sel.dataset.countrySelect === "1" || firstOpt.includes("+880") || firstOpt.includes("BAN");
+    const isPhoneCodeSelect =
+      sel.dataset.countrySelect === "1" ||
+      firstOpt.includes("+880") ||
+      firstOpt.includes("BAN");
+
     if (!isPhoneCodeSelect || sel.dataset.populated === "1") return;
+
     const currentVal = sel.value || "+880";
-    sel.innerHTML = COUNTRY_CODES_LIST.map((c) => `<option value="${c.code}">${c.label}</option>`).join("");
-    sel.value = COUNTRY_CODES_LIST.some((c) => c.code === currentVal) ? currentVal : "+880";
+    sel.innerHTML = COUNTRY_CODES_LIST.map(
+      (c) => `<option value="${c.code}">${c.label}</option>`
+    ).join("");
+    sel.value = COUNTRY_CODES_LIST.some((c) => c.code === currentVal)
+      ? currentVal
+      : "+880";
     sel.dataset.populated = "1";
   });
 }
@@ -2854,23 +2961,709 @@ function populateAllCountrySelects(root = document) {
 function setupRegisterFirstAuthLayout() {
   if (document.querySelector(".rs-auth-modal-box")) return;
   populateAllCountrySelects(document);
+
+  const forms = Array.from(document.querySelectorAll("form")).filter((f) => {
+    const hasPassword = Boolean(f.querySelector("input[type='password']"));
+    const hasNameInput = Boolean(
+      f.querySelector("input[placeholder*='name' i], input[name*='name' i], input[id*='name' i]")
+    );
+    return hasPassword || hasNameInput;
+  });
+
+  if (forms.length < 2) return;
+
+  const modalBox =
+    forms[0].closest(".modal, .modal-card, .modal-content, .auth-modal, .dialog, [role='dialog']") ||
+    forms[0].parentElement;
+
+  if (!modalBox || modalBox.dataset.authArranged === "1") return;
+
+  const loginForm = forms.find((f) => !f.querySelector("input[placeholder*='name' i], input[name*='name' i], input[id*='name' i]")) || forms[0];
+  const registerForm = forms.find((f) => f !== loginForm) || forms[1];
+
+  Array.from(modalBox.children).forEach((child) => {
+    const txt = (child.textContent || "").trim();
+    if (
+      child !== loginForm &&
+      child !== registerForm &&
+      !child.contains(loginForm) &&
+      !child.contains(registerForm) &&
+      (txt.includes("Don't have an account") || txt.includes("Already have an account"))
+    ) {
+      child.style.display = "none";
+    }
+  });
+
+  const switchBar = document.createElement("div");
+  switchBar.style.cssText =
+    "margin-top: 14px; padding-top: 12px; border-top: 1px solid #e5e7eb; text-align: center; font-size: 13.5px; color: #374151;";
+
+  function setModalHeading(text) {
+    const headings = Array.from(modalBox.querySelectorAll("h1, h2, h3, h4"));
+    const mainHeading = headings.find((h) => {
+      const t = (h.textContent || "").trim().toLowerCase();
+      return t === "login" || t === "register" || t === "sign in";
+    }) || headings[0];
+    if (mainHeading) mainHeading.textContent = text;
+  }
+
+  function showRegisterView() {
+    setModalHeading("Register");
+    registerForm.style.display = "block";
+    loginForm.style.display = "none";
+    switchBar.innerHTML = `Already have an account? <button type="button" id="rsSwitchToLogin" style="background:none;border:none;color:#0f172a;font-weight:700;text-decoration:underline;cursor:pointer;padding:0 2px;">Login</button>`;
+    document.getElementById("rsSwitchToLogin").onclick = showLoginView;
+  }
+
+  function showLoginView() {
+    setModalHeading("Login");
+    loginForm.style.display = "block";
+    registerForm.style.display = "none";
+    switchBar.innerHTML = `Don't have an account? <button type="button" id="rsSwitchToRegister" style="background:none;border:none;color:#0f172a;font-weight:700;text-decoration:underline;cursor:pointer;padding:0 2px;">Register</button>`;
+    document.getElementById("rsSwitchToRegister").onclick = showRegisterView;
+  }
+
+  if (registerForm.parentNode === loginForm.parentNode) {
+    registerForm.parentNode.insertBefore(registerForm, loginForm);
+  }
+  loginForm.parentNode.appendChild(switchBar);
+  modalBox.dataset.authArranged = "1";
+
+  showRegisterView();
 }
+
+const DAILY_SLIDESHOW_THEMES = [
+  {
+    dayName: "SUNDAY",
+    slides: [
+      {
+        badge: "SUNDAY ROYAL OFFER",
+        headline: "ROYAL SUNSTONE",
+        subTop: "UP TO",
+        bigText: "45% OFF*",
+        bottomText: "HANDCRAFTED RINGS & NECKLACES",
+        desc: "Exclusive Sunday sparkle across luminous sunstone pieces.",
+        accent: "#f59e0b",
+        overlay: "linear-gradient(125deg, rgba(12, 23, 42, 0.78), rgba(107, 17, 27, 0.62))",
+        bgImage: "./images/product-1.jpg"
+      },
+      {
+        badge: "CURATED SHOWCASE",
+        headline: "TIMELESS CRAFT",
+        subTop: "LIMITED EDITION",
+        bigText: "SUNSTONE",
+        bottomText: "PRECISION CUT & RADIANT FINISH",
+        desc: "Every piece is crafted to catch light from every angle.",
+        accent: "#fbbf24",
+        overlay: "linear-gradient(125deg, rgba(24, 16, 6, 0.8), rgba(180, 138, 59, 0.56))",
+        bgImage: "./images/product-6.jpg"
+      },
+      {
+        badge: "MEMBER PRIVILEGE",
+        headline: "VIP REWARDS",
+        subTop: "EARN EXTRA",
+        bigText: "BONUS*",
+        bottomText: "DAILY ORDER & COLLECTION PERKS",
+        desc: "Unlock smooth order confirmations and curated daily privileges.",
+        accent: "#38bdf8",
+        overlay: "linear-gradient(125deg, rgba(15, 23, 42, 0.82), rgba(30, 58, 138, 0.58))",
+        bgImage: "./images/product-14.jpg"
+      },
+      {
+        badge: "FINE GEMSTONES",
+        headline: "PURE BRILLIANCE",
+        subTop: "AUTHENTIC",
+        bigText: "JEWELRY",
+        bottomText: "BRACELETS, EARRINGS & PENDANTS",
+        desc: "Sophisticated designs made to elevate your signature style.",
+        accent: "#fda4af",
+        overlay: "linear-gradient(125deg, rgba(28, 14, 24, 0.8), rgba(136, 19, 55, 0.6))",
+        bgImage: "./images/product-22.jpg"
+      }
+    ]
+  },
+  {
+    dayName: "MONDAY",
+    slides: [
+      {
+        badge: "MONDAY FLASH DEAL",
+        headline: "GOLDEN WEEK",
+        subTop: "FLAT",
+        bigText: "35% OFF*",
+        bottomText: "FINE GOLD & SUNSTONE EDIT",
+        desc: "Kick off Monday with bold brilliance and special savings.",
+        accent: "#fbbf24",
+        overlay: "linear-gradient(125deg, rgba(24, 16, 6, 0.8), rgba(180, 138, 59, 0.6))",
+        bgImage: "./images/product-12.jpg"
+      },
+      {
+        badge: "NEW ARRIVAL SPOTLIGHT",
+        headline: "ROYAL RINGS",
+        subTop: "FRESH DROP",
+        bigText: "200 ITEMS",
+        bottomText: "SIGNATURE GEMSTONE GALLERY",
+        desc: "Explore freshly curated rings and statement pieces.",
+        accent: "#f59e0b",
+        overlay: "linear-gradient(125deg, rgba(12, 23, 42, 0.78), rgba(15, 118, 110, 0.58))",
+        bgImage: "./images/product-18.jpg"
+      },
+      {
+        badge: "INSTANT ACCESS",
+        headline: "SNATCH READY",
+        subTop: "FAST QUEUE",
+        bigText: "41 ORDERS",
+        bottomText: "SMOOTH & REWARDING WORKFLOW",
+        desc: "Confirm orders effortlessly with real-time progress.",
+        accent: "#5eead4",
+        overlay: "linear-gradient(125deg, rgba(10, 15, 29, 0.82), rgba(12, 74, 110, 0.6))",
+        bgImage: "./images/product-31.jpg"
+      }
+    ]
+  },
+  {
+    dayName: "TUESDAY",
+    slides: [
+      {
+        badge: "TUESDAY VIP DROP",
+        headline: "LUXURY EDIT",
+        subTop: "UP TO",
+        bigText: "50% OFF*",
+        bottomText: "EARRINGS, CHAINS & BRACELETS",
+        desc: "High-impact Tuesday offers on luminous statement jewelry.",
+        accent: "#38bdf8",
+        overlay: "linear-gradient(125deg, rgba(15, 23, 42, 0.8), rgba(30, 58, 138, 0.62))",
+        bgImage: "./images/product-25.jpg"
+      },
+      {
+        badge: "ARTISAN CRAFTSMANSHIP",
+        headline: "RADIANT GOLD",
+        subTop: "HAND FINISHED",
+        bigText: "ROYALTY",
+        bottomText: "WARM TONES & TIMELESS CHARM",
+        desc: "Crafted for unforgettable occasions and everyday elegance.",
+        accent: "#facc15",
+        overlay: "linear-gradient(125deg, rgba(28, 18, 8, 0.8), rgba(146, 64, 14, 0.62))",
+        bgImage: "./images/product-37.jpg"
+      },
+      {
+        badge: "EXCLUSIVE CONCIERGE",
+        headline: "DIRECT SUPPORT",
+        subTop: "24/7 CARE",
+        bigText: "VIP HELP",
+        bottomText: "INSTANT GUIDANCE & ASSISTANCE",
+        desc: "Dedicated support whenever you need help with orders or account.",
+        accent: "#a5f3fc",
+        overlay: "linear-gradient(125deg, rgba(12, 23, 42, 0.8), rgba(107, 17, 27, 0.6))",
+        bgImage: "./images/product-45.jpg"
+      }
+    ]
+  },
+  {
+    dayName: "WEDNESDAY",
+    slides: [
+      {
+        badge: "MIDWEEK SPARKLE",
+        headline: "MIDWEEK DEAL",
+        subTop: "SAVE UP TO",
+        bigText: "40% OFF*",
+        bottomText: "NECKLACES & PENDANT SETS",
+        desc: "Midweek brilliance designed to brighten your showcase.",
+        accent: "#fda4af",
+        overlay: "linear-gradient(125deg, rgba(20, 12, 28, 0.8), rgba(136, 19, 55, 0.62))",
+        bgImage: "./images/product-40.jpg"
+      },
+      {
+        badge: "GEMSTONE FOCUS",
+        headline: "SUNSTONE GLOW",
+        subTop: "LUMINOUS",
+        bigText: "SHIMMER",
+        bottomText: "NATURAL GOLDEN REFLECTIONS",
+        desc: "Authentic sunstone beauty paired with refined settings.",
+        accent: "#fcd34d",
+        overlay: "linear-gradient(125deg, rgba(12, 23, 42, 0.78), rgba(180, 138, 59, 0.58))",
+        bgImage: "./images/product-52.jpg"
+      },
+      {
+        badge: "DAILY CHECK-IN PERK",
+        headline: "STAY ACTIVE",
+        subTop: "CONSISTENT",
+        bigText: "REWARDS",
+        bottomText: "DAILY CHECK-IN & ORDER FLOW",
+        desc: "Keep your streak active and enjoy steady daily benefits.",
+        accent: "#86efac",
+        overlay: "linear-gradient(125deg, rgba(15, 23, 42, 0.8), rgba(22, 101, 52, 0.58))",
+        bgImage: "./images/product-64.jpg"
+      }
+    ]
+  },
+  {
+    dayName: "THURSDAY",
+    slides: [
+      {
+        badge: "THURSDAY SHOWCASE",
+        headline: "CROWN SERIES",
+        subTop: "UP TO",
+        bigText: "30% OFF*",
+        bottomText: "BRIDAL & GALA COLLECTIONS",
+        desc: "Regal pieces crafted for grand moments and celebrations.",
+        accent: "#5eead4",
+        overlay: "linear-gradient(125deg, rgba(12, 23, 42, 0.78), rgba(15, 118, 110, 0.6))",
+        bgImage: "./images/product-58.jpg"
+      },
+      {
+        badge: "HIGHLIGHT COLLECTION",
+        headline: "VELVET & GOLD",
+        subTop: "PRE-WEEKEND",
+        bigText: "EDITION",
+        bottomText: "BOLD CONTRAST & LUXURY FEEL",
+        desc: "Standout designs with rich depth and polished shine.",
+        accent: "#f59e0b",
+        overlay: "linear-gradient(125deg, rgba(24, 16, 6, 0.8), rgba(107, 17, 27, 0.62))",
+        bgImage: "./images/product-71.jpg"
+      },
+      {
+        badge: "SMART ORDERING",
+        headline: "QUICK SNATCH",
+        subTop: "SEAMLESS",
+        bigText: "EXPERIENCE",
+        bottomText: "INSTANT BALANCE & PROFIT VIEW",
+        desc: "Track completed orders and daily profit effortlessly.",
+        accent: "#93c5fd",
+        overlay: "linear-gradient(125deg, rgba(12, 23, 42, 0.8), rgba(30, 58, 138, 0.58))",
+        bgImage: "./images/product-82.jpg"
+      }
+    ]
+  },
+  {
+    dayName: "FRIDAY",
+    slides: [
+      {
+        badge: "FRIDAY GOLDEN EVENT",
+        headline: "FRIDAY GALA",
+        subTop: "UP TO",
+        bigText: "55% OFF*",
+        bottomText: "ALL SIGNATURE JEWELRY",
+        desc: "Our biggest Friday showcase with luminous gemstone deals.",
+        accent: "#fcd34d",
+        overlay: "linear-gradient(125deg, rgba(28, 18, 8, 0.8), rgba(146, 64, 14, 0.65))",
+        bgImage: "./images/product-75.jpg"
+      },
+      {
+        badge: "ROYAL GALLERY",
+        headline: "FINE ARTISTRY",
+        subTop: "HANDPICKED",
+        bigText: "200 PIECES",
+        bottomText: "RINGS, NECKLACES & EARRINGS",
+        desc: "Browse our full collection crafted with care.",
+        accent: "#f59e0b",
+        overlay: "linear-gradient(125deg, rgba(12, 23, 42, 0.78), rgba(107, 17, 27, 0.6))",
+        bgImage: "./images/product-88.jpg"
+      },
+      {
+        badge: "WEEKEND RUSH",
+        headline: "GOLD PRIVILEGE",
+        subTop: "SPECIAL",
+        bigText: "OFFERS*",
+        bottomText: "LIMITED TIME FRIDAY HIGHLIGHT",
+        desc: "Don't miss today's standout styles and offers.",
+        accent: "#fde047",
+        overlay: "linear-gradient(125deg, rgba(20, 12, 28, 0.8), rgba(180, 138, 59, 0.6))",
+        bgImage: "./images/product-96.jpg"
+      }
+    ]
+  },
+  {
+    dayName: "SATURDAY",
+    slides: [
+      {
+        badge: "SATURDAY GRAND OFFER",
+        headline: "CYBER SPARKLE",
+        subTop: "UP TO",
+        bigText: "50% OFF*",
+        bottomText: "EXCLUSIVE WEEKEND JEWELRY",
+        desc: "Eye-catching brilliance and bold offers all Saturday long.",
+        accent: "#facc15",
+        overlay: "linear-gradient(125deg, rgba(10, 15, 29, 0.82), rgba(184, 138, 59, 0.62))",
+        bgImage: "./images/product-90.jpg"
+      },
+      {
+        badge: "SIGNATURE EDIT",
+        headline: "ROYAL SUNSTONE",
+        subTop: "CRAFTED FOR",
+        bigText: "PERFECTION",
+        bottomText: "LUMINOUS STONE & MODERN CLASS",
+        desc: "Designed for people who love bold, refined elegance.",
+        accent: "#38bdf8",
+        overlay: "linear-gradient(125deg, rgba(15, 23, 42, 0.8), rgba(30, 58, 138, 0.6))",
+        bgImage: "./images/product-105.jpg"
+      },
+      {
+        badge: "VIP SHOWCASE",
+        headline: "WEEKEND GLAM",
+        subTop: "FEATURED",
+        bigText: "COLLECTION",
+        bottomText: "INSTANT PREVIEW & ORDER FLOW",
+        desc: "Step into the weekend with radiant gemstone pieces.",
+        accent: "#fda4af",
+        overlay: "linear-gradient(125deg, rgba(28, 14, 24, 0.8), rgba(136, 19, 55, 0.6))",
+        bgImage: "./images/product-118.jpg"
+      }
+    ]
+  }
+];
 
 let rsHeroTimer = null;
 let rsActiveDayIndex = new Date().getDay();
 let rsActiveSlideIndex = 0;
+let rsIsPaused = false;
+let rsIsAnimating = false;
+
+function injectDailySlideshowStyles() {
+  if (document.getElementById("rs-daily-slideshow-style")) return;
+  const style = document.createElement("style");
+  style.id = "rs-daily-slideshow-style";
+  style.textContent = `
+    .rs-carousel-viewport {
+      position: relative;
+      width: 100%;
+      max-width: 100%;
+      min-height: 480px;
+      overflow: hidden;
+      margin: 0;
+      padding: 0;
+      background: #0c172a;
+    }
+    .rs-carousel-track {
+      display: flex;
+      width: 100%;
+      height: 100%;
+      min-height: 480px;
+      transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+    }
+    .rs-carousel-slide {
+      position: relative;
+      flex: 0 0 100%;
+      width: 100%;
+      min-height: 480px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      color: #ffffff;
+      background-size: cover;
+      background-position: center;
+      padding: 56px 24px;
+      overflow: hidden;
+    }
+    .rs-slide-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+    }
+    .rs-slide-inner {
+      position: relative;
+      z-index: 2;
+      max-width: 1060px;
+      width: 100%;
+    }
+    .rs-slide-badge {
+      display: inline-block;
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 800;
+      letter-spacing: 1.8px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      margin-bottom: 12px;
+      backdrop-filter: blur(4px);
+    }
+    .rs-slide-headline {
+      font-size: clamp(40px, 7.8vw, 88px);
+      font-weight: 900;
+      line-height: 0.96;
+      letter-spacing: -0.02em;
+      text-transform: uppercase;
+      text-shadow: 0 12px 30px rgba(0, 0, 0, 0.48);
+    }
+    .rs-slide-offer-block {
+      margin-top: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+    .rs-slide-subtop {
+      font-size: clamp(13px, 1.9vw, 17px);
+      font-weight: 800;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+    }
+    .rs-slide-big {
+      font-size: clamp(46px, 8.2vw, 90px);
+      font-weight: 900;
+      line-height: 1;
+      text-shadow: 0 12px 32px rgba(0, 0, 0, 0.52);
+    }
+    .rs-slide-bottom {
+      margin-top: 6px;
+      font-size: clamp(12px, 1.7vw, 15.5px);
+      font-weight: 800;
+      letter-spacing: 2.2px;
+      text-transform: uppercase;
+    }
+    .rs-slide-desc {
+      max-width: 620px;
+      margin: 14px auto 22px;
+      font-size: 15px;
+      color: rgba(255, 255, 255, 0.92);
+    }
+    .rs-slide-cta-row {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .rs-slide-btn-gold {
+      background: #d4a349;
+      color: #ffffff;
+      border: none;
+      padding: 12px 24px;
+      border-radius: 8px;
+      font-weight: 800;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .rs-slide-btn-white {
+      background: #ffffff;
+      color: #0f172a;
+      border: none;
+      padding: 12px 22px;
+      border-radius: 8px;
+      font-weight: 800;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .rs-carousel-dots {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 18px;
+      z-index: 5;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+    }
+    .rs-slide-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      border: none;
+      background: rgba(255, 255, 255, 0.45);
+      cursor: pointer;
+      padding: 0;
+      transition: all 0.25s ease;
+    }
+    .rs-slide-dot.active {
+      width: 26px;
+      background: #ffffff;
+    }
+  `;
+  document.head.appendChild(style);
+}
+
+function findFullHeroSection() {
+  const headings = Array.from(document.querySelectorAll("h1, h2"));
+  const heroHeading = headings.find((h) =>
+    (h.textContent || "").toLowerCase().includes("sunstone jewelry")
+  );
+  if (heroHeading) {
+    let el = heroHeading.parentElement;
+    while (el && el !== document.body) {
+      const rect = el.getBoundingClientRect();
+      if (rect.width >= window.innerWidth * 0.85 && rect.height >= 260) {
+        return el;
+      }
+      el = el.parentElement;
+    }
+    return heroHeading.closest("section") || heroHeading.parentElement;
+  }
+
+  const blocks = Array.from(document.querySelectorAll("section, div"));
+  return blocks.find((el) => {
+    const rect = el.getBoundingClientRect();
+    return (
+      !el.closest("header, nav") &&
+      rect.width >= window.innerWidth * 0.85 &&
+      rect.top >= 40 &&
+      rect.top < 240 &&
+      rect.height >= 260
+    );
+  });
+}
+
+function updateDotsOnly() {
+  const dots = document.querySelectorAll("#rsCarouselDots [data-slide-idx]");
+  dots.forEach((dot) => {
+    const idx = Number(dot.dataset.slideIdx);
+    dot.classList.toggle("active", idx === rsActiveSlideIndex);
+  });
+}
+
+function buildSlideshowTrack() {
+  injectDailySlideshowStyles();
+  const target = findFullHeroSection();
+  if (!target) return;
+
+  const dayTheme = DAILY_SLIDESHOW_THEMES[rsActiveDayIndex % DAILY_SLIDESHOW_THEMES.length];
+  const slides = dayTheme.slides;
+
+  let viewport = document.getElementById("rsCarouselViewport");
+  if (!viewport) {
+    viewport = document.createElement("div");
+    viewport.id = "rsCarouselViewport";
+    viewport.className = "rs-carousel-viewport";
+    target.innerHTML = "";
+    target.style.padding = "0";
+    target.style.margin = "0";
+    target.style.maxWidth = "100%";
+    target.style.width = "100%";
+    target.appendChild(viewport);
+
+    viewport.addEventListener("mouseenter", () => {
+      rsIsPaused = true;
+    });
+    viewport.addEventListener("mouseleave", () => {
+      rsIsPaused = false;
+    });
+  }
+
+  const renderSlides = [...slides, slides[0]];
+
+  viewport.innerHTML = `
+    <div id="rsCarouselTrack" class="rs-carousel-track" style="transform: translateX(-${rsActiveSlideIndex * 100}%);">
+      ${renderSlides
+        .map(
+          (slide) => `
+            <div class="rs-carousel-slide" style="background-image: url('${slide.bgImage}');">
+              <div class="rs-slide-overlay" style="background: ${slide.overlay};"></div>
+              <div class="rs-slide-inner">
+                <div class="rs-slide-badge">${slide.badge}</div>
+                <div class="rs-slide-headline">${slide.headline}</div>
+                <div class="rs-slide-offer-block">
+                  <span class="rs-slide-subtop">${slide.subTop}</span>
+                  <span class="rs-slide-big" style="color: ${slide.accent};">${slide.bigText}</span>
+                  <span class="rs-slide-bottom">${slide.bottomText}</span>
+                </div>
+                <p class="rs-slide-desc">${slide.desc}</p>
+                <div class="rs-slide-cta-row">
+                  <button type="button" class="rs-slide-btn-gold rs-shop-trigger">Shop Collection</button>
+                  <button type="button" class="rs-slide-btn-white rs-gallery-trigger">Explore Gallery &darr;</button>
+                </div>
+              </div>
+            </div>
+          `
+        )
+        .join("")}
+    </div>
+    <div id="rsCarouselDots" class="rs-carousel-dots">
+      ${slides
+        .map(
+          (_, i) =>
+            `<button type="button" class="rs-slide-dot ${i === rsActiveSlideIndex ? "active" : ""}" data-slide-idx="${i}" aria-label="Slide ${i + 1}"></button>`
+        )
+        .join("")}
+    </div>
+  `;
+
+  viewport.querySelectorAll(".rs-shop-trigger").forEach((btn) => {
+    btn.onclick = () => {
+      const el = document.querySelector("[class*='showcase'], main, #products") || document.body;
+      el.scrollIntoView({ behavior: "smooth" });
+    };
+  });
+
+  viewport.querySelectorAll(".rs-gallery-trigger").forEach((btn) => {
+    btn.onclick = () => {
+      const el = document.querySelector("[class*='gallery'], [class*='showcase']") || document.body;
+      el.scrollIntoView({ behavior: "smooth" });
+    };
+  });
+
+  viewport.querySelectorAll("[data-slide-idx]").forEach((dot) => {
+    dot.addEventListener("click", () => {
+      if (rsIsAnimating) return;
+      rsActiveSlideIndex = Number(dot.dataset.slideIdx);
+      const track = document.getElementById("rsCarouselTrack");
+      if (track) {
+        track.style.transition = "transform 0.75s cubic-bezier(0.22, 1, 0.36, 1)";
+        track.style.transform = `translateX(-${rsActiveSlideIndex * 100}%)`;
+      }
+      updateDotsOnly();
+    });
+  });
+}
+
+function advanceSlideHorizontal() {
+  if (rsIsPaused || rsIsAnimating) return;
+  const target = findFullHeroSection();
+  if (!target) return;
+
+  const todayIndex = new Date().getDay();
+  if (todayIndex !== rsActiveDayIndex) {
+    rsActiveDayIndex = todayIndex;
+    rsActiveSlideIndex = 0;
+    buildSlideshowTrack();
+    return;
+  }
+
+  let track = document.getElementById("rsCarouselTrack");
+  if (!track) {
+    buildSlideshowTrack();
+    track = document.getElementById("rsCarouselTrack");
+    if (!track) return;
+  }
+
+  const totalSlides = DAILY_SLIDESHOW_THEMES[rsActiveDayIndex].slides.length;
+  const nextIndex = rsActiveSlideIndex + 1;
+  rsIsAnimating = true;
+
+  track.style.transition = "transform 0.75s cubic-bezier(0.22, 1, 0.36, 1)";
+  track.style.transform = `translateX(-${nextIndex * 100}%)`;
+
+  if (nextIndex >= totalSlides) {
+    rsActiveSlideIndex = 0;
+    updateDotsOnly();
+    setTimeout(() => {
+      track.style.transition = "none";
+      track.style.transform = "translateX(0%)";
+      void track.offsetWidth;
+      track.style.transition = "transform 0.75s cubic-bezier(0.22, 1, 0.36, 1)";
+      rsIsAnimating = false;
+    }, 770);
+  } else {
+    rsActiveSlideIndex = nextIndex;
+    updateDotsOnly();
+    setTimeout(() => {
+      rsIsAnimating = false;
+    }, 770);
+  }
+}
 
 function startDailyBannerSlideshow(intervalMs = 5000) {
   rsActiveDayIndex = new Date().getDay();
   rsActiveSlideIndex = 0;
+  buildSlideshowTrack();
+
   if (rsHeroTimer) clearInterval(rsHeroTimer);
-  rsHeroTimer = setInterval(() => {
-    state.slideIndex = (state.slideIndex + 1) % EXCLUSIVE_SLIDES.length;
-    renderMainSections();
-  }, intervalMs);
+  rsHeroTimer = setInterval(advanceSlideHorizontal, intervalMs);
 }
 
 document.addEventListener("DOMContentLoaded", () => {
   setupRegisterFirstAuthLayout();
   startDailyBannerSlideshow(5000);
 });
+window.addEventListener("load", () => startDailyBannerSlideshow(5000));
+setTimeout(() => startDailyBannerSlideshow(5000), 250);

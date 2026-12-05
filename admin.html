@@ -434,7 +434,7 @@
     <header class="topbar">
       <div>
         <h1 style="font-size:20px; letter-spacing:0.4px;">ROYAL SUNSTONE — ADMIN CONTROL PANEL</h1>
-        <p class="topbar-sub">Search Customer by Name, Phone or UID &bull; Balance, Bonus, Gift Box, Golden Flip Box, Orders, Payouts &amp; History</p>
+        <p class="topbar-sub">Search Customer by Name, Phone or UID &bull; Balance, Bonus, Golden Flip Box, Orders, Payouts &amp; History</p>
       </div>
       <div style="display:flex; gap:8px; align-items:center;">
         <button id="backHomeDashBtn" class="btn btn-gold" style="display:none;">&larr; Dashboard Home</button>
@@ -669,7 +669,6 @@
     let notesMap = {};
     let payoutsMap = {};
     let flipBoxesMap = {};
-    let giftBoxesMap = {};
     let selectedCustomer = null;
     let latestCustomersVal = null;
     let currentModalStopConfigs = {};
@@ -1028,71 +1027,6 @@
       });
     }
 
-    function openGiftBoxModal(cust) {
-      const existingGift = giftBoxesMap?.[cust.phoneKey] || {};
-      const currentTitle = existingGift?.active && existingGift.title ? String(existingGift.title) : "Royal Gift Box";
-      const currentAmount = existingGift?.active ? Number(existingGift.amount || 50) : 50;
-      const currentMessage = existingGift?.active && existingGift.message
-        ? String(existingGift.message)
-        : "Congratulations! You received a special gift box from Royal Sunstone.";
-
-      openModal(
-        `Send Gift Box — ${esc(cust.name || cust.phoneKey)}`,
-        `
-          <form id="modalGiftBoxForm">
-            <div class="form-group">
-              <label for="mGiftTitle">Gift Box Title</label>
-              <input type="text" id="mGiftTitle" class="input" required value="${esc(currentTitle)}" placeholder="e.g. Royal Gift Box" />
-            </div>
-            <div class="form-group">
-              <label for="mGiftAmount">Gift Box Amount (৳)</label>
-              <input type="number" id="mGiftAmount" class="input" required min="0.01" step="0.01" value="${esc(currentAmount)}" placeholder="e.g. 50" />
-            </div>
-            <div class="form-group">
-              <label for="mGiftMessage">Gift Message (Optional)</label>
-              <textarea id="mGiftMessage" rows="2" class="input" placeholder="Message for customer">${esc(currentMessage)}</textarea>
-            </div>
-            <div style="display:flex; gap:8px; flex-wrap:wrap;">
-              <button type="submit" class="btn btn-teal" style="flex:1;">Send Gift Box</button>
-              <button type="button" id="mClearGiftBtn" class="btn btn-maroon">Clear Gift</button>
-            </div>
-          </form>
-        `
-      );
-
-      document.getElementById("modalGiftBoxForm").addEventListener("submit", async (e) => {
-        e.preventDefault();
-        const title = String(document.getElementById("mGiftTitle").value || "Royal Gift Box").trim();
-        const amount = Math.round((Number(document.getElementById("mGiftAmount").value || 0) + Number.EPSILON) * 100) / 100;
-        const message = String(document.getElementById("mGiftMessage").value || "").trim();
-        if (!(amount > 0)) return;
-
-        const nowIso = new Date().toISOString();
-        await set(ref(db, `gift_boxes/${cust.phoneKey}`), {
-          active: true,
-          phone: cust.phoneKey,
-          name: cust.name || "",
-          title,
-          amount,
-          message,
-          giftId: `gift_${Date.now()}`,
-          updatedAt: nowIso
-        });
-
-        closeModal();
-        showNotice(`Gift Box "${title}" (৳${amount.toFixed(2)}) sent to ${cust.name || cust.phoneKey}.`);
-      });
-
-      document.getElementById("mClearGiftBtn").addEventListener("click", async () => {
-        await update(ref(db, `gift_boxes/${cust.phoneKey}`), {
-          active: false,
-          clearedAt: new Date().toISOString()
-        });
-        closeModal();
-        showNotice(`Cleared active Gift Box for ${cust.name || cust.phoneKey}.`);
-      });
-    }
-
     function openGoldenFlipBoxModal(cust) {
       const existingFlip = flipBoxesMap?.[cust.phoneKey] || {};
       const currentPrize = existingFlip?.active ? Number(existingFlip.prizeAmount || 20) : 20;
@@ -1380,14 +1314,6 @@
         }
       });
 
-      const activeGift = giftBoxesMap?.[pKey];
-      if (activeGift && activeGift.updatedAt) {
-        entries.push({
-          text: `Gift Box (${activeGift.active ? "Active" : "Claimed/Cleared"}): ${activeGift.title || "Gift Box"} — ৳${Number(activeGift.amount || 0).toFixed(2)}`,
-          time: activeGift.updatedAt
-        });
-      }
-
       const activeFlip = flipBoxesMap?.[pKey];
       if (activeFlip && activeFlip.updatedAt) {
         entries.push({
@@ -1459,11 +1385,6 @@
         ? `${assignInfo.orderCount} Orders (${Number(assignInfo.totalProfit || 0).toFixed(2)} taka)${stopTxt}`
         : "Default (25 Orders / 500.00 taka)";
 
-      const giftInfo = giftBoxesMap?.[cust.phoneKey];
-      const giftSummary = giftInfo?.active
-        ? `Active: ৳${Number(giftInfo.amount || 0).toFixed(2)}`
-        : "None Active";
-
       const flipInfo = flipBoxesMap?.[cust.phoneKey];
       const flipSummary = flipInfo?.active
         ? `Active: ৳${Number(flipInfo.prizeAmount || 0).toFixed(2)}${flipInfo.triggerAtOrder ? ` (#${flipInfo.triggerAtOrder})` : ""}`
@@ -1481,12 +1402,11 @@
         <div class="profile-header">
           <div>
             <h3 style="font-size:20px; font-weight:800; color:var(--navy);">${esc(cust.name)}</h3>
-            <div class="muted" style="margin-top:2px;">Phone: <strong>+${esc(cust.phoneKey)}</strong> &bull; Payment: <strong>${esc(paymentSummary)}</strong> &bull; Gift Box: <strong>${esc(giftSummary)}</strong> &bull; Flip Box: <strong>${esc(flipSummary)}</strong></div>
+            <div class="muted" style="margin-top:2px;">Phone: <strong>+${esc(cust.phoneKey)}</strong> &bull; Payment: <strong>${esc(paymentSummary)}</strong> &bull; Flip Box: <strong>${esc(flipSummary)}</strong></div>
           </div>
           <div class="profile-actions">
             <span class="${isLocked ? "badge-locked" : "badge-active"}">${isLocked ? "Locked" : "Active"}</span>
             <span class="badge-uid">${esc(cust.uid || "UID:2410380")}</span>
-            <button type="button" id="openGiftBoxBtn" class="btn btn-sm btn-teal">Send Gift Box</button>
             <button type="button" id="openFlipBoxBtn" class="btn btn-sm btn-gold">Send Flip Box</button>
             <button type="button" id="toggleLockBtn" class="btn btn-sm ${isLocked ? "btn-unlock" : "btn-lock"}">
               ${isLocked ? "Unlock Account" : "Lock Account"}
@@ -1533,7 +1453,6 @@
         </div>
       `;
 
-      document.getElementById("openGiftBoxBtn").addEventListener("click", () => openGiftBoxModal(cust));
       document.getElementById("openFlipBoxBtn").addEventListener("click", () => openGoldenFlipBoxModal(cust));
       document.getElementById("openAddBalanceBtn").addEventListener("click", () => openBalanceModal(cust));
       document.getElementById("openAddBonusBtn").addEventListener("click", () => openBonusModal(cust));
@@ -1645,14 +1564,6 @@
       onValue(ref(db, "registered_customers"), (snap) => {
         latestCustomersVal = snap.exists() ? snap.val() : null;
         rebuildCustomersList(latestCustomersVal);
-      });
-
-      onValue(ref(db, "gift_boxes"), (snap) => {
-        giftBoxesMap = snap.exists() ? snap.val() : {};
-        if (selectedCustomer) {
-          renderCustomerDetail(selectedCustomer);
-          renderCustomerHistory(selectedCustomer);
-        }
       });
 
       onValue(ref(db, "golden_flip_boxes"), (snap) => {
