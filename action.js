@@ -7,7 +7,7 @@ import {
   onValue
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
-const DEFAULT_BATCH_COUNT = 41;
+const DEFAULT_BATCH_COUNT = 25;
 const DEFAULT_BATCH_PROFIT = 500;
 const DEFAULT_TEST_CREDIT = 10000;
 const NEW_USER_STARTING_BALANCE = 0;
