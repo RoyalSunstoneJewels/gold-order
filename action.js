@@ -1508,7 +1508,6 @@ const menuBtnEl = document.getElementById("menu3LineBtn");
     badgeEl.textContent = String(count);
     badgeEl.style.display = count > 0 ? "inline-flex" : "none";
   }
-}
 
 function renderMainSections() {
   const filtered =
