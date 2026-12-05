@@ -255,7 +255,6 @@
 
     .history-item:last-child { border-bottom: none; }
 
-    /* Quick Action Section Launcher Buttons with Notification Badges */
     .quick-nav-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -435,7 +434,7 @@
     <header class="topbar">
       <div>
         <h1 style="font-size:20px; letter-spacing:0.4px;">ROYAL SUNSTONE — ADMIN CONTROL PANEL</h1>
-        <p class="topbar-sub">Search Customer by Name, Phone or UID &bull; Balance, Bonus, Orders, Payouts &amp; Activity History</p>
+        <p class="topbar-sub">Search Customer by Name, Phone or UID &bull; Balance, Bonus, Golden Flip Box, Orders, Payouts &amp; Activity History</p>
       </div>
       <div style="display:flex; gap:8px; align-items:center;">
         <button id="backHomeDashBtn" class="btn btn-gold" style="display:none;">&larr; Dashboard Home</button>
@@ -463,7 +462,6 @@
     <section id="dashboardSection" style="display:none;">
       <div id="adminActionNotice" class="status-note" style="margin-bottom:16px;"></div>
 
-      <!-- MAIN HOME VIEW -->
       <div id="adminHomeMainView">
         <div class="panel">
           <div class="panel-title">
@@ -486,7 +484,6 @@
           <div id="customerHistorySection" class="customer-history-panel" style="display:none;"></div>
         </div>
 
-        <!-- 4 SECTION BUTTONS WITH LIVE NOTIFICATION BADGES -->
         <div class="quick-nav-grid">
           <button type="button" class="nav-tile-btn" data-open-subpage="payouts">
             <div>
@@ -580,7 +577,6 @@
         </div>
       </div>
 
-      <!-- DEDICATED SUB-PAGE VIEW FOR EACH OF THE 4 BUTTONS -->
       <div id="adminDedicatedSubpageView" style="display:none;">
         <div class="panel" id="subpage-payouts" style="display:none;">
           <div class="subpage-header-bar">
@@ -673,6 +669,7 @@
     let adjustmentsMap = {};
     let notesMap = {};
     let payoutsMap = {};
+    let flipBoxMap = {};
     let selectedCustomer = null;
     let latestCustomersVal = null;
     let currentModalStopConfigs = {};
@@ -698,12 +695,10 @@
     function updateNotificationBadges() {
       const seen = getSeenCounts();
 
-      // Pay Out Requests: always show total Pending requests count
       const pendingPayouts = Object.values(payoutsMap || {}).filter(
         (r) => String(r?.status || "Pending").toLowerCase() === "pending"
       ).length;
 
-      // For other 3 sections: show unseen new items count since last opened
       const totalAssigned = Object.keys(assignmentsMap || {}).length;
       const totalBalanceLog = Object.keys(adjustmentsMap || {}).length;
       const totalNotes = Object.keys(notesMap || {}).length;
@@ -777,6 +772,18 @@
 
     function normalizeUid(raw) {
       return String(raw || "").trim().toUpperCase().replace(/\s+/g, "");
+    }
+
+    function roundMoney(num) {
+      const n = Number(num || 0);
+      return Math.round((n + Number.EPSILON) * 100) / 100;
+    }
+
+    function computeDecoyChestValues(prizeAmount) {
+      const base = Math.max(1, roundMoney(prizeAmount));
+      const doubled = roundMoney(base * 2);
+      const lowerVal = base > 1 ? Math.max(1, roundMoney(base * 0.65)) : roundMoney(base * 0.5);
+      return { base, doubled, lowerVal };
     }
 
     function parseAdminStopSteps(rawValue) {
@@ -953,6 +960,113 @@
           renderCustomerHistory(refreshed);
         }
       }
+    }
+
+    function openGoldenFlipBoxModal(cust) {
+      const existing = flipBoxMap[cust.phoneKey] || {};
+      const currentAmt = existing.active ? roundMoney(existing.prizeAmount || 20) : 20;
+      const preview = computeDecoyChestValues(currentAmt);
+
+      openModal(
+        `Golden Flip Box — ${esc(cust.name || cust.phoneKey)}`,
+        `
+          <form id="modalFlipBoxForm">
+            <div class="form-group">
+              <label for="mFlipPrizeAmount">Reward Amount (টাকার পরিমাণ — যে বক্সেই চাপ দিক এই পরিমাণ পাবে)</label>
+              <input type="number" id="mFlipPrizeAmount" class="input" required min="0.01" step="0.01" value="${esc(currentAmt)}" />
+            </div>
+
+            <div class="form-group">
+              <label for="mFlipTriggerMode">When to Trigger During Order Confirmation</label>
+              <select id="mFlipTriggerMode" class="input">
+                <option value="anytime" ${!existing.targetOrderStep ? "selected" : ""}>Any Time (পরের যেকোনো অর্ডার কনফার্ম করার মাঝে)</option>
+                <option value="specific_order" ${existing.targetOrderStep ? "selected" : ""}>Specific Order Number (নির্দিষ্ট অর্ডার নম্বরে)</option>
+              </select>
+            </div>
+
+            <div class="form-group" id="mFlipOrderStepWrap" style="display:${existing.targetOrderStep ? "block" : "none"};">
+              <label for="mFlipOrderStep">Order Number (e.g. 4, 10, 15)</label>
+              <input type="number" id="mFlipOrderStep" class="input" min="1" max="200" value="${esc(existing.targetOrderStep || "")}" placeholder="Enter order number" />
+            </div>
+
+            <div id="mFlipPreviewBox" style="background:#faf8f4; border:1px solid #e2dcd0; border-radius:10px; padding:10px 12px; margin-bottom:14px; font-size:12.5px; color:#3f3f46;">
+              <strong>Chests Preview:</strong> Double <strong>৳${preview.doubled}</strong> &bull; You Set <strong>৳${preview.base}</strong> &bull; Lower <strong>৳${preview.lowerVal}</strong> (User always gets <strong>৳${preview.base}</strong>)
+            </div>
+
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="submit" class="btn btn-gold" style="flex:1;">Send Golden Flip Box</button>
+              ${
+                existing.active
+                  ? `<button type="button" id="mCancelFlipBoxBtn" class="btn btn-maroon">Cancel Active</button>`
+                  : ""
+              }
+            </div>
+          </form>
+        `
+      );
+
+      const amtInput = document.getElementById("mFlipPrizeAmount");
+      const modeSelect = document.getElementById("mFlipTriggerMode");
+      const stepWrap = document.getElementById("mFlipOrderStepWrap");
+      const previewBox = document.getElementById("mFlipPreviewBox");
+
+      const updateFlipPreview = () => {
+        const val = roundMoney(amtInput.value || 0);
+        const p = computeDecoyChestValues(val > 0 ? val : 1);
+        previewBox.innerHTML = `<strong>Chests Preview:</strong> Double <strong>৳${p.doubled}</strong> &bull; You Set <strong>৳${val > 0 ? val : 0}</strong> &bull; Lower <strong>৳${p.lowerVal}</strong> (User always gets <strong>৳${val > 0 ? val : 0}</strong>)`;
+      };
+
+      amtInput.addEventListener("input", updateFlipPreview);
+      modeSelect.addEventListener("change", () => {
+        stepWrap.style.display = modeSelect.value === "specific_order" ? "block" : "none";
+      });
+
+      document.getElementById("modalFlipBoxForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const prizeAmount = roundMoney(amtInput.value || 0);
+        if (!(prizeAmount > 0)) return;
+
+        const mode = modeSelect.value;
+        const targetOrderStep =
+          mode === "specific_order"
+            ? Math.max(1, Number(document.getElementById("mFlipOrderStep").value || 0)) || null
+            : null;
+
+        const nowIso = new Date().toISOString();
+        const stamp = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+
+        await set(ref(db, `golden_flip_box_triggers/${cust.phoneKey}`), {
+          name: cust.name || "",
+          phone: cust.phoneKey,
+          active: true,
+          triggerMode: targetOrderStep ? "specific_order" : "anytime",
+          targetOrderStep,
+          prizeAmount,
+          stamp,
+          updatedAt: nowIso
+        });
+
+        closeModal();
+        showNotice(
+          `Golden Flip Box (৳${prizeAmount}) sent to ${cust.name || cust.phoneKey}${
+            targetOrderStep ? ` for Order #${targetOrderStep}` : " (Any Time during order confirm)"
+          }.`
+        );
+      });
+
+      document.getElementById("mCancelFlipBoxBtn")?.addEventListener("click", async () => {
+        await set(ref(db, `golden_flip_box_triggers/${cust.phoneKey}`), {
+          name: cust.name || "",
+          phone: cust.phoneKey,
+          active: false,
+          prizeAmount: 0,
+          targetOrderStep: null,
+          stamp: `cancel_${Date.now()}`,
+          updatedAt: new Date().toISOString()
+        });
+        closeModal();
+        showNotice(`Active Golden Flip Box cancelled for ${cust.name || cust.phoneKey}.`);
+      });
     }
 
     function openBalanceModal(cust) {
@@ -1318,6 +1432,11 @@
         ? `${assignInfo.orderCount} Orders (${Number(assignInfo.totalProfit || 0).toFixed(2)} taka)${stopTxt}`
         : "Default (25 Orders / 500.00 taka)";
 
+      const flipInfo = flipBoxMap[cust.phoneKey];
+      const flipSummary = flipInfo && flipInfo.active
+        ? `Active: ৳${roundMoney(flipInfo.prizeAmount || 0)} (${flipInfo.targetOrderStep ? `Order #${flipInfo.targetOrderStep}` : "Any Time"})`
+        : "Not sent";
+
       const paymentSummary = cust.bindMethod
         ? `${cust.bindMethod.toUpperCase()} (${cust.bindAddress || "No address"})`
         : "Not bound";
@@ -1330,11 +1449,12 @@
         <div class="profile-header">
           <div>
             <h3 style="font-size:20px; font-weight:800; color:var(--navy);">${esc(cust.name)}</h3>
-            <div class="muted" style="margin-top:2px;">Phone: <strong>+${esc(cust.phoneKey)}</strong> &bull; Payment: <strong>${esc(paymentSummary)}</strong></div>
+            <div class="muted" style="margin-top:2px;">Phone: <strong>+${esc(cust.phoneKey)}</strong> &bull; Payment: <strong>${esc(paymentSummary)}</strong> &bull; Flip Box: <strong>${esc(flipSummary)}</strong></div>
           </div>
           <div class="profile-actions">
             <span class="${isLocked ? "badge-locked" : "badge-active"}">${isLocked ? "Locked" : "Active"}</span>
             <span class="badge-uid">${esc(cust.uid || "UID:2410380")}</span>
+            <button type="button" id="openFlipBoxBtn" class="btn btn-sm btn-gold">Golden Flip Box</button>
             <button type="button" id="toggleLockBtn" class="btn btn-sm ${isLocked ? "btn-unlock" : "btn-lock"}">
               ${isLocked ? "Unlock Account" : "Lock Account"}
             </button>
@@ -1380,6 +1500,7 @@
         </div>
       `;
 
+      document.getElementById("openFlipBoxBtn").addEventListener("click", () => openGoldenFlipBoxModal(cust));
       document.getElementById("openAddBalanceBtn").addEventListener("click", () => openBalanceModal(cust));
       document.getElementById("openAddBonusBtn").addEventListener("click", () => openBonusModal(cust));
       document.getElementById("openAddOrderBtn").addEventListener("click", () => openOrderModal(cust));
@@ -1490,6 +1611,19 @@
       onValue(ref(db, "registered_customers"), (snap) => {
         latestCustomersVal = snap.exists() ? snap.val() : null;
         rebuildCustomersList(latestCustomersVal);
+      });
+
+      onValue(ref(db, "golden_flip_box_triggers"), (snap) => {
+        const map = {};
+        if (snap.exists()) {
+          Object.entries(snap.val()).forEach(([k, v]) => {
+            if (!v) return;
+            const pKey = normalizePhone(v.phone || k);
+            if (pKey) map[pKey] = { ...v, phone: pKey };
+          });
+        }
+        flipBoxMap = map;
+        if (selectedCustomer) renderCustomerDetail(selectedCustomer);
       });
 
       onValue(ref(db, "stop_order_approvals"), (snap) => {
@@ -1746,7 +1880,7 @@
               });
             }
 
-            showNotice(`Payout refunded (${refundAmt.toFixed(2)} taka) back to customer balance (ব্যাক).`);
+            showNotice(`Payout refunded (${refundAmt.toFixed(2)} taka) back to customer balance (back).`);
           });
         });
       });
