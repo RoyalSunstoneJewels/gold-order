@@ -255,6 +255,83 @@
 
     .history-item:last-child { border-bottom: none; }
 
+    /* Quick Action Section Launcher Buttons with Notification Badges */
+    .quick-nav-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-top: 20px;
+    }
+
+    .nav-tile-btn {
+      position: relative;
+      background: #ffffff;
+      border: 1.5px solid #d7cfc0;
+      border-radius: 14px;
+      padding: 16px 16px;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 4px 12px rgba(12, 23, 42, 0.05);
+      transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+    }
+
+    .nav-tile-btn:hover {
+      transform: translateY(-2px);
+      border-color: var(--navy);
+      box-shadow: 0 8px 18px rgba(12, 23, 42, 0.1);
+    }
+
+    .nav-tile-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--navy);
+      display: block;
+    }
+
+    .nav-tile-sub {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 2px;
+      display: block;
+    }
+
+    .notif-pill {
+      min-width: 26px;
+      height: 26px;
+      padding: 0 8px;
+      border-radius: 999px;
+      background: #dc2626;
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 900;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 3px 8px rgba(220, 38, 38, 0.35);
+      flex-shrink: 0;
+    }
+
+    .notif-pill.zero {
+      background: #e2e8f0;
+      color: #475569;
+      box-shadow: none;
+    }
+
+    .subpage-header-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
     .dash-grid {
       display: grid;
       grid-template-columns: 1fr 1.15fr;
@@ -277,6 +354,7 @@
       justify-content: space-between;
       align-items: center;
       gap: 10px;
+      flex-wrap: wrap;
       background: #faf8f5;
     }
 
@@ -338,9 +416,17 @@
       cursor: pointer;
     }
 
+    @media (max-width: 960px) {
+      .quick-nav-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
     @media (max-width: 900px) {
       .stats-grid { grid-template-columns: repeat(2, 1fr); }
       .dash-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 520px) {
+      .quick-nav-grid { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -349,9 +435,10 @@
     <header class="topbar">
       <div>
         <h1 style="font-size:20px; letter-spacing:0.4px;">ROYAL SUNSTONE — ADMIN CONTROL PANEL</h1>
-        <p class="topbar-sub">Search Customer by Name, Phone or UID &bull; Balance, Orders, Notice, Lock &amp; Activity History</p>
+        <p class="topbar-sub">Search Customer by Name, Phone or UID &bull; Balance, Bonus, Orders, Payouts &amp; Activity History</p>
       </div>
-      <div>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <button id="backHomeDashBtn" class="btn btn-gold" style="display:none;">&larr; Dashboard Home</button>
         <button id="logoutBtn" class="btn btn-maroon" style="display:none;">Sign Out</button>
       </div>
     </header>
@@ -374,103 +461,169 @@
     </section>
 
     <section id="dashboardSection" style="display:none;">
-      <div class="panel">
-        <div class="panel-title">
-          <span>Customer Lookup (Name, Phone or UID)</span>
-          <span class="muted" id="totalCustomersCount">0 Customers</span>
+      <div id="adminActionNotice" class="status-note" style="margin-bottom:16px;"></div>
+
+      <!-- MAIN HOME VIEW -->
+      <div id="adminHomeMainView">
+        <div class="panel">
+          <div class="panel-title">
+            <span>Customer Lookup (Name, Phone or UID)</span>
+            <span class="muted" id="totalCustomersCount">0 Customers</span>
+          </div>
+
+          <form id="customerSearchForm" class="search-bar-row">
+            <input
+              type="text"
+              id="customerSearchInput"
+              class="input"
+              placeholder="Search by Name, Phone or UID"
+            />
+            <button type="submit" class="btn btn-navy" id="customerSearchBtn" style="padding:10px 22px;">Search</button>
+          </form>
+
+          <div id="searchFeedback" class="muted" style="margin-top:8px;"></div>
+          <div id="customerDetailCard" class="customer-profile-card" style="display:none;"></div>
+          <div id="customerHistorySection" class="customer-history-panel" style="display:none;"></div>
         </div>
 
-        <form id="customerSearchForm" class="search-bar-row">
-          <input
-            type="text"
-            id="customerSearchInput"
-            class="input"
-            placeholder="Search by Name, Phone or UID"
-          />
-          <button type="submit" class="btn btn-navy" id="customerSearchBtn" style="padding:10px 22px;">Search</button>
-        </form>
+        <!-- 4 SECTION BUTTONS WITH LIVE NOTIFICATION BADGES -->
+        <div class="quick-nav-grid">
+          <button type="button" class="nav-tile-btn" data-open-subpage="payouts">
+            <div>
+              <span class="nav-tile-title">Pay Out Requests</span>
+              <span class="nav-tile-sub">Approve (ওকে) or Refund (ব্যাক)</span>
+            </div>
+            <span id="badgePayoutsCount" class="notif-pill zero">0</span>
+          </button>
 
-        <div id="searchFeedback" class="muted" style="margin-top:8px;"></div>
-        <div id="adminActionNotice" class="status-note"></div>
-        <div id="customerDetailCard" class="customer-profile-card" style="display:none;"></div>
-        <div id="customerHistorySection" class="customer-history-panel" style="display:none;"></div>
+          <button type="button" class="nav-tile-btn" data-open-subpage="assigned">
+            <div>
+              <span class="nav-tile-title">Assigned User Orders</span>
+              <span class="nav-tile-sub">View &amp; edit all assigned queues</span>
+            </div>
+            <span id="badgeAssignedCount" class="notif-pill zero">0</span>
+          </button>
+
+          <button type="button" class="nav-tile-btn" data-open-subpage="balanceLog">
+            <div>
+              <span class="nav-tile-title">Balance Adjustment Log</span>
+              <span class="nav-tile-sub">Deposits, bonuses &amp; refunds</span>
+            </div>
+            <span id="badgeBalanceLogCount" class="notif-pill zero">0</span>
+          </button>
+
+          <button type="button" class="nav-tile-btn" data-open-subpage="notes">
+            <div>
+              <span class="nav-tile-title">Customer Custom Notes</span>
+              <span class="nav-tile-sub">All sent notices &amp; notes</span>
+            </div>
+            <span id="badgeNotesCount" class="notif-pill zero">0</span>
+          </button>
+        </div>
+
+        <div class="dash-grid">
+          <div class="stack">
+            <div class="panel">
+              <div class="panel-title"><span>Add Jewelry Item / Image</span></div>
+              <form id="addProdForm">
+                <div class="form-group">
+                  <label for="pName">Product / Showcase Title</label>
+                  <input type="text" id="pName" class="input" required />
+                </div>
+                <div class="form-group">
+                  <label for="pCat">Category</label>
+                  <select id="pCat" class="input">
+                    <option value="Rings">Rings</option>
+                    <option value="Necklaces">Necklaces</option>
+                    <option value="Bracelets">Bracelets</option>
+                    <option value="Earrings">Earrings</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="pPrice">Price (USD)</label>
+                  <input type="number" id="pPrice" class="input" required min="1" step="0.01" />
+                </div>
+                <div class="form-group">
+                  <label for="pImg">Image Path or URL</label>
+                  <input type="text" id="pImg" class="input" />
+                </div>
+                <div class="form-group">
+                  <label for="pDesc">Description</label>
+                  <textarea id="pDesc" rows="2" class="input"></textarea>
+                </div>
+                <button type="submit" class="btn btn-gold" style="width:100%;">Publish Item</button>
+              </form>
+            </div>
+          </div>
+
+          <div class="stack">
+            <div class="panel">
+              <div class="panel-title"><span>Contact Channels</span></div>
+              <form id="supportForm">
+                <div class="form-group">
+                  <label for="tgInput">Telegram Link</label>
+                  <input type="url" id="tgInput" class="input" required />
+                </div>
+                <div class="form-group">
+                  <label for="waInput">WhatsApp Number</label>
+                  <input type="text" id="waInput" class="input" required />
+                </div>
+                <button type="submit" class="btn btn-navy" style="width:100%;">Save Contact Channels</button>
+              </form>
+            </div>
+
+            <div class="panel">
+              <div class="panel-title"><span>Published Products &amp; Images</span></div>
+              <div id="prodsBox"></div>
+            </div>
+          </div>
+        </div>
       </div>
 
-      <div class="dash-grid">
-        <div class="stack">
-          <div class="panel">
-            <div class="panel-title"><span>Add Jewelry Item / Image</span></div>
-            <form id="addProdForm">
-              <div class="form-group">
-                <label for="pName">Product / Showcase Title</label>
-                <input type="text" id="pName" class="input" required />
-              </div>
-              <div class="form-group">
-                <label for="pCat">Category</label>
-                <select id="pCat" class="input">
-                  <option value="Rings">Rings</option>
-                  <option value="Necklaces">Necklaces</option>
-                  <option value="Bracelets">Bracelets</option>
-                  <option value="Earrings">Earrings</option>
-                </select>
-              </div>
-              <div class="form-group">
-                <label for="pPrice">Price (USD)</label>
-                <input type="number" id="pPrice" class="input" required min="1" step="0.01" />
-              </div>
-              <div class="form-group">
-                <label for="pImg">Image Path or URL</label>
-                <input type="text" id="pImg" class="input" />
-              </div>
-              <div class="form-group">
-                <label for="pDesc">Description</label>
-                <textarea id="pDesc" rows="2" class="input"></textarea>
-              </div>
-              <button type="submit" class="btn btn-gold" style="width:100%;">Publish Item</button>
-            </form>
+      <!-- DEDICATED SUB-PAGE VIEW FOR EACH OF THE 4 BUTTONS -->
+      <div id="adminDedicatedSubpageView" style="display:none;">
+        <div class="panel" id="subpage-payouts" style="display:none;">
+          <div class="subpage-header-bar">
+            <div>
+              <h2 style="font-size:20px; font-weight:800; color:var(--navy);">Pay Out Requests</h2>
+              <p class="muted">Approve with <strong>ওকে (Paid)</strong> or return balance with <strong>ব্যাক (Refund)</strong></p>
+            </div>
+            <button type="button" class="btn btn-navy" data-back-dash="1">&larr; Back to Dashboard</button>
           </div>
-
-          <div class="panel">
-            <div class="panel-title"><span>Contact Channels</span></div>
-            <form id="supportForm">
-              <div class="form-group">
-                <label for="tgInput">Telegram Link</label>
-                <input type="url" id="tgInput" class="input" required />
-              </div>
-              <div class="form-group">
-                <label for="waInput">WhatsApp Number</label>
-                <input type="text" id="waInput" class="input" required />
-              </div>
-              <button type="submit" class="btn btn-navy" style="width:100%;">Save Contact Channels</button>
-            </form>
-          </div>
+          <div id="payoutsBox"></div>
         </div>
 
-        <div class="stack">
-          <div class="panel">
-            <div class="panel-title"><span>Balance Adjustment Log</span></div>
-            <div id="balanceLogBox"></div>
+        <div class="panel" id="subpage-assigned" style="display:none;">
+          <div class="subpage-header-bar">
+            <div>
+              <h2 style="font-size:20px; font-weight:800; color:var(--navy);">Assigned User Orders</h2>
+              <p class="muted">Complete list of all assigned customer order queues</p>
+            </div>
+            <button type="button" class="btn btn-navy" data-back-dash="1">&larr; Back to Dashboard</button>
           </div>
+          <div id="assignedUsersBox"></div>
+        </div>
 
-          <div class="panel">
-            <div class="panel-title"><span>Assigned User Orders</span></div>
-            <div id="assignedUsersBox"></div>
+        <div class="panel" id="subpage-balanceLog" style="display:none;">
+          <div class="subpage-header-bar">
+            <div>
+              <h2 style="font-size:20px; font-weight:800; color:var(--navy);">Balance Adjustment Log</h2>
+              <p class="muted">All deposits, bonuses, deductions, and payout refunds</p>
+            </div>
+            <button type="button" class="btn btn-navy" data-back-dash="1">&larr; Back to Dashboard</button>
           </div>
+          <div id="balanceLogBox"></div>
+        </div>
 
-          <div class="panel">
-            <div class="panel-title"><span>Customer Custom Notes</span></div>
-            <div id="customNotesBox"></div>
+        <div class="panel" id="subpage-notes" style="display:none;">
+          <div class="subpage-header-bar">
+            <div>
+              <h2 style="font-size:20px; font-weight:800; color:var(--navy);">Customer Custom Notes</h2>
+              <p class="muted">All custom notices and notes sent to customers</p>
+            </div>
+            <button type="button" class="btn btn-navy" data-back-dash="1">&larr; Back to Dashboard</button>
           </div>
-
-          <div class="panel">
-            <div class="panel-title"><span>Pay Out Requests</span></div>
-            <div id="payoutsBox"></div>
-          </div>
-
-          <div class="panel">
-            <div class="panel-title"><span>Published Products &amp; Images</span></div>
-            <div id="prodsBox"></div>
-          </div>
+          <div id="customNotesBox"></div>
         </div>
       </div>
     </section>
@@ -503,9 +656,11 @@
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
     const STORAGE_KEY = "royal_sunstone_per_user_v5";
+    const SEEN_COUNTS_KEY = "rs_admin_seen_counts_v1";
     const loginSection = document.getElementById("loginSection");
     const dashboardSection = document.getElementById("dashboardSection");
     const logoutBtn = document.getElementById("logoutBtn");
+    const backHomeDashBtn = document.getElementById("backHomeDashBtn");
     const loginError = document.getElementById("loginError");
     const actionModal = document.getElementById("actionModal");
     const modalTitle = document.getElementById("modalTitle");
@@ -522,6 +677,91 @@
     let latestCustomersVal = null;
     let currentModalStopConfigs = {};
     let currentModalApprovedSteps = {};
+    let activeSubpage = null;
+
+    function getSeenCounts() {
+      try {
+        return JSON.parse(localStorage.getItem(SEEN_COUNTS_KEY) || "{}") || {};
+      } catch (_) {
+        return {};
+      }
+    }
+
+    function setSeenCount(key, count) {
+      try {
+        const prev = getSeenCounts();
+        prev[key] = Number(count || 0);
+        localStorage.setItem(SEEN_COUNTS_KEY, JSON.stringify(prev));
+      } catch (_) {}
+    }
+
+    function updateNotificationBadges() {
+      const seen = getSeenCounts();
+
+      // Pay Out Requests: always show total Pending requests count
+      const pendingPayouts = Object.values(payoutsMap || {}).filter(
+        (r) => String(r?.status || "Pending").toLowerCase() === "pending"
+      ).length;
+
+      // For other 3 sections: show unseen new items count since last opened
+      const totalAssigned = Object.keys(assignmentsMap || {}).length;
+      const totalBalanceLog = Object.keys(adjustmentsMap || {}).length;
+      const totalNotes = Object.keys(notesMap || {}).length;
+
+      const newAssigned = activeSubpage === "assigned" ? 0 : Math.max(0, totalAssigned - (seen.assigned || 0));
+      const newBalanceLog = activeSubpage === "balanceLog" ? 0 : Math.max(0, totalBalanceLog - (seen.balanceLog || 0));
+      const newNotes = activeSubpage === "notes" ? 0 : Math.max(0, totalNotes - (seen.notes || 0));
+
+      const applyBadge = (id, count) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.textContent = String(count);
+        el.classList.toggle("zero", count <= 0);
+      };
+
+      applyBadge("badgePayoutsCount", pendingPayouts);
+      applyBadge("badgeAssignedCount", newAssigned);
+      applyBadge("badgeBalanceLogCount", newBalanceLog);
+      applyBadge("badgeNotesCount", newNotes);
+    }
+
+    function openAdminSubpage(pageKey) {
+      activeSubpage = pageKey;
+      document.getElementById("adminHomeMainView").style.display = "none";
+      document.getElementById("adminDedicatedSubpageView").style.display = "block";
+      backHomeDashBtn.style.display = "inline-block";
+
+      ["payouts", "assigned", "balanceLog", "notes"].forEach((k) => {
+        const el = document.getElementById(`subpage-${k}`);
+        if (el) el.style.display = k === pageKey ? "block" : "none";
+      });
+
+      if (pageKey === "assigned") setSeenCount("assigned", Object.keys(assignmentsMap || {}).length);
+      if (pageKey === "balanceLog") setSeenCount("balanceLog", Object.keys(adjustmentsMap || {}).length);
+      if (pageKey === "notes") setSeenCount("notes", Object.keys(notesMap || {}).length);
+
+      updateNotificationBadges();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function closeAdminSubpage() {
+      activeSubpage = null;
+      document.getElementById("adminDedicatedSubpageView").style.display = "none";
+      document.getElementById("adminHomeMainView").style.display = "block";
+      backHomeDashBtn.style.display = "none";
+      updateNotificationBadges();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    document.querySelectorAll("[data-open-subpage]").forEach((btn) => {
+      btn.addEventListener("click", () => openAdminSubpage(btn.dataset.openSubpage));
+    });
+
+    document.querySelectorAll("[data-back-dash]").forEach((btn) => {
+      btn.addEventListener("click", closeAdminSubpage);
+    });
+
+    backHomeDashBtn.addEventListener("click", closeAdminSubpage);
 
     function esc(s) {
       return String(s ?? "")
@@ -755,6 +995,44 @@
       });
     }
 
+    function openBonusModal(cust) {
+      openModal(
+        `Add Bonus — ${esc(cust.name || cust.phoneKey)}`,
+        `
+          <form id="modalBonusForm">
+            <div class="form-group">
+              <label for="mBonusAmount">Bonus Amount (taka)</label>
+              <input type="number" id="mBonusAmount" class="input" required min="0.01" step="0.01" placeholder="Enter bonus amount" />
+            </div>
+            <div class="form-group">
+              <label for="mBonusNote">Bonus Note (Optional)</label>
+              <input type="text" id="mBonusNote" class="input" value="Admin Bonus" placeholder="e.g. Special Bonus" />
+            </div>
+            <button type="submit" class="btn btn-gold" style="width:100%;">Send Bonus (+)</button>
+          </form>
+        `
+      );
+
+      document.getElementById("modalBonusForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const amount = Math.round((Number(document.getElementById("mBonusAmount").value || 0) + Number.EPSILON) * 100) / 100;
+        const note = String(document.getElementById("mBonusNote").value || "Admin Bonus").trim();
+        if (!(amount > 0)) return;
+
+        await push(ref(db, "user_balance_adjustments"), {
+          name: cust.name || "",
+          phone: cust.phoneKey,
+          action: "bonus",
+          amount,
+          note,
+          createdAt: new Date().toISOString()
+        });
+
+        closeModal();
+        showNotice(`Added Bonus +${amount.toFixed(2)} taka for ${cust.name || cust.phoneKey}.`);
+      });
+    }
+
     function openOrderModal(cust) {
       const existing = assignmentsMap[cust.phoneKey] || {};
       const isExisting = Boolean(assignmentsMap[cust.phoneKey]);
@@ -962,8 +1240,16 @@
       Object.values(adjustmentsMap || {}).forEach((a) => {
         if (normalizePhone(a.phone) === pKey) {
           const sign = a.action === "deduct" ? "-" : "+";
+          const label =
+            a.action === "bonus"
+              ? "Bonus"
+              : a.action === "refund"
+                ? "Pay Out Refund"
+                : a.action === "deduct"
+                  ? "Deducted"
+                  : "Deposit";
           entries.push({
-            text: `Deposit / Balance ${sign}${Number(a.amount || 0).toFixed(2)} taka`,
+            text: `${label} ${sign}${Number(a.amount || 0).toFixed(2)} taka`,
             time: a.createdAt || ""
           });
         }
@@ -982,7 +1268,7 @@
         const pPhone = normalizePhone(p.phone || p.fullPhone || "");
         if (pPhone === pKey) {
           entries.push({
-            text: `Pay Out Request: ${Number(p.amount || 0).toFixed(2)} taka (${p.method || ""})`,
+            text: `Pay Out Request (${p.status || "Pending"}): ${Number(p.amount || 0).toFixed(2)} taka (${p.method || ""})`,
             time: p.createdAt || ""
           });
         }
@@ -1063,6 +1349,7 @@
             </div>
             <div class="card-btn-row">
               <button type="button" id="openAddBalanceBtn" class="btn btn-sm btn-teal">Add Balance</button>
+              <button type="button" id="openAddBonusBtn" class="btn btn-sm btn-gold">Add Bonus</button>
             </div>
           </div>
 
@@ -1094,6 +1381,7 @@
       `;
 
       document.getElementById("openAddBalanceBtn").addEventListener("click", () => openBalanceModal(cust));
+      document.getElementById("openAddBonusBtn").addEventListener("click", () => openBonusModal(cust));
       document.getElementById("openAddOrderBtn").addEventListener("click", () => openOrderModal(cust));
       document.getElementById("openSendNoticeBtn").addEventListener("click", () => openNoticeModal(cust));
       document.getElementById("toggleLockBtn").addEventListener("click", () => toggleCustomerLock(cust));
@@ -1173,6 +1461,7 @@
         loginSection.style.display = "block";
         dashboardSection.style.display = "none";
         logoutBtn.style.display = "none";
+        backHomeDashBtn.style.display = "none";
       }
     });
 
@@ -1209,6 +1498,10 @@
 
       onValue(ref(db, "user_balance_adjustments"), (snap) => {
         adjustmentsMap = snap.exists() ? snap.val() : {};
+        if (activeSubpage === "balanceLog") {
+          setSeenCount("balanceLog", Object.keys(adjustmentsMap).length);
+        }
+        updateNotificationBadges();
         if (selectedCustomer) renderCustomerHistory(selectedCustomer);
 
         const box = document.getElementById("balanceLogBox");
@@ -1219,15 +1512,22 @@
         }
         box.innerHTML = entries
           .reverse()
-          .slice(0, 12)
           .map(([id, item]) => {
             const isDeduct = item.action === "deduct";
+            const typeLabel =
+              item.action === "bonus"
+                ? "Bonus"
+                : item.action === "refund"
+                  ? "Pay Out Refund"
+                  : isDeduct
+                    ? "Deducted"
+                    : "Deposit";
             const labelName = item.name ? `${esc(item.name)} (+${esc(item.phone)})` : `+${esc(item.phone)}`;
             return `
               <div class="item-row">
                 <div>
                   <strong>${isDeduct ? "-" : "+"}${Number(item.amount || 0).toFixed(2)} taka</strong>
-                  <div class="muted">${labelName} &bull; ${isDeduct ? "Deducted" : "Deposit"}</div>
+                  <div class="muted">${labelName} &bull; ${esc(typeLabel)}</div>
                 </div>
                 <button class="btn btn-sm btn-maroon" data-del-bal="${esc(id)}">Remove</button>
               </div>
@@ -1241,6 +1541,10 @@
 
       onValue(ref(db, "user_order_assignments"), (snap) => {
         assignmentsMap = snap.exists() ? snap.val() : {};
+        if (activeSubpage === "assigned") {
+          setSeenCount("assigned", Object.keys(assignmentsMap).length);
+        }
+        updateNotificationBadges();
         if (selectedCustomer) {
           renderCustomerDetail(selectedCustomer);
         }
@@ -1292,6 +1596,10 @@
 
       onValue(ref(db, "customer_custom_notes"), (snap) => {
         notesMap = snap.exists() ? snap.val() : {};
+        if (activeSubpage === "notes") {
+          setSeenCount("notes", Object.keys(notesMap).length);
+        }
+        updateNotificationBadges();
         if (selectedCustomer) renderCustomerHistory(selectedCustomer);
 
         const box = document.getElementById("customNotesBox");
@@ -1302,7 +1610,6 @@
         }
         box.innerHTML = entries
           .reverse()
-          .slice(0, 12)
           .map(
             ([id, n]) => `
               <div class="item-row">
@@ -1350,26 +1657,98 @@
 
       onValue(ref(db, "payouts"), (snap) => {
         payoutsMap = snap.exists() ? snap.val() : {};
+        updateNotificationBadges();
         if (selectedCustomer) renderCustomerHistory(selectedCustomer);
 
         const box = document.getElementById("payoutsBox");
-        const vals = Object.values(payoutsMap);
-        if (!vals.length) {
+        const entries = Object.entries(payoutsMap);
+        if (!entries.length) {
           box.innerHTML = `<p class="muted">No payout requests yet.</p>`;
           return;
         }
-        box.innerHTML = vals
-          .reverse()
-          .slice(0, 12)
-          .map(
-            (r) => `
+
+        const sorted = entries
+          .map(([id, val]) => ({ id, ...(val || {}) }))
+          .sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
+
+        box.innerHTML = sorted
+          .map((r) => {
+            const status = String(r.status || "Pending");
+            const isPending = status.toLowerCase() === "pending";
+            const statusColor =
+              status.toLowerCase() === "paid"
+                ? "#15803d"
+                : status.toLowerCase() === "refunded"
+                  ? "#b45309"
+                  : "#475569";
+            const statusBg =
+              status.toLowerCase() === "paid"
+                ? "#dcfce7"
+                : status.toLowerCase() === "refunded"
+                  ? "#fef3c7"
+                  : "#e2e8f0";
+
+            return `
               <div class="item-row">
-                <div><strong>${Number(r.amount || 0).toFixed(2)} taka</strong><div class="muted">${esc(r.fullPhone)} &bull; ${esc(r.method)}: ${esc(r.address)}</div></div>
-                <span class="muted">Pending</span>
+                <div>
+                  <strong>${Number(r.amount || 0).toFixed(2)} taka</strong>
+                  <div class="muted">${r.name ? `${esc(r.name)} • ` : ""}${esc(r.fullPhone || `+${r.phone || ""}`)} &bull; ${esc(r.method)}: ${esc(r.address)}</div>
+                </div>
+                <div style="display:flex; align-items:center; gap:7px; flex-wrap:wrap;">
+                  <span style="font-size:12px; font-weight:800; padding:4px 10px; border-radius:999px; background:${statusBg}; color:${statusColor};">${esc(status)}</span>
+                  ${
+                    isPending
+                      ? `
+                        <button type="button" class="btn btn-sm btn-unlock" data-payout-ok="${esc(r.id)}">ওকে (Paid)</button>
+                        <button type="button" class="btn btn-sm btn-navy" data-payout-back="${esc(r.id)}">ব্যাক (Refund)</button>
+                      `
+                      : ""
+                  }
+                </div>
               </div>
-            `
-          )
+            `;
+          })
           .join("");
+
+        box.querySelectorAll("[data-payout-ok]").forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            const pid = btn.dataset.payoutOk;
+            await update(ref(db, `payouts/${pid}`), {
+              status: "Paid",
+              paidAt: new Date().toISOString()
+            });
+            showNotice("Payout marked as Paid (ওকে).");
+          });
+        });
+
+        box.querySelectorAll("[data-payout-back]").forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            const pid = btn.dataset.payoutBack;
+            const target = sorted.find((x) => x.id === pid);
+            if (!target) return;
+            const pKey = normalizePhone(target.phone || target.fullPhone);
+            const refundAmt = Math.round((Number(target.amount || 0) + Number.EPSILON) * 100) / 100;
+
+            await update(ref(db, `payouts/${pid}`), {
+              status: "Refunded",
+              refundedAt: new Date().toISOString()
+            });
+
+            if (pKey && refundAmt > 0) {
+              await push(ref(db, "user_balance_adjustments"), {
+                name: target.name || "",
+                phone: pKey,
+                action: "refund",
+                amount: refundAmt,
+                payoutId: pid,
+                note: "Payout Back Refund",
+                createdAt: new Date().toISOString()
+              });
+            }
+
+            showNotice(`Payout refunded (${refundAmt.toFixed(2)} taka) back to customer balance (ব্যাক).`);
+          });
+        });
       });
     }
   </script>
