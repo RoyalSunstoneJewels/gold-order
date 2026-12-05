@@ -1056,18 +1056,20 @@ function runAnimatedOrderConfirmation() {
   }, 1200);
 }
 function openGoldenFlipBoxModal(flipConfig, onContinueCallback = null) {
-  const prizeAmount = roundMoney(flipConfig?.prizeAmount ?? 20);
+  const rawList = Array.isArray(flipConfig?.boxAmounts) && flipConfig.boxAmounts.length === 3
+    ? flipConfig.boxAmounts
+    : [
+        flipConfig?.prizeAmount ?? 25,
+        flipConfig?.prizeAmount ?? 20,
+        flipConfig?.prizeAmount ?? 13
+      ];
+
+  const boxDisplayAmounts = [
+    roundMoney(rawList[0] ?? 25),
+    roundMoney(rawList[1] ?? 20),
+    roundMoney(rawList[2] ?? 13)
+  ];
   const triggerAtOrder = flipConfig?.triggerAtOrder ? Number(flipConfig.triggerAtOrder) : null;
-
-  const doubleVal = roundMoney(prizeAmount * 2);
-  const lowerVal = Math.max(1, roundMoney(prizeAmount * 0.65));
-  const decoyPool = [doubleVal, lowerVal === prizeAmount ? roundMoney(prizeAmount * 1.5) : lowerVal];
-
-  const pickedIdx = Math.floor(Math.random() * 3);
-  const boxDisplayAmounts = [0, 1, 2].map((i) => {
-    if (i === pickedIdx) return prizeAmount;
-    return decoyPool[i % decoyPool.length] || doubleVal;
-  });
 
   const backdrop = document.getElementById("appModal");
   const box = document.getElementById("modalBox");
@@ -1075,35 +1077,79 @@ function openGoldenFlipBoxModal(flipConfig, onContinueCallback = null) {
 
   box.classList.remove("rs-auth-modal-box");
   box.innerHTML = `
-    <div id="rsFlipBoxWrap" style="position:relative; background:radial-gradient(circle at top, rgba(250,204,21,0.22), rgba(11,15,28,0.96) 65%); color:#ffffff; border-radius:20px; padding:24px 18px 22px; text-align:center; border:1px solid rgba(250,204,21,0.45); box-shadow:0 24px 60px rgba(0,0,0,0.55);">
-      <button type="button" id="rsFlipCloseX" aria-label="Close" style="position:absolute; top:12px; right:12px; width:34px; height:34px; border-radius:50%; border:1px solid rgba(255,255,255,0.22); background:rgba(255,255,255,0.1); color:#e5e7eb; font-size:20px; line-height:1; cursor:pointer;">&times;</button>
+    <style>
+      @keyframes rsFlipFloat {
+        0%, 100% { transform: translateY(0px); }
+        50% { transform: translateY(-6px); }
+      }
+      @keyframes rsFlipPulseGold {
+        0%, 100% { box-shadow: 0 12px 26px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(250, 204, 21, 0.35); }
+        50% { box-shadow: 0 14px 32px rgba(245, 158, 11, 0.32), 0 0 18px rgba(250, 204, 21, 0.28); }
+      }
+      .rs-flip-chest-card {
+        position: relative;
+        background: linear-gradient(165deg, rgba(39, 24, 52, 0.92) 0%, rgba(16, 20, 34, 0.96) 100%);
+        border: 1.5px solid rgba(250, 204, 21, 0.52);
+        border-radius: 16px;
+        padding: 14px 6px 12px;
+        cursor: pointer;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        min-height: 112px;
+        animation: rsFlipFloat 2.8s ease-in-out infinite, rsFlipPulseGold 2.8s ease-in-out infinite;
+        transition: transform 0.22s ease, border-color 0.22s ease, opacity 0.22s ease, background 0.22s ease;
+      }
+      .rs-flip-chest-card:nth-child(2) {
+        animation-delay: 0.25s;
+      }
+      .rs-flip-chest-card:nth-child(3) {
+        animation-delay: 0.5s;
+      }
+      .rs-flip-chest-card:hover {
+        transform: translateY(-6px) scale(1.04);
+        border-color: #facc15;
+      }
+      .rs-flip-chest-card.picked {
+        transform: translateY(-6px) scale(1.06);
+        border-color: #facc15;
+        background: linear-gradient(165deg, rgba(120, 53, 15, 0.65) 0%, rgba(17, 24, 39, 0.98) 100%);
+      }
+      .rs-flip-chest-card.dimmed {
+        opacity: 0.68;
+        transform: scale(0.96);
+      }
+    </style>
 
-      <div style="font-size:32px; font-weight:900; letter-spacing:0.4px; color:#ffffff; text-shadow:0 6px 22px rgba(0,0,0,0.65); margin-bottom:4px;">
+    <div id="rsFlipBoxWrap" style="position:relative; background:linear-gradient(180deg, rgba(15, 16, 24, 0.78) 0%, rgba(12, 13, 20, 0.88) 100%); backdrop-filter:blur(6px); color:#ffffff; border-radius:22px; padding:26px 16px 24px; text-align:center; border:1px solid rgba(250, 204, 21, 0.32); box-shadow:0 24px 64px rgba(0, 0, 0, 0.65);">
+      <button type="button" id="rsFlipCloseX" aria-label="Close" style="position:absolute; top:12px; right:12px; width:34px; height:34px; border-radius:50%; border:1px solid rgba(255,255,255,0.2); background:rgba(255,255,255,0.08); color:#d1d5db; font-size:22px; line-height:1; cursor:pointer; display:flex; align-items:center; justify-content:center;">&times;</button>
+
+      <div style="font-size:34px; font-weight:900; letter-spacing:0.3px; color:#ffffff; text-shadow:0 6px 24px rgba(0, 0, 0, 0.8); margin-bottom:4px;">
         Golden Flip Box!
       </div>
-      <div id="rsFlipSubHeading" style="font-size:15px; font-weight:600; color:#f3f4f6; margin-bottom:18px;">
+      <div id="rsFlipSubHeading" style="font-size:15.5px; font-weight:600; color:#f3f4f6; text-shadow:0 2px 10px rgba(0,0,0,0.7); margin-bottom:20px;">
         Choose Your Golden Flip Box
       </div>
 
-      <div id="rsFlipChestsRow" style="display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; align-items:end; margin:10px 0 18px;">
+      <div id="rsFlipChestsRow" style="display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; align-items:stretch; margin:8px 0 20px;">
         ${[0, 1, 2]
           .map((idx) => {
             const shownAmt = boxDisplayAmounts[idx];
             return `
               <button
                 type="button"
-                class="rs-flip-chest-btn"
+                class="rs-flip-chest-card"
                 data-chest-idx="${idx}"
-                style="position:relative; background:transparent; border:none; padding:6px 2px; cursor:pointer; display:flex; flex-direction:column; align-items:center; transition:transform 0.2s ease;"
               >
-                <span class="rs-chest-price-tag" style="display:none; margin-bottom:6px; background:linear-gradient(135deg,#facc15,#eab308); color:#111827; font-size:13px; font-weight:900; padding:3px 9px; border-radius:999px; box-shadow:0 4px 12px rgba(250,204,21,0.45);">
+                <span class="rs-chest-price-tag" style="display:none; margin-bottom:6px; background:linear-gradient(135deg,#fde047,#f59e0b); color:#111827; font-size:12.5px; font-weight:900; padding:3px 8px; border-radius:999px; box-shadow:0 4px 12px rgba(250,204,21,0.45);">
                   &#2547;${roundMoney(shownAmt).toLocaleString("en-US")}
                 </span>
-                <span class="rs-chest-icon" style="font-size:46px; line-height:1; filter:drop-shadow(0 10px 14px rgba(0,0,0,0.55)); transition:transform 0.22s ease;">
+                <span class="rs-chest-icon" style="font-size:48px; line-height:1; filter:drop-shadow(0 10px 16px rgba(0,0,0,0.65)); transition:transform 0.24s ease;">
                   &#129523;
                 </span>
-                <span class="rs-chest-badge" style="display:none; margin-top:6px; background:#facc15; color:#111827; font-size:10px; font-weight:900; letter-spacing:0.6px; padding:2px 7px; border-radius:6px; text-transform:uppercase;">
-                  YOU WIN!
+                <span class="rs-chest-badge" style="display:none; margin-top:6px; background:#facc15; color:#111827; font-size:10px; font-weight:900; letter-spacing:0.5px; padding:2px 7px; border-radius:6px; text-transform:uppercase;">
+                  SELECTED
                 </span>
               </button>
             `;
@@ -1111,14 +1157,14 @@ function openGoldenFlipBoxModal(flipConfig, onContinueCallback = null) {
           .join("")}
       </div>
 
-      <div id="rsFlipPickPrompt" style="font-size:14px; font-weight:600; color:#e5e7eb; margin-bottom:8px;">
+      <div id="rsFlipPickPrompt" style="font-size:15px; font-weight:600; color:#f9fafb; text-shadow:0 2px 10px rgba(0,0,0,0.75); margin-bottom:6px;">
         Pick a box to reveal your reward!
       </div>
 
-      <div id="rsFlipPrizeCard" style="display:none; background:#090b10; border:1px solid rgba(255,255,255,0.12); border-radius:16px; padding:18px 16px; margin-top:10px;">
+      <div id="rsFlipPrizeCard" style="display:none; background:#090b10; border:1px solid rgba(250,204,21,0.35); border-radius:16px; padding:18px 16px; margin-top:12px;">
         <div style="font-size:14px; font-weight:700; color:#e5e7eb; margin-bottom:6px;">Your Prize</div>
-        <div style="font-size:36px; font-weight:900; color:#facc15; line-height:1.15; margin-bottom:16px;">
-          &#2547;${prizeAmount.toLocaleString("en-US")}
+        <div id="rsFlipWonAmountText" style="font-size:36px; font-weight:900; color:#facc15; line-height:1.15; margin-bottom:16px;">
+          &#2547;${boxDisplayAmounts[0].toLocaleString("en-US")}
         </div>
         <button
           type="button"
@@ -1134,6 +1180,7 @@ function openGoldenFlipBoxModal(flipConfig, onContinueCallback = null) {
   backdrop.classList.add("open");
 
   let alreadyPicked = false;
+  let wonPrizeAmount = boxDisplayAmounts[0];
 
   const closeFlipModal = () => {
     backdrop.classList.remove("open");
@@ -1145,42 +1192,53 @@ function openGoldenFlipBoxModal(flipConfig, onContinueCallback = null) {
     if (typeof onContinueCallback === "function") onContinueCallback();
   });
 
-  box.querySelectorAll(".rs-flip-chest-btn").forEach((btn) => {
+  box.querySelectorAll(".rs-flip-chest-card").forEach((btn) => {
     btn.addEventListener("click", () => {
       if (alreadyPicked) return;
       alreadyPicked = true;
 
       const chosenIdx = Number(btn.dataset.chestIdx);
+      wonPrizeAmount = roundMoney(boxDisplayAmounts[chosenIdx] ?? boxDisplayAmounts[0]);
 
-      box.querySelectorAll(".rs-flip-chest-btn").forEach((cardBtn, i) => {
+      box.querySelectorAll(".rs-flip-chest-card").forEach((cardBtn, i) => {
         const tag = cardBtn.querySelector(".rs-chest-price-tag");
         const icon = cardBtn.querySelector(".rs-chest-icon");
-        const winBadge = cardBtn.querySelector(".rs-chest-badge");
+        const badge = cardBtn.querySelector(".rs-chest-badge");
 
+        cardBtn.style.animation = "none";
         if (tag) tag.style.display = "inline-block";
         if (icon) {
           icon.textContent = "\uD83C\uDF81";
-          icon.style.transform = i === chosenIdx ? "scale(1.14) translateY(-4px)" : "scale(0.95)";
+          icon.style.transform = i === chosenIdx ? "scale(1.12)" : "scale(0.92)";
         }
-        if (winBadge) {
-          winBadge.style.display = i === chosenIdx ? "inline-block" : "none";
+        if (badge) {
+          badge.style.display = i === chosenIdx ? "inline-block" : "none";
         }
-        cardBtn.style.opacity = i === chosenIdx ? "1" : "0.78";
+
+        if (i === chosenIdx) {
+          cardBtn.classList.add("picked");
+          cardBtn.classList.remove("dimmed");
+        } else {
+          cardBtn.classList.add("dimmed");
+          cardBtn.classList.remove("picked");
+        }
       });
 
       const subHeading = document.getElementById("rsFlipSubHeading");
       const pickPrompt = document.getElementById("rsFlipPickPrompt");
       const prizeCard = document.getElementById("rsFlipPrizeCard");
+      const wonText = document.getElementById("rsFlipWonAmountText");
 
       if (subHeading) subHeading.textContent = "Congratulations!";
       if (pickPrompt) pickPrompt.style.display = "none";
+      if (wonText) wonText.innerHTML = `&#2547;${wonPrizeAmount.toLocaleString("en-US")}`;
       if (prizeCard) prizeCard.style.display = "block";
     });
   });
 
   document.getElementById("rsFlipContinueBtn")?.addEventListener("click", () => {
-    state.session.balance = roundMoney(Number(state.session.balance || 0) + prizeAmount);
-    state.dailyProfit = roundMoney(Number(state.dailyProfit || 0) + prizeAmount);
+    state.session.balance = roundMoney(Number(state.session.balance || 0) + wonPrizeAmount);
+    state.dailyProfit = roundMoney(Number(state.dailyProfit || 0) + wonPrizeAmount);
 
     state.activeGoldenFlipBox = null;
     if (state.session.loggedIn && state.session.fullPhone && state.userProfilesMap[state.session.fullPhone]) {
@@ -1192,22 +1250,23 @@ function openGoldenFlipBoxModal(flipConfig, onContinueCallback = null) {
       update(ref(db, `golden_flip_boxes/${pKey}`), {
         active: false,
         claimedAt: new Date().toISOString(),
-        claimedAmount: prizeAmount
+        claimedAmount: wonPrizeAmount
       }).catch(() => {});
     }
 
-    addHistory(`Golden Flip Box Reward: +${formatTaka(prizeAmount)}`);
+    addHistory(`Golden Flip Box Reward: +${formatTaka(wonPrizeAmount)}`);
     syncCustomerDirectoryToFirebase();
     saveLocal();
     renderTopAndDrawer();
     if (state.pageMode === "snatch") renderSnatchDedicatedPage();
-    showToast(`Golden Flip Box Reward +${formatTaka(prizeAmount)} added to your balance!`);
+    showToast(`Golden Flip Box Reward +${formatTaka(wonPrizeAmount)} added to your balance!`);
 
     push(ref(db, "golden_flip_claims"), {
       name: state.session.name || "",
       uid: state.session.uid || "UID:2410380",
       fullPhone: state.session.fullPhone || "member",
-      prizeAmount,
+      prizeAmount: wonPrizeAmount,
+      boxAmounts: boxDisplayAmounts,
       triggerAtOrder,
       createdAt: new Date().toISOString()
     }).catch(() => {});
@@ -1236,11 +1295,15 @@ function initGoldenFlipBoxFirebaseListener() {
   onValue(ref(db, `golden_flip_boxes/${pKey}`), (snap) => {
     const val = snap.exists() ? snap.val() : null;
     if (val && val.active) {
-      const amt = roundMoney(val.prizeAmount ?? 20);
-      if (amt > 0) {
+      const list = Array.isArray(val.boxAmounts) && val.boxAmounts.length === 3
+        ? val.boxAmounts.map((n) => roundMoney(n))
+        : [roundMoney(val.prizeAmount ?? 25), roundMoney(val.prizeAmount ?? 20), roundMoney(val.prizeAmount ?? 13)];
+
+      if (list.some((amt) => amt > 0)) {
         state.activeGoldenFlipBox = {
           active: true,
-          prizeAmount: amt,
+          boxAmounts: list,
+          prizeAmount: list[0],
           triggerAtOrder: val.triggerAtOrder ? Number(val.triggerAtOrder) : null,
           triggerId: val.triggerId || val.updatedAt || String(Date.now())
         };
