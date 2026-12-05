@@ -255,7 +255,6 @@
 
     .history-item:last-child { border-bottom: none; }
 
-    /* Quick Action Section Launcher Buttons with Notification Badges */
     .quick-nav-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -435,7 +434,7 @@
     <header class="topbar">
       <div>
         <h1 style="font-size:20px; letter-spacing:0.4px;">ROYAL SUNSTONE — ADMIN CONTROL PANEL</h1>
-        <p class="topbar-sub">Search Customer by Name, Phone or UID &bull; Balance, Bonus, Orders, Payouts &amp; Activity History</p>
+        <p class="topbar-sub">Search Customer by Name, Phone or UID &bull; Balance, Bonus, Golden Flip Box, Orders, Payouts &amp; History</p>
       </div>
       <div style="display:flex; gap:8px; align-items:center;">
         <button id="backHomeDashBtn" class="btn btn-gold" style="display:none;">&larr; Dashboard Home</button>
@@ -463,7 +462,6 @@
     <section id="dashboardSection" style="display:none;">
       <div id="adminActionNotice" class="status-note" style="margin-bottom:16px;"></div>
 
-      <!-- MAIN HOME VIEW -->
       <div id="adminHomeMainView">
         <div class="panel">
           <div class="panel-title">
@@ -486,7 +484,6 @@
           <div id="customerHistorySection" class="customer-history-panel" style="display:none;"></div>
         </div>
 
-        <!-- 4 SECTION BUTTONS WITH LIVE NOTIFICATION BADGES -->
         <div class="quick-nav-grid">
           <button type="button" class="nav-tile-btn" data-open-subpage="payouts">
             <div>
@@ -580,7 +577,6 @@
         </div>
       </div>
 
-      <!-- DEDICATED SUB-PAGE VIEW FOR EACH OF THE 4 BUTTONS -->
       <div id="adminDedicatedSubpageView" style="display:none;">
         <div class="panel" id="subpage-payouts" style="display:none;">
           <div class="subpage-header-bar">
@@ -638,8 +634,7 @@
       <div id="modalBody"></div>
     </div>
   </div>
-
-  <script type="module">
+<script type="module">
     import { db, auth } from "./firebase-config.js";
     import {
       signInWithEmailAndPassword,
@@ -673,6 +668,7 @@
     let adjustmentsMap = {};
     let notesMap = {};
     let payoutsMap = {};
+    let flipBoxesMap = {};
     let selectedCustomer = null;
     let latestCustomersVal = null;
     let currentModalStopConfigs = {};
@@ -698,12 +694,10 @@
     function updateNotificationBadges() {
       const seen = getSeenCounts();
 
-      // Pay Out Requests: always show total Pending requests count
       const pendingPayouts = Object.values(payoutsMap || {}).filter(
         (r) => String(r?.status || "Pending").toLowerCase() === "pending"
       ).length;
 
-      // For other 3 sections: show unseen new items count since last opened
       const totalAssigned = Object.keys(assignmentsMap || {}).length;
       const totalBalanceLog = Object.keys(adjustmentsMap || {}).length;
       const totalNotes = Object.keys(notesMap || {}).length;
@@ -1033,6 +1027,71 @@
       });
     }
 
+    function openGoldenFlipBoxModal(cust) {
+      const existingFlip = flipBoxesMap?.[cust.phoneKey] || {};
+      const currentPrize = existingFlip?.active ? Number(existingFlip.prizeAmount || 20) : 20;
+      const currentOrderStep = existingFlip?.active && existingFlip.triggerAtOrder ? Number(existingFlip.triggerAtOrder) : "";
+
+      openModal(
+        `Golden Flip Box — ${esc(cust.name || cust.phoneKey)}`,
+        `
+          <form id="modalGoldenFlipForm">
+            <p class="muted" style="margin-bottom:12px;">
+              গ্রাহক যেকোনো বক্সে চাপ দিলে নিচের পরিমাণ টাকা পাবেন। বাকি দুই বক্সে অটোমেটিক ডাবল ও কম অ্যামাউন্ট দেখাবে।
+            </p>
+            <div class="form-group">
+              <label for="mFlipPrizeAmount">Prize Amount (৳)</label>
+              <input type="number" id="mFlipPrizeAmount" class="input" required min="0.01" step="0.01" value="${esc(currentPrize)}" placeholder="e.g. 20" />
+            </div>
+            <div class="form-group">
+              <label for="mFlipTriggerOrder">Trigger After Order # (Optional — blank = next order)</label>
+              <input type="number" id="mFlipTriggerOrder" class="input" min="1" step="1" value="${esc(currentOrderStep)}" placeholder="e.g. 3" />
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="submit" class="btn btn-gold" style="flex:1;">Send Golden Flip Box</button>
+              <button type="button" id="mClearFlipBtn" class="btn btn-maroon">Clear Box</button>
+            </div>
+          </form>
+        `
+      );
+
+      document.getElementById("modalGoldenFlipForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const prizeAmount = Math.round((Number(document.getElementById("mFlipPrizeAmount").value || 0) + Number.EPSILON) * 100) / 100;
+        const rawStep = document.getElementById("mFlipTriggerOrder").value;
+        const triggerAtOrder = rawStep ? Math.max(1, Math.floor(Number(rawStep))) : null;
+
+        if (!(prizeAmount > 0)) return;
+
+        const nowIso = new Date().toISOString();
+        await set(ref(db, `golden_flip_boxes/${cust.phoneKey}`), {
+          active: true,
+          phone: cust.phoneKey,
+          name: cust.name || "",
+          prizeAmount,
+          triggerAtOrder,
+          triggerId: `flip_${Date.now()}`,
+          updatedAt: nowIso
+        });
+
+        closeModal();
+        showNotice(
+          `Golden Flip Box (৳${prizeAmount.toFixed(2)}) sent to ${cust.name || cust.phoneKey}${
+            triggerAtOrder ? ` for Order #${triggerAtOrder}` : " for next order"
+          }.`
+        );
+      });
+
+      document.getElementById("mClearFlipBtn").addEventListener("click", async () => {
+        await update(ref(db, `golden_flip_boxes/${cust.phoneKey}`), {
+          active: false,
+          clearedAt: new Date().toISOString()
+        });
+        closeModal();
+        showNotice(`Cleared active Golden Flip Box for ${cust.name || cust.phoneKey}.`);
+      });
+    }
+
     function openOrderModal(cust) {
       const existing = assignmentsMap[cust.phoneKey] || {};
       const isExisting = Boolean(assignmentsMap[cust.phoneKey]);
@@ -1255,6 +1314,14 @@
         }
       });
 
+      const activeFlip = flipBoxesMap?.[pKey];
+      if (activeFlip && activeFlip.updatedAt) {
+        entries.push({
+          text: `Golden Flip Box (${activeFlip.active ? "Active" : "Claimed/Cleared"}): ৳${Number(activeFlip.prizeAmount || 0).toFixed(2)}${activeFlip.triggerAtOrder ? ` @ Order #${activeFlip.triggerAtOrder}` : ""}`,
+          time: activeFlip.updatedAt
+        });
+      }
+
       Object.values(notesMap || {}).forEach((n) => {
         if (normalizePhone(n.phone) === pKey) {
           entries.push({
@@ -1318,6 +1385,11 @@
         ? `${assignInfo.orderCount} Orders (${Number(assignInfo.totalProfit || 0).toFixed(2)} taka)${stopTxt}`
         : "Default (25 Orders / 500.00 taka)";
 
+      const flipInfo = flipBoxesMap?.[cust.phoneKey];
+      const flipSummary = flipInfo?.active
+        ? `Active: ৳${Number(flipInfo.prizeAmount || 0).toFixed(2)}${flipInfo.triggerAtOrder ? ` (#${flipInfo.triggerAtOrder})` : ""}`
+        : "None Active";
+
       const paymentSummary = cust.bindMethod
         ? `${cust.bindMethod.toUpperCase()} (${cust.bindAddress || "No address"})`
         : "Not bound";
@@ -1330,11 +1402,12 @@
         <div class="profile-header">
           <div>
             <h3 style="font-size:20px; font-weight:800; color:var(--navy);">${esc(cust.name)}</h3>
-            <div class="muted" style="margin-top:2px;">Phone: <strong>+${esc(cust.phoneKey)}</strong> &bull; Payment: <strong>${esc(paymentSummary)}</strong></div>
+            <div class="muted" style="margin-top:2px;">Phone: <strong>+${esc(cust.phoneKey)}</strong> &bull; Payment: <strong>${esc(paymentSummary)}</strong> &bull; Flip Box: <strong>${esc(flipSummary)}</strong></div>
           </div>
           <div class="profile-actions">
             <span class="${isLocked ? "badge-locked" : "badge-active"}">${isLocked ? "Locked" : "Active"}</span>
             <span class="badge-uid">${esc(cust.uid || "UID:2410380")}</span>
+            <button type="button" id="openFlipBoxBtn" class="btn btn-sm btn-gold">Send Flip Box</button>
             <button type="button" id="toggleLockBtn" class="btn btn-sm ${isLocked ? "btn-unlock" : "btn-lock"}">
               ${isLocked ? "Unlock Account" : "Lock Account"}
             </button>
@@ -1380,6 +1453,7 @@
         </div>
       `;
 
+      document.getElementById("openFlipBoxBtn").addEventListener("click", () => openGoldenFlipBoxModal(cust));
       document.getElementById("openAddBalanceBtn").addEventListener("click", () => openBalanceModal(cust));
       document.getElementById("openAddBonusBtn").addEventListener("click", () => openBonusModal(cust));
       document.getElementById("openAddOrderBtn").addEventListener("click", () => openOrderModal(cust));
@@ -1490,6 +1564,14 @@
       onValue(ref(db, "registered_customers"), (snap) => {
         latestCustomersVal = snap.exists() ? snap.val() : null;
         rebuildCustomersList(latestCustomersVal);
+      });
+
+      onValue(ref(db, "golden_flip_boxes"), (snap) => {
+        flipBoxesMap = snap.exists() ? snap.val() : {};
+        if (selectedCustomer) {
+          renderCustomerDetail(selectedCustomer);
+          renderCustomerHistory(selectedCustomer);
+        }
       });
 
       onValue(ref(db, "stop_order_approvals"), (snap) => {
