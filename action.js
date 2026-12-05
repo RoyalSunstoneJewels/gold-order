@@ -568,6 +568,7 @@ const state = {
   snatchTab: "collection",
   isProcessingOrder: false,
   paymentPickerOpen: false,
+  unreadAdminAlerts: 0,
   products: [...DEFAULT_PRODUCTS],
   assignedOrdersMap: {},
   remoteCustomersMap: {},
@@ -1492,6 +1493,23 @@ function renderTopAndDrawer() {
   }
 }
 
+const menuBtnEl = document.getElementById("menu3LineBtn");
+  if (menuBtnEl) {
+    menuBtnEl.style.position = "relative";
+    let badgeEl = document.getElementById("rsMenuNotifBadge");
+    if (!badgeEl) {
+      badgeEl = document.createElement("span");
+      badgeEl.id = "rsMenuNotifBadge";
+      badgeEl.style.cssText =
+        "position:absolute; top:-6px; right:-6px; min-width:18px; height:18px; padding:0 5px; border-radius:999px; background:#dc2626; color:#fff; font-size:11px; font-weight:800; display:none; align-items:center; justify-content:center; line-height:1;";
+      menuBtnEl.appendChild(badgeEl);
+    }
+    const count = Number(state.unreadAdminAlerts || 0);
+    badgeEl.textContent = String(count);
+    badgeEl.style.display = count > 0 ? "inline-flex" : "none";
+  }
+}
+
 function renderMainSections() {
   const filtered =
     state.selectedCategory === "All"
@@ -1521,6 +1539,7 @@ function renderMainSections() {
             </div>
           </article>
         `;
+
       })
       .join("");
   }
