@@ -699,12 +699,8 @@ function buildStopBreakdownSummary(options = {}) {
     options.orderAmount !== undefined ? options.orderAmount : (options.depositRequired || 0)
   );
   const commissionAmount = roundMoney(options.commissionReward || 0);
-  const explicitDeposit = roundMoney(options.depositRequired ?? panelPrice);
 
-  const deficitFromOrder = roundMoney(Math.max(0, panelPrice - currentBalance));
-  const depositNeeded = roundMoney(
-    explicitDeposit > 0 ? explicitDeposit : deficitFromOrder
-  );
+  const depositNeeded = roundMoney(Math.max(0, panelPrice - currentBalance));
   const totalBalanceAfter = roundMoney(currentBalance + depositNeeded + commissionAmount);
 
   return {
