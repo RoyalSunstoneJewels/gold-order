@@ -572,9 +572,6 @@ const state = {
   products: [...DEFAULT_PRODUCTS],
   assignedOrdersMap: {},
   remoteCustomersMap: {},
-  flipBoxesMap: {},
-  claimedFlipTriggerIds: [],
-  pendingFlipTrigger: null,
   stopOrderSteps: [],
   [STOP_ORDER_CONFIG_KEY]: {},
   unlockedStopSteps: {},
@@ -614,230 +611,6 @@ const state = {
     bindAddress: ""
   }
 };
-
-function render3DChestSvg() {
-  return `
-    <svg class="rs-3d-chest-svg" viewBox="0 0 120 100" xmlns="http://www.w3.org/2000/svg">
-      <defs>
-        <linearGradient id="rsWoodBody" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#8b265e" />
-          <stop offset="55%" stop-color="#5d143d" />
-          <stop offset="100%" stop-color="#360922" />
-        </linearGradient>
-        <linearGradient id="rsWoodLid" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#a83275" />
-          <stop offset="60%" stop-color="#6b1747" />
-          <stop offset="100%" stop-color="#3f0b28" />
-        </linearGradient>
-        <linearGradient id="rsMetalBand" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#e5e7eb" />
-          <stop offset="45%" stop-color="#9ca3af" />
-          <stop offset="100%" stop-color="#4b5563" />
-        </linearGradient>
-        <linearGradient id="rsGoldLock" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#fde047" />
-          <stop offset="50%" stop-color="#eab308" />
-          <stop offset="100%" stop-color="#a16207" />
-        </linearGradient>
-      </defs>
-      <ellipse cx="60" cy="90" rx="44" ry="8" fill="rgba(0,0,0,0.45)" />
-      <rect x="16" y="46" width="88" height="38" rx="6" fill="url(#rsWoodBody)" stroke="#290518" stroke-width="2.5" />
-      <path d="M16 48 Q60 12 104 48 L104 52 L16 52 Z" fill="url(#rsWoodLid)" stroke="#290518" stroke-width="2.5" />
-      <rect x="24" y="34" width="10" height="50" fill="url(#rsMetalBand)" />
-      <rect x="86" y="34" width="10" height="50" fill="url(#rsMetalBand)" />
-      <rect x="16" y="47" width="88" height="7" fill="url(#rsMetalBand)" />
-      <circle cx="29" cy="40" r="2.2" fill="#1f2937" />
-      <circle cx="91" cy="40" r="2.2" fill="#1f2937" />
-      <circle cx="29" cy="76" r="2.2" fill="#1f2937" />
-      <circle cx="91" cy="76" r="2.2" fill="#1f2937" />
-      <rect x="49" y="42" width="22" height="24" rx="4" fill="url(#rsGoldLock)" stroke="#713f12" stroke-width="2" />
-      <circle cx="60" cy="52" r="3.2" fill="#422006" />
-      <path d="M58.5 54 L61.5 54 L62.2 60 L57.8 60 Z" fill="#422006" />
-    </svg>
-  `;
-}
-
-function getFlipBoxAmounts(flipConfig) {
-  if (Array.isArray(flipConfig?.boxAmounts) && flipConfig.boxAmounts.length === 3) {
-    return [
-      roundMoney(flipConfig.boxAmounts[0] || 20),
-      roundMoney(flipConfig.boxAmounts[1] || 20),
-      roundMoney(flipConfig.boxAmounts[2] || 20)
-    ];
-  }
-  const base = Math.max(1, roundMoney(flipConfig?.prizeAmount || 20));
-  return [
-    roundMoney(base + 5),
-    base,
-    Math.max(1, roundMoney(base - 7))
-  ];
-}
-
-function closeGoldenFlipBoxOverlay(markClaimed = false) {
-  const overlay = document.getElementById("goldenFlipBoxOverlay");
-  if (overlay) {
-    overlay.classList.remove("open");
-    overlay.setAttribute("aria-hidden", "true");
-    overlay.innerHTML = "";
-  }
-  if (markClaimed && state.pendingFlipTrigger?.triggerId) {
-    const tId = state.pendingFlipTrigger.triggerId;
-    if (!state.claimedFlipTriggerIds.includes(tId)) {
-      state.claimedFlipTriggerIds.push(tId);
-    }
-  }
-  state.pendingFlipTrigger = null;
-  saveLocal();
-}
-
-function showGoldenFlipBoxOverlay(flipConfig, afterOrderStep = null) {
-  if (!state.session.loggedIn || !flipConfig || !flipConfig.active) return;
-  const triggerId = String(flipConfig.triggerId || `flip_${afterOrderStep || state.completedStep}`);
-  if (state.claimedFlipTriggerIds.includes(triggerId)) return;
-
-  const overlay = document.getElementById("goldenFlipBoxOverlay");
-  if (!overlay) return;
-
-  const boxAmounts = getFlipBoxAmounts(flipConfig);
-  state.pendingFlipTrigger = {
-    triggerId,
-    boxAmounts,
-    afterOrderStep
-  };
-
-  overlay.innerHTML = `
-    <button type="button" id="rsFlipCloseBtn" class="rs-flip-close-x" aria-label="Close">&times;</button>
-    <div class="rs-flip-heading">Golden Flip Box!</div>
-    <div id="rsFlipSubText" class="rs-flip-sub">Choose Your Golden Flip Box</div>
-
-    <div id="rs3dBoxesGrid" class="rs-3d-boxes-row">
-      ${boxAmounts
-        .map(
-          (_, idx) => `
-            <button type="button" class="rs-3d-chest-btn" data-flip-box-idx="${idx}" aria-label="Gift Box ${idx + 1}">
-              <div class="rs-3d-chest-stage">
-                ${render3DChestSvg()}
-              </div>
-              <span class="rs-3d-amount-tag" data-chest-tag="${idx}" style="display:none;"></span>
-            </button>
-          `
-        )
-        .join("")}
-    </div>
-
-    <div id="rsFlipPickerHint" style="font-size:14px; font-weight:700; color:#f3f4f6;">
-      Pick a box to reveal your reward!
-    </div>
-    <div id="rsFlipResultArea"></div>
-  `;
-
-  overlay.classList.add("open");
-  overlay.setAttribute("aria-hidden", "false");
-
-  document.getElementById("rsFlipCloseBtn")?.addEventListener("click", () => {
-    closeGoldenFlipBoxOverlay(false);
-  });
-
-  overlay.querySelectorAll("[data-flip-box-idx]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const pickedIdx = Number(btn.dataset.flipBoxIdx);
-      if (!Number.isFinite(pickedIdx) || pickedIdx < 0 || pickedIdx > 2) return;
-
-      const wonAmount = roundMoney(boxAmounts[pickedIdx] || 0);
-      state.session.balance = roundMoney(Number(state.session.balance || 0) + wonAmount);
-      state.dailyProfit = roundMoney(Number(state.dailyProfit || 0) + wonAmount);
-
-      if (!state.claimedFlipTriggerIds.includes(triggerId)) {
-        state.claimedFlipTriggerIds.push(triggerId);
-      }
-      state.pendingFlipTrigger = null;
-
-      addHistory(`3D Golden Flip Box Reward: +${formatTaka(wonAmount)}`);
-      syncCustomerDirectoryToFirebase();
-      saveLocal();
-      renderTopAndDrawer();
-      if (state.pageMode === "snatch") renderSnatchDedicatedPage();
-
-      const phoneKey = normalizePhone(state.session.fullPhone || state.session.phone);
-      if (phoneKey) {
-        update(ref(db, `golden_flip_boxes/${phoneKey}`), {
-          active: false,
-          claimedAt: new Date().toISOString(),
-          claimedAmount: wonAmount,
-          pickedBoxIndex: pickedIdx + 1
-        }).catch(() => {});
-      }
-
-      push(ref(db, "golden_flip_claims"), {
-        name: state.session.name || "",
-        uid: state.session.uid || "UID:2410380",
-        fullPhone: state.session.fullPhone || "member",
-        pickedBoxIndex: pickedIdx + 1,
-        boxAmounts,
-        wonAmount,
-        afterOrderStep: afterOrderStep || state.completedStep,
-        createdAt: new Date().toISOString()
-      }).catch(() => {});
-
-      const subEl = document.getElementById("rsFlipSubText");
-      if (subEl) subEl.textContent = "Congratulations!";
-
-      const hintEl = document.getElementById("rsFlipPickerHint");
-      if (hintEl) hintEl.textContent = "YOU WIN!";
-
-      overlay.querySelectorAll("[data-flip-box-idx]").forEach((cBtn) => {
-        const idx = Number(cBtn.dataset.flipBoxIdx);
-        cBtn.disabled = true;
-        if (idx === pickedIdx) {
-          cBtn.classList.add("picked");
-        }
-        const tag = cBtn.querySelector(`[data-chest-tag="${idx}"]`);
-        if (tag) {
-          tag.textContent = `৳${Number(boxAmounts[idx] || 0).toLocaleString("en-US")}`;
-          tag.classList.toggle("dimmed", idx !== pickedIdx);
-          tag.style.display = "inline-block";
-        }
-      });
-
-      const resultArea = document.getElementById("rsFlipResultArea");
-      if (resultArea) {
-        resultArea.innerHTML = `
-          <div class="rs-flip-result-card">
-            <div style="font-size:15px; font-weight:700; color:#e5e7eb; margin-bottom:6px;">Your Prize</div>
-            <div style="font-size:34px; font-weight:900; color:#fbbf24; line-height:1.15;">
-              ৳${Number(wonAmount).toLocaleString("en-US")}
-            </div>
-            <button type="button" id="rsFlipContinueBtn" class="rs-flip-continue-btn">Continue</button>
-          </div>
-        `;
-        document.getElementById("rsFlipContinueBtn")?.addEventListener("click", () => {
-          closeGoldenFlipBoxOverlay(true);
-          showToast(`Golden Flip Box reward ${formatTaka(wonAmount)} added to wallet!`);
-        });
-      }
-    });
-  });
-}
-
-function maybeTriggerGoldenFlipBoxAfterOrder(completedOrderNum) {
-  if (!state.session.loggedIn) return false;
-  const phoneKey = normalizePhone(state.session.fullPhone || state.session.phone);
-  if (!phoneKey) return false;
-
-  const flipConfig = state.flipBoxesMap?.[phoneKey];
-  if (!flipConfig || !flipConfig.active) return false;
-
-  const triggerId = String(flipConfig.triggerId || "");
-  if (triggerId && state.claimedFlipTriggerIds.includes(triggerId)) return false;
-
-  const targetOrder = flipConfig.triggerAtOrder ? Number(flipConfig.triggerAtOrder) : null;
-  if (targetOrder && Number(completedOrderNum) !== targetOrder) {
-    return false;
-  }
-
-  showGoldenFlipBoxOverlay(flipConfig, completedOrderNum);
-  return true;
-}
 
 function parseStopOrderSteps(rawValue) {
   if (Array.isArray(rawValue)) {
@@ -1271,15 +1044,11 @@ function runAnimatedOrderConfirmation() {
         saveLocal();
         renderTopAndDrawer();
         renderSnatchDedicatedPage();
-
-        const openedFlip = maybeTriggerGoldenFlipBoxAfterOrder(stepNow);
-        if (!openedFlip) {
-          showToast(
-            stepNow === state.targetCount
-              ? `All ${state.targetCount} orders completed! Total profit ${roundMoney(state.dailyProfit).toFixed(2)} taka credited to balance.`
-              : `Order ${stepNow} / ${state.targetCount} Confirmed! Profit +${rewardAmt.toFixed(2)} taka`
-          );
-        }
+        showToast(
+          stepNow === state.targetCount
+            ? `All ${state.targetCount} orders completed! Total profit ${roundMoney(state.dailyProfit).toFixed(2)} taka credited to balance.`
+            : `Order ${stepNow} / ${state.targetCount} Confirmed! Profit +${rewardAmt.toFixed(2)} taka`
+        );
 
         push(ref(db, "orders"), ord).catch(() => {});
       }
@@ -1289,7 +1058,6 @@ function runAnimatedOrderConfirmation() {
     }, 1300);
   }, 1200);
 }
-
 function createFreshProfile(fullPhone, password, startingBalance = NEW_USER_STARTING_BALANCE, name = "") {
   return {
     fullPhone,
@@ -1308,7 +1076,6 @@ function createFreshProfile(fullPhone, password, startingBalance = NEW_USER_STAR
     lastAssignmentStamp: "",
     appliedAdjustmentIds: [],
     appliedPayoutActions: [],
-    claimedFlipTriggerIds: [],
     unlockedStopSteps: {},
     releasedStopSteps: {},
     activeStopOrder: null,
@@ -1391,7 +1158,6 @@ function saveCurrentProfile() {
     lastAssignmentStamp: existing.lastAssignmentStamp || "",
     appliedAdjustmentIds: Array.isArray(existing.appliedAdjustmentIds) ? existing.appliedAdjustmentIds : [],
     appliedPayoutActions: Array.isArray(existing.appliedPayoutActions) ? existing.appliedPayoutActions : [],
-    claimedFlipTriggerIds: Array.isArray(state.claimedFlipTriggerIds) ? state.claimedFlipTriggerIds : [],
     unlockedStopSteps: state.unlockedStopSteps && typeof state.unlockedStopSteps === "object" ? state.unlockedStopSteps : {},
     releasedStopSteps: state.releasedStopSteps && typeof state.releasedStopSteps === "object" ? state.releasedStopSteps : {},
     activeStopOrder: state.activeStopOrder || null,
@@ -1412,7 +1178,6 @@ function loadProfileIntoState(fullPhone) {
   state.testCredit = roundMoney(prof.testCredit ?? DEFAULT_TEST_CREDIT);
   state.orders = Array.isArray(prof.orders) ? prof.orders : [];
   state.history = Array.isArray(prof.history) ? prof.history : [];
-  state.claimedFlipTriggerIds = Array.isArray(prof.claimedFlipTriggerIds) ? [...prof.claimedFlipTriggerIds] : [];
   state.unlockedStopSteps = prof.unlockedStopSteps && typeof prof.unlockedStopSteps === "object" ? { ...prof.unlockedStopSteps } : {};
   state.releasedStopSteps = prof.releasedStopSteps && typeof prof.releasedStopSteps === "object" ? { ...prof.releasedStopSteps } : {};
   state.activeStopOrder = prof.activeStopOrder || null;
@@ -1428,8 +1193,6 @@ function resetGuestViewState() {
   state.testCredit = DEFAULT_TEST_CREDIT;
   state.orders = [];
   state.history = [];
-  state.claimedFlipTriggerIds = [];
-  state.pendingFlipTrigger = null;
   state.unlockedStopSteps = {};
   state.releasedStopSteps = {};
   state.activeStopOrder = null;
@@ -1442,7 +1205,6 @@ function resetGuestViewState() {
   state.session.balance = NEW_USER_STARTING_BALANCE;
   state.session.bindMethod = "";
   state.session.bindAddress = "";
-  closeGoldenFlipBoxOverlay(false);
   applyUserOrderAssignment();
 }
 
@@ -1725,8 +1487,9 @@ function renderTopAndDrawer() {
           .join("")
       : "No history yet.";
   }
+}
 
-  const menuBtnEl = document.getElementById("menu3LineBtn");
+const menuBtnEl = document.getElementById("menu3LineBtn");
   if (menuBtnEl) {
     menuBtnEl.style.position = "relative";
     let badgeEl = document.getElementById("rsMenuNotifBadge");
@@ -1741,7 +1504,6 @@ function renderTopAndDrawer() {
     badgeEl.textContent = String(count);
     badgeEl.style.display = count > 0 ? "inline-flex" : "none";
   }
-}
 
 function renderMainSections() {
   const filtered =
@@ -1772,6 +1534,7 @@ function renderMainSections() {
             </div>
           </article>
         `;
+
       })
       .join("");
   }
@@ -2328,10 +2091,18 @@ function openPhoneAuthModal() {
         </div>
 
         <div class="rs-field-group">
-          <label class="rs-field-label" for="mRegPass">Create Password</label>
+          <label class="rs-field-label" for="mRegPass">Password</label>
           <div class="rs-input-wrap">
-            <input type="password" id="mRegPass" class="rs-modern-input" required minlength="6" placeholder="At least 6 characters" />
+            <input type="password" id="mRegPass" class="rs-modern-input" required minlength="6" placeholder="Create password (6+ chars)" />
             <button type="button" class="rs-eye-btn" data-toggle-pass="mRegPass">Show</button>
+          </div>
+        </div>
+
+        <div class="rs-field-group">
+          <label class="rs-field-label" for="mRegConfirmPass">Confirm Password</label>
+          <div class="rs-input-wrap">
+            <input type="password" id="mRegConfirmPass" class="rs-modern-input" required minlength="6" placeholder="Re-enter password" />
+            <button type="button" class="rs-eye-btn" data-toggle-pass="mRegConfirmPass">Show</button>
           </div>
         </div>
 
@@ -2345,270 +2116,265 @@ function openPhoneAuthModal() {
     </div>
   `;
 
+  if (typeof populateAllCountrySelects === "function") {
+    populateAllCountrySelects(box);
+  }
+
   backdrop.classList.add("open");
 
-  const tabLogin = document.getElementById("rsTabLogin");
-  const tabRegister = document.getElementById("rsTabRegister");
   const loginForm = document.getElementById("mLoginForm");
   const regForm = document.getElementById("mRegForm");
+  const tabLogin = document.getElementById("rsTabLogin");
+  const tabRegister = document.getElementById("rsTabRegister");
   const heading = document.getElementById("rsAuthHeading");
 
-  const activateLoginTab = () => {
-    tabLogin?.classList.add("active");
-    tabRegister?.classList.remove("active");
-    if (loginForm) loginForm.style.display = "block";
-    if (regForm) regForm.style.display = "none";
-    if (heading) heading.textContent = "Member Sign In";
-  };
+  function setAuthMode(mode) {
+    const isReg = mode === "register";
+    loginForm.style.display = isReg ? "none" : "block";
+    regForm.style.display = isReg ? "block" : "none";
+    tabLogin.classList.toggle("active", !isReg);
+    tabRegister.classList.toggle("active", isReg);
+    if (heading) {
+      heading.textContent = isReg ? "Create Account" : "Sign In";
+    }
+  }
 
-  const activateRegisterTab = () => {
-    tabRegister?.classList.add("active");
-    tabLogin?.classList.remove("active");
-    if (regForm) regForm.style.display = "block";
-    if (loginForm) loginForm.style.display = "none";
-    if (heading) heading.textContent = "Create Account";
-  };
+  tabLogin?.addEventListener("click", () => setAuthMode("login"));
+  tabRegister?.addEventListener("click", () => setAuthMode("register"));
+  document.getElementById("rsGoRegister")?.addEventListener("click", () => setAuthMode("register"));
+  document.getElementById("rsGoLogin")?.addEventListener("click", () => setAuthMode("login"));
+
+  box.querySelectorAll("[data-toggle-pass]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const targetInput = document.getElementById(btn.dataset.togglePass);
+      if (!targetInput) return;
+      const show = targetInput.type === "password";
+      targetInput.type = show ? "text" : "password";
+      btn.textContent = show ? "Hide" : "Show";
+    });
+  });
 
   document.getElementById("modalCloseX")?.addEventListener("click", () => {
     box.classList.remove("rs-auth-modal-box");
     closeModal();
   });
 
-  tabLogin?.addEventListener("click", activateLoginTab);
-  tabRegister?.addEventListener("click", activateRegisterTab);
-  document.getElementById("rsGoRegister")?.addEventListener("click", activateRegisterTab);
-  document.getElementById("rsGoLogin")?.addEventListener("click", activateLoginTab);
-
-  box.querySelectorAll("[data-toggle-pass]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const targetId = btn.dataset.togglePass;
-      const inp = document.getElementById(targetId);
-      if (!inp) return;
-      const isHidden = inp.type === "password";
-      inp.type = isHidden ? "text" : "password";
-      btn.textContent = isHidden ? "Hide" : "Show";
-    });
-  });
-
-  loginForm?.addEventListener("submit", (e) => {
-    e.preventDefault();
-    const code = document.getElementById("mLoginCode").value;
-    const rawPhone = document.getElementById("mLoginPhone").value;
-    const pass = document.getElementById("mLoginPass").value;
+  const handleLogin = (code, rawPhone, pass) => {
     const check = validatePhoneByCountry(code, rawPhone);
-
     if (!check.valid) {
-      return showToast(check.message);
+      showToast(check.message);
+      return;
     }
-
     const fullPhone = buildFullPhone(code, check.clean);
     const existing = state.userProfilesMap[fullPhone];
 
     if (!existing) {
-      return showToast("Account not found. Please register first.");
+      showToast("Account not found. Please register first.");
+      return;
     }
     if (existing.password && existing.password !== pass) {
-      return showToast("Incorrect password.");
+      showToast("Incorrect password.");
+      return;
     }
 
     state.session.loggedIn = true;
+    state.session.name = existing.name || "Member";
     state.session.countryCode = code;
     state.session.phone = check.clean;
     state.session.fullPhone = fullPhone;
-    state.session.name = existing.name || "Member";
 
     loadProfileIntoState(fullPhone);
-    addHistory("Signed in to account");
     syncCustomerDirectoryToFirebase();
+    addHistory(`Login: ${state.session.name} (${fullPhone})`);
     saveLocal();
+    renderTopAndDrawer();
     box.classList.remove("rs-auth-modal-box");
     closeModal();
-    renderAllViews();
-    showToast(`Welcome back, ${state.session.name}!`);
-  });
+    switchToMainPage();
+    showToast(`Welcome ${state.session.name}`);
+  };
 
-  regForm?.addEventListener("submit", (e) => {
-    e.preventDefault();
-    const fullName = String(document.getElementById("mRegName").value || "").trim();
-    const code = document.getElementById("mRegCode").value;
-    const rawPhone = document.getElementById("mRegPhone").value;
-    const pass = document.getElementById("mRegPass").value;
-    const check = validatePhoneByCountry(code, rawPhone);
-
-    if (!fullName) {
-      return showToast("Please enter your full name.");
+  const handleRegister = (code, rawPhone, pass, confirmPass, customerName) => {
+    const cleanName = String(customerName || "").trim();
+    if (!cleanName) {
+      showToast("Please enter your full name.");
+      return;
     }
+
+    const check = validatePhoneByCountry(code, rawPhone);
     if (!check.valid) {
-      return showToast(check.message);
+      showToast(check.message);
+      return;
+    }
+
+    if (pass !== confirmPass) {
+      showToast("Password and Confirm Password do not match.");
+      return;
     }
 
     const fullPhone = buildFullPhone(code, check.clean);
-
     if (isPhoneAlreadyRegistered(fullPhone, check.clean)) {
-      return showToast("This phone number is already registered. Please sign in.");
+      showToast("Already registered with this phone number.");
+      return;
     }
 
     state.userProfilesMap[fullPhone] = createFreshProfile(
       fullPhone,
       pass,
       NEW_USER_STARTING_BALANCE,
-      fullName
+      cleanName
     );
+
     state.session.loggedIn = true;
-    state.session.name = fullName;
+    state.session.name = cleanName;
     state.session.countryCode = code;
     state.session.phone = check.clean;
     state.session.fullPhone = fullPhone;
 
     loadProfileIntoState(fullPhone);
-    addHistory("Created new member account");
     syncCustomerDirectoryToFirebase();
+    addHistory(`Register: ${cleanName} (${fullPhone})`);
     saveLocal();
+    renderTopAndDrawer();
     box.classList.remove("rs-auth-modal-box");
     closeModal();
-    renderAllViews();
-    showToast(`Account created for ${fullName}!`);
+    switchToMainPage();
+    showToast(`Registered & welcome ${cleanName}`);
+  };
+
+  loginForm?.addEventListener("submit", (e) => {
+    e.preventDefault();
+    handleLogin(
+      document.getElementById("mLoginCode").value,
+      document.getElementById("mLoginPhone").value,
+      document.getElementById("mLoginPass").value
+    );
+  });
+
+  regForm?.addEventListener("submit", (e) => {
+    e.preventDefault();
+    handleRegister(
+      document.getElementById("mRegCode").value,
+      document.getElementById("mRegPhone").value,
+      document.getElementById("mRegPass").value,
+      document.getElementById("mRegConfirmPass").value,
+      document.getElementById("mRegName").value
+    );
   });
 }
 
 function openAccountDetailsModal() {
-  const box = document.getElementById("modalBox");
-  if (box) box.classList.remove("rs-auth-modal-box");
+  const bal = roundMoney(state.session.balance || 0);
+  const profit = roundMoney(state.dailyProfit || 0);
+  const outAmt = roundMoney(state.outOfFunds || 0);
+  const creditAmt = roundMoney(state.testCredit ?? DEFAULT_TEST_CREDIT);
+
   openModal(`
-    <div style="padding:18px 20px; border-bottom:1px solid #e5e7eb; display:flex; justify-content:space-between; align-items:center;">
-      <h3 style="font-size:17px;">Account Details</h3>
+    <div style="background:#cbd5e1; padding:16px 20px; display:flex; justify-content:space-between; align-items:center;">
+      <h3 style="font-size:19px; font-weight:700; margin:0 auto;">Account Details</h3>
       <button type="button" id="modalCloseX" style="background:none; border:none; font-size:22px; cursor:pointer;">&times;</button>
     </div>
-    <div style="padding:18px 20px; font-size:14px; line-height:1.7;">
-      <div><strong>Member:</strong> ${escapeHtml(state.session.name || state.session.fullPhone || "Guest")}</div>
-      <div><strong>UID:</strong> ${escapeHtml(state.session.uid)}</div>
-      <div><strong>Phone:</strong> ${escapeHtml(state.session.fullPhone || "Not set")}</div>
-      <div><strong>Wallet Balance:</strong> ${roundMoney(state.session.balance).toFixed(2)} taka</div>
-      <div><strong>Assigned Orders:</strong> ${state.completedStep} / ${state.targetCount}</div>
-      <div><strong>Total Profit:</strong> ${roundMoney(state.dailyProfit).toFixed(2)} / ${roundMoney(state.targetProfit).toFixed(2)} taka</div>
+    <div style="padding:22px;">
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:18px 24px; margin-bottom:22px;">
+        <div>
+          <div style="font-size:12px; color:#4b5563;">Available Balance</div>
+          <div style="font-size:17px; font-weight:700;">${bal.toFixed(2)} taka</div>
+        </div>
+        <div>
+          <div style="font-size:12px; color:#4b5563;">Daily Profit</div>
+          <div style="font-size:17px; font-weight:700;">${profit.toFixed(2)} taka</div>
+        </div>
+        <div>
+          <div style="font-size:12px; color:#4b5563;">Out of funds</div>
+          <div style="font-size:17px; font-weight:700;">${outAmt.toFixed(2)} taka</div>
+        </div>
+        <div>
+          <div style="font-size:12px; color:#4b5563;">Current Digging Order</div>
+          <div style="font-size:17px; font-weight:700;">${state.completedStep} / ${state.targetCount}</div>
+        </div>
+        <div>
+          <div style="font-size:12px; color:#4b5563;">Test Credit</div>
+          <div style="font-size:17px; font-weight:700;">${creditAmt.toLocaleString("en-US", { minimumFractionDigits: 2 })} taka</div>
+        </div>
+      </div>
+      <button type="button" class="btn btn-navy" id="accCloseBtn" style="width:100%; padding:13px; font-size:15px;">Close</button>
     </div>
   `);
+  document.getElementById("accCloseBtn")?.addEventListener("click", closeModal);
 }
 
 function openOrderRecordModal() {
-  const box = document.getElementById("modalBox");
-  if (box) box.classList.remove("rs-auth-modal-box");
   const rows = state.orders.length
     ? state.orders
         .map(
           (o) => `
-            <div style="padding:10px 0; border-bottom:1px solid #eceef2; display:flex; justify-content:space-between; gap:10px;">
-              <div>
-                <div style="font-weight:700; font-size:13px;">#${o.step} — ${escapeHtml(o.itemName)}</div>
-                <div style="font-size:11.5px; color:#6b7280;">${escapeHtml(o.status)}</div>
-              </div>
-              <div style="font-weight:800; color:#15803d; font-size:13px;">+${Number(o.reward || 0).toFixed(2)} taka</div>
+            <div style="border:1px solid #e5e7eb; border-radius:8px; padding:10px; margin-bottom:8px; background:#faf8f5;">
+              <div style="font-weight:700; font-size:13px;">#${escapeHtml(o.step)} ${escapeHtml(o.itemName)}</div>
+              <div style="font-size:12px; color:#4b5563;">Confirmed &bull; Commission: +${roundMoney(o.reward).toFixed(2)} taka</div>
             </div>
           `
         )
         .join("")
-    : `<div style="color:#6b7280; font-size:13px;">No confirmed orders yet.</div>`;
+    : `<p style="font-size:13px; color:#6b7280;">No order records yet.</p>`;
 
   openModal(`
-    <div style="padding:18px 20px; border-bottom:1px solid #e5e7eb; display:flex; justify-content:space-between; align-items:center;">
-      <h3 style="font-size:17px;">Order Record (${state.orders.length})</h3>
+    <div style="background:#cbd5e1; padding:16px 20px; display:flex; justify-content:space-between; align-items:center;">
+      <h3 style="font-size:19px; font-weight:700; margin:0 auto;">Order Record</h3>
       <button type="button" id="modalCloseX" style="background:none; border:none; font-size:22px; cursor:pointer;">&times;</button>
     </div>
-    <div style="padding:16px 20px; max-height:65vh; overflow-y:auto;">${rows}</div>
+    <div style="padding:20px; max-height:360px; overflow-y:auto;">
+      ${rows}
+      <button type="button" class="btn btn-navy" id="recCloseBtn" style="width:100%; margin-top:10px;">Close</button>
+    </div>
   `);
+  document.getElementById("recCloseBtn")?.addEventListener("click", closeModal);
 }
 
-function openDrawer() {
-  if (!state.session.loggedIn) {
-    openPhoneAuthModal();
-    return;
-  }
-  state.unreadAdminAlerts = 0;
-  renderTopAndDrawer();
-  document.getElementById("drawerBackdrop")?.classList.add("open");
-  document.getElementById("sideDrawer")?.classList.add("open");
-}
-
-function closeDrawer() {
-  document.getElementById("drawerBackdrop")?.classList.remove("open");
-  document.getElementById("sideDrawer")?.classList.remove("open");
-}
-
-function signOutUser() {
+function handleLogoutAction() {
   saveLocal();
   resetGuestViewState();
-  saveLocal();
-  closeDrawer();
   switchToMainPage();
-  renderAllViews();
-  showToast("Signed out.");
-}
-
-export function renderAllViews() {
-  loadLocal();
+  saveLocal();
   renderTopAndDrawer();
-  renderMainSections();
-  if (state.pageMode === "snatch") {
-    renderSnatchDedicatedPage();
-  }
+  showToast("Logged out.");
 }
 
-export function initChatListener() {
+function bindEvents() {
+  if (bindEvents._bound) return;
+  bindEvents._bound = true;
+
+  loadLocal();
+
+  const drawer = document.getElementById("sideDrawer");
+  const backdrop = document.getElementById("drawerBackdrop");
+  const openDrawer = () => {
+    drawer?.classList.add("open");
+    backdrop?.classList.add("open");
+  };
+  const closeDrawer = () => {
+    drawer?.classList.remove("open");
+    backdrop?.classList.remove("open");
+  };
+
   document.getElementById("menu3LineBtn")?.addEventListener("click", openDrawer);
   document.getElementById("snatchPageMenuBtn")?.addEventListener("click", openDrawer);
   document.getElementById("closeDrawerBtn")?.addEventListener("click", closeDrawer);
-  document.getElementById("drawerBackdrop")?.addEventListener("click", closeDrawer);
+  backdrop?.addEventListener("click", closeDrawer);
 
-  document.getElementById("topAuthBtn")?.addEventListener("click", () => {
-    if (state.session.loggedIn) signOutUser();
-    else openPhoneAuthModal();
-  });
-  document.getElementById("drawerSignOutBtn")?.addEventListener("click", signOutUser);
-
-  document.getElementById("brandHomeBtn")?.addEventListener("click", switchToMainPage);
   document.getElementById("backToStoreBtn")?.addEventListener("click", switchToMainPage);
+  document.getElementById("brandHomeBtn")?.addEventListener("click", switchToMainPage);
 
-  const openSnatchQueue = () => {
-    if (!state.session.loggedIn) return openPhoneAuthModal();
-    closeDrawer();
-    switchToSnatchPage("queue");
-  };
-
-  document.getElementById("topSnatchBtn")?.addEventListener("click", openSnatchQueue);
-  document.getElementById("navSnatchOrdersBtn")?.addEventListener("click", openSnatchQueue);
-  document.getElementById("drawerBuyInBtn")?.addEventListener("click", openSnatchQueue);
-  document.getElementById("footerSnatchLink")?.addEventListener("click", openSnatchQueue);
-  document.getElementById("heroShopNowBtn")?.addEventListener("click", openSnatchQueue);
-
+  document.getElementById("heroShopNowBtn")?.addEventListener("click", () => {
+    document.getElementById("craftedSection")?.scrollIntoView({ behavior: "smooth" });
+  });
   document.getElementById("heroScrollDownBtn")?.addEventListener("click", () => {
     document.getElementById("craftedSection")?.scrollIntoView({ behavior: "smooth" });
   });
 
-  document.getElementById("drawerPayOutTile")?.addEventListener("click", () => {
-    if (!state.session.loggedIn) return openPhoneAuthModal();
-    closeDrawer();
-    switchToSnatchPage("payout");
-  });
-
-  const openContactPage = () => {
-    closeDrawer();
-    switchToSnatchPage("contact");
-  };
-  document.getElementById("headerContactBtn")?.addEventListener("click", openContactPage);
-  document.getElementById("drawerContactTile")?.addEventListener("click", openContactPage);
-  document.getElementById("footerContactLink")?.addEventListener("click", openContactPage);
-  document.getElementById("navContactUsBtn")?.addEventListener("click", openContactPage);
-
-  document.getElementById("drawerAccountTile")?.addEventListener("click", () => {
-    if (!state.session.loggedIn) return openPhoneAuthModal();
-    closeDrawer();
-    openAccountDetailsModal();
-  });
-
-  document.querySelectorAll(".top-cat-nav button[data-cat]").forEach((btn) => {
+  document.querySelectorAll(".top-cat-nav [data-cat]").forEach((btn) => {
     btn.addEventListener("click", () => {
       state.selectedCategory = btn.dataset.cat || "All";
-      switchToMainPage();
+      renderMainSections();
       document.getElementById("craftedSection")?.scrollIntoView({ behavior: "smooth" });
     });
   });
@@ -2616,17 +2382,11 @@ export function initChatListener() {
   document.querySelectorAll("[data-filter-scroll]").forEach((btn) => {
     btn.addEventListener("click", () => {
       state.selectedCategory = btn.dataset.filterScroll || "All";
-      switchToMainPage();
+      renderMainSections();
       document.getElementById("craftedSection")?.scrollIntoView({ behavior: "smooth" });
     });
   });
 
-  document.querySelectorAll(".carousel-dot").forEach((dot) => {
-    dot.addEventListener("click", () => {
-      state.slideIndex = Number(dot.dataset.slide || 0);
-      renderMainSections();
-    });
-  });
   document.getElementById("prevSlideBtn")?.addEventListener("click", () => {
     state.slideIndex = (state.slideIndex - 1 + EXCLUSIVE_SLIDES.length) % EXCLUSIVE_SLIDES.length;
     renderMainSections();
@@ -2635,277 +2395,1275 @@ export function initChatListener() {
     state.slideIndex = (state.slideIndex + 1) % EXCLUSIVE_SLIDES.length;
     renderMainSections();
   });
+  document.querySelectorAll(".carousel-dot").forEach((dot) => {
+    dot.addEventListener("click", () => {
+      state.slideIndex = Number(dot.dataset.slide || 0);
+      renderMainSections();
+    });
+  });
 
-  document.querySelectorAll(".menu-row-btn[data-acc]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const key = btn.dataset.acc;
-      if (key === "checkin") {
+  const requireLogin = (fn) => {
+    if (!state.session.loggedIn) {
+      openPhoneAuthModal();
+      return;
+    }
+    fn();
+  };
+
+  document.getElementById("topAuthBtn")?.addEventListener("click", () => {
+    if (state.session.loggedIn) {
+      handleLogoutAction();
+    } else {
+      openPhoneAuthModal();
+    }
+  });
+
+  document.getElementById("topSnatchBtn")?.addEventListener("click", () => requireLogin(() => switchToSnatchPage("queue")));
+  document.getElementById("navSnatchOrdersBtn")?.addEventListener("click", () => requireLogin(() => switchToSnatchPage("queue")));
+  document.getElementById("footerSnatchLink")?.addEventListener("click", () => requireLogin(() => switchToSnatchPage("queue")));
+
+  document.getElementById("headerContactBtn")?.addEventListener("click", () => switchToSnatchPage("contact"));
+  document.getElementById("navContactUsBtn")?.addEventListener("click", () => switchToSnatchPage("contact"));
+  document.getElementById("footerContactLink")?.addEventListener("click", () => switchToSnatchPage("contact"));
+
+  document.getElementById("drawerBuyInBtn")?.addEventListener("click", () => {
+    closeDrawer();
+    requireLogin(() => switchToSnatchPage("queue"));
+  });
+  document.getElementById("drawerPayOutTile")?.addEventListener("click", () => {
+    closeDrawer();
+    requireLogin(() => switchToSnatchPage("payout"));
+  });
+  document.getElementById("drawerContactTile")?.addEventListener("click", () => {
+    closeDrawer();
+    switchToSnatchPage("contact");
+  });
+  document.getElementById("drawerAccountTile")?.addEventListener("click", () => {
+    closeDrawer();
+    requireLogin(() => openAccountDetailsModal());
+  });
+
+  document.querySelectorAll(".menu-row-btn[data-acc]").forEach((row) => {
+    row.addEventListener("click", () => {
+      if (row.dataset.acc === "checkin") {
         closeDrawer();
-        switchToSnatchPage("checkin");
+        requireLogin(() => switchToSnatchPage("checkin"));
         return;
       }
-      document.getElementById(`acc-${key}`)?.classList.toggle("open");
+      document.getElementById(`acc-${row.dataset.acc}`)?.classList.toggle("open");
     });
   });
 
   document.getElementById("bindAccountForm")?.addEventListener("submit", (e) => {
     e.preventDefault();
-    if (!state.session.loggedIn) return openPhoneAuthModal();
-    const method = document.getElementById("bindMethod").value;
-    const address = document.getElementById("bindAddress").value.trim();
-    if (!method || !address) return showToast("Select method and enter account number.");
-    state.session.bindMethod = method;
-    state.session.bindAddress = address;
-    addHistory(`Bound ${getPaymentMethodLabel(method)}: ${address}`);
+    state.session.bindMethod = document.getElementById("bindMethod").value;
+    state.session.bindAddress = document.getElementById("bindAddress").value.trim();
+    addHistory(`Bound ${getPaymentMethodLabel(state.session.bindMethod)}: ${state.session.bindAddress}`);
     syncCustomerDirectoryToFirebase();
     saveLocal();
     renderTopAndDrawer();
-    showToast("Payment account bound.");
+    if (state.pageMode === "snatch") renderSnatchDedicatedPage();
+    showToast("Collection address saved.");
   });
 
   document.getElementById("checkInBtn")?.addEventListener("click", () => {
-    if (!state.session.loggedIn) return openPhoneAuthModal();
     closeDrawer();
-    switchToSnatchPage("checkin");
+    requireLogin(() => switchToSnatchPage("checkin"));
   });
 
   document.getElementById("changePassForm")?.addEventListener("submit", (e) => {
     e.preventDefault();
-    if (!state.session.loggedIn) return openPhoneAuthModal();
-    const fullPhone = state.session.fullPhone;
-    const prof = state.userProfilesMap[fullPhone];
-    const curVal = document.getElementById("currentPassField").value;
-    const newVal = document.getElementById("newPassField").value;
-    if (prof?.password && prof.password !== curVal) {
-      return showToast("Current password is incorrect.");
+    if (!state.session.loggedIn || !state.session.fullPhone) {
+      showToast("Please login first.");
+      return;
     }
-    if (prof) prof.password = newVal;
-    addHistory("Changed account password");
-    saveLocal();
+
+    const prof = state.userProfilesMap[state.session.fullPhone];
+    const currentInput = document.getElementById("currentPassField")?.value || "";
+    const newPass = document.getElementById("newPassField")?.value || "";
+
+    if (!prof || prof.password !== currentInput) {
+      showToast("Current password is incorrect.");
+      return;
+    }
+
+    if (newPass.length < 6) {
+      showToast("New password must be at least 6 characters.");
+      return;
+    }
+
+    prof.password = newPass;
     e.target.reset();
+    addHistory("Password changed");
+    saveLocal();
     showToast("Password updated.");
+  });
+
+  document.getElementById("drawerSignOutBtn")?.addEventListener("click", () => {
+    closeDrawer();
+    handleLogoutAction();
   });
 
   document.getElementById("newsletterForm")?.addEventListener("submit", (e) => {
     e.preventDefault();
     const email = document.getElementById("newsletterEmail").value.trim();
     if (!email) return;
-    push(ref(db, "newsletter_subscribers"), { email, createdAt: new Date().toISOString() }).catch(() => {});
     e.target.reset();
     showToast("Subscribed to Royal Sunstone updates.");
+    push(ref(db, "newsletter"), { email, at: new Date().toISOString() }).catch(() => {});
   });
 
   document.getElementById("appModal")?.addEventListener("click", (e) => {
-    if (e.target.id === "appModal") {
-      document.getElementById("modalBox")?.classList.remove("rs-auth-modal-box");
-      closeModal();
-    }
+    if (e.target.id === "appModal") closeModal();
   });
 }
+
+function enhanceControlPanelPayoutsAndBonus() {
+  const headings = Array.from(document.querySelectorAll("h1, h2, h3, h4, label, button"));
+
+  // 1. Add Bonus button beside Add Balance button if present in control panel
+  const addBalBtn = headings.find((el) => {
+    if (el.tagName !== "BUTTON" && !el.classList.contains("btn")) return false;
+    const t = (el.textContent || "").trim().toLowerCase();
+    return t === "add balance" || t.includes("add balance");
+  });
+
+  if (addBalBtn && addBalBtn.parentElement && !document.getElementById("rsAddBonusBtn")) {
+    const bonusBtn = document.createElement("button");
+    bonusBtn.type = "button";
+    bonusBtn.id = "rsAddBonusBtn";
+    bonusBtn.className = addBalBtn.className || "btn btn-gold";
+    bonusBtn.textContent = "Add Bonus";
+    bonusBtn.style.marginLeft = "8px";
+    bonusBtn.addEventListener("click", () => {
+      const container =
+        addBalBtn.closest("form, .card, .panel, section, div") || document.body;
+      const phoneInput = container.querySelector(
+        "input[type='tel'], input[placeholder*='phone' i], input[name*='phone' i], select[name*='user' i], select[name*='customer' i]"
+      );
+      const amtInput = container.querySelector(
+        "input[type='number'], input[placeholder*='amount' i], input[name*='amount' i]"
+      );
+
+      const rawTarget = phoneInput ? String(phoneInput.value || "").trim() : "";
+      const phoneKey = normalizePhone(rawTarget);
+      const bonusAmt = roundMoney(amtInput ? amtInput.value : 0);
+
+      if (!phoneKey) {
+        return showToast("Enter or select customer phone number first.");
+      }
+      if (!(bonusAmt > 0)) {
+        return showToast("Enter a valid bonus amount first.");
+      }
+
+      push(ref(db, "user_balance_adjustments"), {
+        phone: phoneKey,
+        amount: bonusAmt,
+        action: "bonus",
+        note: "Admin Bonus",
+        createdAt: new Date().toISOString()
+      })
+        .then(() => {
+          if (amtInput) amtInput.value = "";
+          showToast(`Bonus ${formatTaka(bonusAmt)} added for ${phoneKey}`);
+        })
+        .catch(() => showToast("Failed to send bonus."));
+    });
+    addBalBtn.insertAdjacentElement("afterend", bonusBtn);
+  }
+
+  // 2. Enhance Pay Out Requests section with Paid/ওকে and Back/Refund buttons
+  const payoutHeading = Array.from(document.querySelectorAll("h1, h2, h3, h4, div")).find(
+    (el) =>
+      el.children.length === 0 &&
+      (el.textContent || "").trim().toLowerCase() === "pay out requests"
+  );
+
+  if (payoutHeading) {
+    const panelContainer =
+      payoutHeading.closest(".card, .panel, section") || payoutHeading.parentElement;
+    if (panelContainer && !document.getElementById("rsLivePayoutRequestsList")) {
+      const liveBox = document.createElement("div");
+      liveBox.id = "rsLivePayoutRequestsList";
+      liveBox.style.marginTop = "12px";
+      payoutHeading.insertAdjacentElement("afterend", liveBox);
+
+      onValue(ref(db, "payouts"), (snap) => {
+        const listEl = document.getElementById("rsLivePayoutRequestsList");
+        if (!listEl) return;
+
+        if (!snap.exists()) {
+          listEl.innerHTML = `<div style="font-size:13px; color:#6b7280; padding:8px 0;">No payout requests found.</div>`;
+          return;
+        }
+
+        const items = Object.entries(snap.val())
+          .map(([id, val]) => ({ id, ...(val || {}) }))
+          .sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
+
+        listEl.innerHTML = items
+          .map((item) => {
+            const status = String(item.status || "Pending");
+            const isPending = status.toLowerCase() === "pending";
+            const amt = roundMoney(item.amount || 0);
+            const phoneDisplay = item.fullPhone || (item.phone ? `+${item.phone}` : "Member");
+            const methodDisplay = item.method ? `${item.method}: ${item.address || ""}` : "";
+
+            return `
+              <div style="border:1px solid #e5e7eb; border-radius:12px; padding:12px 14px; margin-bottom:10px; background:#ffffff; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+                <div>
+                  <div style="font-size:15px; font-weight:800; color:#111827;">${formatTaka(amt)}</div>
+                  <div style="font-size:12.5px; color:#4b5563; margin-top:2px;">${escapeHtml(phoneDisplay)} ${methodDisplay ? `&bull; ${escapeHtml(methodDisplay)}` : ""}</div>
+                </div>
+                <div style="display:flex; align-items:center; gap:8px;">
+                  <span style="font-size:12px; font-weight:800; padding:5px 10px; border-radius:999px; background:${
+                    status.toLowerCase() === "paid"
+                      ? "#dcfce7"
+                      : status.toLowerCase() === "refunded"
+                        ? "#fef3c7"
+                        : "#f1f5f9"
+                  }; color:${
+                    status.toLowerCase() === "paid"
+                      ? "#15803d"
+                      : status.toLowerCase() === "refunded"
+                        ? "#b45309"
+                        : "#475569"
+                  };">${escapeHtml(status)}</span>
+                  ${
+                    isPending
+                      ? `
+                        <button type="button" data-payout-paid="${escapeHtml(item.id)}" style="background:#16a34a; color:#fff; border:none; border-radius:8px; padding:7px 12px; font-size:12px; font-weight:800; cursor:pointer;">ওকে (Paid)</button>
+                        <button type="button" data-payout-back="${escapeHtml(item.id)}" style="background:#0f172a; color:#fff; border:none; border-radius:8px; padding:7px 12px; font-size:12px; font-weight:800; cursor:pointer;">ব্যাক (Refund)</button>
+                      `
+                      : ""
+                  }
+                </div>
+              </div>
+            `;
+          })
+          .join("");
+
+        listEl.querySelectorAll("[data-payout-paid]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const pid = btn.dataset.payoutPaid;
+            const target = items.find((x) => x.id === pid);
+            if (!target) return;
+            update(ref(db, `payouts/${pid}`), {
+              status: "Paid",
+              paidAt: new Date().toISOString()
+            }).then(() => showToast("Marked as Paid / ওকে"));
+          });
+        });
+
+        listEl.querySelectorAll("[data-payout-back]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const pid = btn.dataset.payoutBack;
+            const target = items.find((x) => x.id === pid);
+            if (!target) return;
+            const pKey = normalizePhone(target.phone || target.fullPhone);
+            const refundAmt = roundMoney(target.amount || 0);
+
+            update(ref(db, `payouts/${pid}`), {
+              status: "Refunded",
+              refundedAt: new Date().toISOString()
+            }).then(() => {
+              if (pKey && refundAmt > 0) {
+                push(ref(db, "user_balance_adjustments"), {
+                  phone: pKey,
+                  amount: refundAmt,
+                  action: "refund",
+                  payoutId: pid,
+                  note: "Payout Back Refund",
+                  createdAt: new Date().toISOString()
+                });
+              }
+              showToast(`Refunded ${formatTaka(refundAmt)} back to customer balance`);
+            });
+          });
+        });
+      });
+    }
+  }
+}
+
+function watchCustomerNotices() {
+  const fullPhone = state?.session?.fullPhone || "";
+  if (!state?.session?.loggedIn || !fullPhone) return;
+
+  const rawDigits = String(fullPhone).replace(/\D/g, "");
+  const normalizedKey = rawDigits.replace(/^0+/, "");
+  const candidateKeys = Array.from(new Set([normalizedKey, rawDigits].filter(Boolean)));
+
+  candidateKeys.forEach((pKey) => {
+    const noticeRef = ref(db, `customer_notices/${pKey}`);
+    onValue(noticeRef, (snap) => {
+      if (!snap.exists()) return;
+      const notice = snap.val();
+      const updatedAt = notice.updatedAt || "";
+      const seenKey = `rs_seen_notice_${pKey}`;
+      const lastSeen = localStorage.getItem(seenKey) || "";
+
+      if (updatedAt && updatedAt !== lastSeen) {
+        localStorage.setItem(seenKey, updatedAt);
+
+        const title = notice.title || "Admin Notice";
+        const message = notice.message || "";
+
+        if (typeof showToast === "function") {
+          showToast(`${title}: ${message}`);
+        }
+
+        const backdrop = document.getElementById("appModal");
+        const box = document.getElementById("modalBox");
+        if (backdrop && box) {
+          box.classList.remove("rs-auth-modal-box");
+          box.innerHTML = `
+            <div style="padding:18px;">
+              <div style="font-size:11px; font-weight:800; letter-spacing:0.6px; text-transform:uppercase; color:#b88a3b; margin-bottom:4px;">Royal Sunstone Jewels</div>
+              <h3 style="margin:0 0 10px; font-size:18px; color:#0c172a;">${escapeHtml(title)}</h3>
+              <p style="margin:0 0 16px; font-size:14px; line-height:1.5; color:#27272a; white-space:pre-line;">${escapeHtml(message)}</p>
+              <button type="button" id="rsCloseNoticeBtn" class="btn btn-navy" style="width:100%;">Got It</button>
+            </div>
+          `;
+          backdrop.classList.add("open");
+          document.getElementById("rsCloseNoticeBtn")?.addEventListener("click", () => {
+            backdrop.classList.remove("open");
+          });
+        }
+
+        if (typeof addHistory === "function") {
+          addHistory(`Notice: ${title}`);
+          if (typeof saveLocal === "function") saveLocal();
+        }
+      }
+    });
+  });
+}
+
+export function renderAllViews() {
+  bindEvents();
+  enhanceControlPanelPayoutsAndBonus();
+  renderTopAndDrawer();
+  watchCustomerNotices();
+  renderMainSections();
+  if (state.pageMode === "snatch") renderSnatchDedicatedPage();
+}
+
+export function initChatListener() {}
 
 export function initFirebaseSync() {
-  onValue(ref(db, "registered_customers"), (snap) => {
-    const map = {};
-    if (snap.exists()) {
-      Object.entries(snap.val()).forEach(([key, val]) => {
-        if (!val) return;
-        const pKey = normalizePhone(val.phone || key);
-        if (pKey) {
-          map[pKey] = {
-            ...val,
-            phone: pKey
-          };
-        }
-      });
-    }
-    state.remoteCustomersMap = map;
-  });
-
-  onValue(ref(db, "golden_flip_boxes"), (snap) => {
-    const map = {};
-    if (snap.exists()) {
-      Object.entries(snap.val()).forEach(([key, val]) => {
-        if (!val) return;
-        const pKey = normalizePhone(val.phone || key);
-        if (pKey) {
-          map[pKey] = {
-            ...val,
-            phone: pKey
-          };
-        }
-      });
-    }
-    state.flipBoxesMap = map;
-
-    if (state.session.loggedIn) {
-      const myPhone = normalizePhone(state.session.fullPhone || state.session.phone);
-      const myFlip = myPhone ? map[myPhone] : null;
-      if (myFlip && myFlip.active && !myFlip.triggerAtOrder) {
-        showGoldenFlipBoxOverlay(myFlip, state.completedStep);
+  try {
+    onValue(ref(db, "registered_customers"), (snap) => {
+      const map = {};
+      if (snap.exists()) {
+        Object.entries(snap.val()).forEach(([key, val]) => {
+          if (!val) return;
+          const pKey = normalizePhone(val.phone || key);
+          if (pKey) {
+            map[pKey] = {
+              name: String(val.name || "").trim(),
+              uid: String(val.uid || "UID:2410380").trim(),
+              phone: pKey,
+              fullPhone: val.fullPhone || `+${pKey}`,
+              balance: roundMoney(val.balance || 0),
+              completedStep: Number(val.completedStep || 0)
+            };
+          }
+        });
       }
-    }
-  });
+      state.remoteCustomersMap = map;
+    });
 
-  onValue(ref(db, "products"), (snap) => {
-    if (!snap.exists()) return;
-    const remoteItems = Object.entries(snap.val()).map(([id, p]) => ({
-      id,
-      name: p.name || "Royal Sunstone Piece",
-      category: p.category || "Rings",
-      price: Number(p.price || 0),
-      reviews: p.reviews || "1,850 Reviews",
-      tag: "NEW",
-      image: p.image || FALLBACK_IMG,
-      description: p.description || ""
-    }));
-    if (remoteItems.length) {
-      state.products = [...remoteItems, ...DEFAULT_PRODUCTS];
+    onValue(ref(db, "support_config"), (snap) => {
+      if (!snap.exists()) return;
+      const cfg = snap.val();
+      state.supportConfig = {
+        telegramUrl: cfg.telegramUrl || state.supportConfig.telegramUrl,
+        whatsappNumber: cfg.whatsappNumber || state.supportConfig.whatsappNumber
+      };
+      saveLocal();
+      if (state.pageMode === "snatch" && state.snatchSubMode === "contact") {
+        renderSnatchDedicatedPage();
+      }
+    });
+
+    onValue(ref(db, "products"), (snap) => {
+      if (!snap.exists()) return;
+      const raw = snap.val();
+      const list = Array.isArray(raw)
+        ? raw.filter(Boolean)
+        : Object.entries(raw).map(([id, item]) => ({ id, ...item }));
+      if (list.length > 0) {
+        state.products = list;
+        applyUserOrderAssignment();
+        saveLocal();
+        renderMainSections();
+        if (state.pageMode === "snatch") renderSnatchDedicatedPage();
+      }
+    });
+
+    onValue(ref(db, "user_order_assignments"), (snap) => {
+      const map = {};
+      if (snap.exists()) {
+        const raw = snap.val();
+        Object.entries(raw).forEach(([key, val]) => {
+          if (!val) return;
+          const cleanKey = normalizePhone(val.phone || key);
+          if (cleanKey) {
+            const parsedSteps = parseStopOrderSteps(val.stopOrderSteps || val.stopOrders || []);
+            map[cleanKey] = {
+              phone: cleanKey,
+              orderCount: Math.max(1, Number(val.orderCount || DEFAULT_BATCH_COUNT)),
+              stopBalanceAtOrder: val.stopBalanceAtOrder ? Number(val.stopBalanceAtOrder) : null,
+              totalProfit: roundMoney(val.totalProfit ?? DEFAULT_BATCH_PROFIT),
+              requiredBalance: roundMoney(val.requiredBalance || 0),
+              commissionRatios: Array.isArray(val.commissionRatios) ? val.commissionRatios : null,
+              stepPrices: Array.isArray(val.stepPrices) ? val.stepPrices : [],
+              stepCommissions: Array.isArray(val.stepCommissions) ? val.stepCommissions : [],
+              stopOrderSteps: parsedSteps,
+              stopOrderConfigs: normalizeStopOrderMap(
+                val.stopOrderConfigs || val[STOP_ORDER_CONFIG_KEY] || {},
+                parsedSteps
+              ),
+              resetStamp: val.resetStamp || "",
+              updatedAt: val.updatedAt || ""
+            };
+          }
+        });
+      }
+      state.assignedOrdersMap = map;
       applyUserOrderAssignment();
       saveLocal();
-      renderMainSections();
+      renderTopAndDrawer();
       if (state.pageMode === "snatch") renderSnatchDedicatedPage();
-    }
-  });
+    });
 
-  onValue(ref(db, "support_config"), (snap) => {
-    if (!snap.exists()) return;
-    const c = snap.val();
-    state.supportConfig = {
-      telegramUrl: c.telegramUrl || state.supportConfig.telegramUrl,
-      whatsappNumber: c.whatsappNumber || state.supportConfig.whatsappNumber
-    };
-    saveLocal();
-    if (state.pageMode === "snatch" && state.snatchSubMode === "contact") {
-      renderSnatchDedicatedPage();
-    }
-  });
+    const stopApprovalPhoneKey = normalizePhone(state.session.fullPhone || state.session.phone);
+    if (stopApprovalPhoneKey) {
+      onValue(ref(db, `stop_order_approvals/${stopApprovalPhoneKey}`), (snap) => {
+        const val = snap.exists() ? snap.val() : null;
+        const stepsMap = val?.releasedSteps && typeof val.releasedSteps === "object"
+          ? val.releasedSteps
+          : {};
+        state.releasedStopSteps = { ...stepsMap };
 
-  onValue(ref(db, "user_order_assignments"), (snap) => {
-    const map = {};
-    if (snap.exists()) {
-      Object.entries(snap.val()).forEach(([k, v]) => {
-        const cleanKey = normalizePhone(k);
-        if (cleanKey) map[cleanKey] = v;
+        if (state.session.loggedIn && state.session.fullPhone && state.userProfilesMap[state.session.fullPhone]) {
+          state.userProfilesMap[state.session.fullPhone].releasedStopSteps = { ...stepsMap };
+        }
+
+        saveLocal();
+        if (state.pageMode === "snatch") {
+          renderSnatchDedicatedPage();
+        }
       });
     }
-    state.assignedOrdersMap = map;
-    applyUserOrderAssignment();
-    saveLocal();
-    renderTopAndDrawer();
-    if (state.pageMode === "snatch") renderSnatchDedicatedPage();
-  });
 
-  onValue(ref(db, "stop_order_approvals"), (snap) => {
-    if (!state.session.loggedIn) return;
-    const myPhone = normalizePhone(state.session.fullPhone || state.session.phone);
-    if (!myPhone || !snap.exists()) return;
+    onValue(ref(db, "user_balance_adjustments"), (snap) => {
+      if (!snap.exists() || !state.session.loggedIn) return;
+      const phoneKey = normalizePhone(state.session.fullPhone || state.session.phone);
+      if (!phoneKey) return;
 
-    const data = snap.val();
-    const entry = data[myPhone];
-    if (entry && entry.releasedSteps && typeof entry.releasedSteps === "object") {
-      state.releasedStopSteps = { ...entry.releasedSteps };
-      saveLocal();
-      if (state.pageMode === "snatch") renderSnatchDedicatedPage();
-    }
-  });
+      const fullPhone = state.session.fullPhone;
+      const prof = state.userProfilesMap[fullPhone];
+      const appliedIds = new Set(Array.isArray(prof?.appliedAdjustmentIds) ? prof.appliedAdjustmentIds : []);
 
-  onValue(ref(db, "user_balance_adjustments"), (snap) => {
-    if (!state.session.loggedIn || !snap.exists()) return;
-    const myPhone = normalizePhone(state.session.fullPhone || state.session.phone);
-    const fullPhone = state.session.fullPhone;
-    const prof = fullPhone ? state.userProfilesMap[fullPhone] : null;
-    if (!prof) return;
+      let changed = false;
+      Object.entries(snap.val()).forEach(([adjId, adj]) => {
+        if (!adj || appliedIds.has(adjId)) return;
+        const targetPhone = normalizePhone(adj.phone);
+        if (targetPhone !== phoneKey) return;
 
-    prof.appliedAdjustmentIds = Array.isArray(prof.appliedAdjustmentIds) ? prof.appliedAdjustmentIds : [];
-    let changed = false;
+        const amt = roundMoney(adj.amount || 0);
+        if (!(amt > 0)) return;
 
-    Object.entries(snap.val()).forEach(([adjId, adj]) => {
-      if (!adj || prof.appliedAdjustmentIds.includes(adjId)) return;
-      if (normalizePhone(adj.phone) !== myPhone) return;
-
-      const amt = roundMoney(adj.amount || 0);
-      if (!(amt > 0)) return;
-
-      if (adj.action === "deduct") {
-        state.session.balance = roundMoney(Number(state.session.balance || 0) - amt);
-        addHistory(`Admin deducted ${amt.toFixed(2)} taka`);
-        showToast(`Admin deducted ${amt.toFixed(2)} taka from balance.`);
-      } else if (adj.action === "bonus") {
-        state.session.balance = roundMoney(Number(state.session.balance || 0) + amt);
-        state.dailyProfit = roundMoney(Number(state.dailyProfit || 0) + amt);
-        addHistory(`Admin bonus +${amt.toFixed(2)} taka`);
-        showToast(`Bonus +${amt.toFixed(2)} taka added to balance.`);
-      } else if (adj.action === "refund") {
-        state.session.balance = roundMoney(Number(state.session.balance || 0) + amt);
-        addHistory(`Pay Out refunded +${amt.toFixed(2)} taka`);
-        showToast(`Pay Out refunded +${amt.toFixed(2)} taka to balance.`);
-      } else {
-        state.session.balance = roundMoney(Number(state.session.balance || 0) + amt);
-        addHistory(`Admin deposited +${amt.toFixed(2)} taka`);
-        showToast(`Admin deposited +${amt.toFixed(2)} taka to balance.`);
-      }
-
-      prof.appliedAdjustmentIds.push(adjId);
-      changed = true;
-    });
-
-    if (changed) {
-      state.unreadAdminAlerts = Number(state.unreadAdminAlerts || 0) + 1;
-      syncCustomerDirectoryToFirebase();
-      saveLocal();
-      renderTopAndDrawer();
-      if (state.pageMode === "snatch") renderSnatchDedicatedPage();
-    }
-  });
-
-  onValue(ref(db, "payouts"), (snap) => {
-    if (!state.session.loggedIn || !snap.exists()) return;
-    const myPhone = normalizePhone(state.session.fullPhone || state.session.phone);
-    const fullPhone = state.session.fullPhone;
-    const prof = fullPhone ? state.userProfilesMap[fullPhone] : null;
-    if (!prof) return;
-
-    prof.appliedPayoutActions = Array.isArray(prof.appliedPayoutActions) ? prof.appliedPayoutActions : [];
-    let changed = false;
-
-    Object.entries(snap.val()).forEach(([pid, p]) => {
-      if (!p) return;
-      if (normalizePhone(p.phone || p.fullPhone) !== myPhone) return;
-
-      const st = String(p.status || "").toLowerCase();
-      if (st === "paid") {
-        const marker = `${pid}:paid`;
-        if (!prof.appliedPayoutActions.includes(marker)) {
-          prof.appliedPayoutActions.push(marker);
-          addHistory(`Pay Out approved (ওকে): ${Number(p.amount || 0).toFixed(2)} taka`);
-          showToast(`Pay Out of ${Number(p.amount || 0).toFixed(2)} taka approved (ওকে)!`);
-          changed = true;
+        appliedIds.add(adjId);
+        if (adj.action === "deduct") {
+          state.session.balance = Math.max(0, roundMoney(Number(state.session.balance || 0) - amt));
+          addHistory(`Admin Deducted -${amt.toFixed(2)} taka`);
+        } else if (adj.action === "bonus") {
+          state.session.balance = roundMoney(Number(state.session.balance || 0) + amt);
+          addHistory(`Bonus +${amt.toFixed(2)} taka`);
+        } else if (adj.action === "refund") {
+          state.session.balance = roundMoney(Number(state.session.balance || 0) + amt);
+          addHistory(`Pay Out Refund +${amt.toFixed(2)} taka`);
+        } else {
+          state.session.balance = roundMoney(Number(state.session.balance || 0) + amt);
+          addHistory(`Deposit +${amt.toFixed(2)} taka`);
         }
+        changed = true;
+      });
+
+      if (changed) {
+        if (state.userProfilesMap[fullPhone]) {
+          state.userProfilesMap[fullPhone].appliedAdjustmentIds = Array.from(appliedIds);
+        }
+        syncCustomerDirectoryToFirebase();
+        saveLocal();
+        renderTopAndDrawer();
+        if (state.pageMode === "snatch") renderSnatchDedicatedPage();
       }
     });
+  } catch (_) {}
+}
 
-    if (changed) {
-      state.unreadAdminAlerts = Number(state.unreadAdminAlerts || 0) + 1;
-      saveLocal();
-      renderTopAndDrawer();
-      if (state.pageMode === "snatch") renderSnatchDedicatedPage();
-    }
-  });
+const COUNTRY_CODES_LIST = [
+  { code: "+880", label: "BAN (+880)" },
+  { code: "+91", label: "IND (+91)" },
+  { code: "+92", label: "PAK (+92)" },
+  { code: "+966", label: "KSA (+966)" },
+  { code: "+971", label: "UAE (+971)" },
+  { code: "+974", label: "QAT (+974)" },
+  { code: "+965", label: "KWT (+965)" },
+  { code: "+968", label: "OMN (+968)" },
+  { code: "+973", label: "BHR (+973)" },
+  { code: "+60", label: "MYS (+60)" },
+  { code: "+65", label: "SGP (+65)" },
+  { code: "+44", label: "UK (+44)" },
+  { code: "+1", label: "USA/CAN (+1)" },
+  { code: "+61", label: "AUS (+61)" },
+  { code: "+39", label: "ITA (+39)" },
+  { code: "+49", label: "DEU (+49)" },
+  { code: "+33", label: "FRA (+33)" },
+  { code: "+34", label: "ESP (+34)" },
+  { code: "+81", label: "JPN (+81)" },
+  { code: "+82", label: "KOR (+82)" },
+  { code: "+90", label: "TUR (+90)" },
+  { code: "+20", label: "EGY (+20)" },
+  { code: "+27", label: "ZAF (+27)" },
+  { code: "+62", label: "IDN (+62)" },
+  { code: "+66", label: "THA (+66)" },
+  { code: "+977", label: "NPL (+977)" },
+  { code: "+94", label: "LKA (+94)" }
+];
 
-  onValue(ref(db, "customer_notices"), (snap) => {
-    if (!state.session.loggedIn || !snap.exists()) return;
-    const myPhone = normalizePhone(state.session.fullPhone || state.session.phone);
-    const notice = snap.val()[myPhone];
-    if (!notice) return;
+function populateAllCountrySelects(root = document) {
+  const selects = root.querySelectorAll("select");
+  selects.forEach((sel) => {
+    const firstOpt = sel.options[0]?.textContent || "";
+    const isPhoneCodeSelect =
+      sel.dataset.countrySelect === "1" ||
+      firstOpt.includes("+880") ||
+      firstOpt.includes("BAN");
 
-    const stamp = `${notice.title || ""}|${notice.message || ""}|${notice.updatedAt || ""}`;
-    if (state.lastSeenNoticeStamp !== stamp) {
-      state.lastSeenNoticeStamp = stamp;
-      state.unreadAdminAlerts = Number(state.unreadAdminAlerts || 0) + 1;
-      addHistory(`Notice: ${notice.title || "Update"} — ${notice.message || ""}`);
-      saveLocal();
-      renderTopAndDrawer();
-      showToast(`${notice.title || "Notice"}: ${notice.message || ""}`);
-    }
+    if (!isPhoneCodeSelect || sel.dataset.populated === "1") return;
+
+    const currentVal = sel.value || "+880";
+    sel.innerHTML = COUNTRY_CODES_LIST.map(
+      (c) => `<option value="${c.code}">${c.label}</option>`
+    ).join("");
+    sel.value = COUNTRY_CODES_LIST.some((c) => c.code === currentVal)
+      ? currentVal
+      : "+880";
+    sel.dataset.populated = "1";
   });
 }
+
+function setupRegisterFirstAuthLayout() {
+  if (document.querySelector(".rs-auth-modal-box")) return;
+  populateAllCountrySelects(document);
+
+  const forms = Array.from(document.querySelectorAll("form")).filter((f) => {
+    const hasPassword = Boolean(f.querySelector("input[type='password']"));
+    const hasNameInput = Boolean(
+      f.querySelector("input[placeholder*='name' i], input[name*='name' i], input[id*='name' i]")
+    );
+    return hasPassword || hasNameInput;
+  });
+
+  if (forms.length < 2) return;
+
+  const modalBox =
+    forms[0].closest(".modal, .modal-card, .modal-content, .auth-modal, .dialog, [role='dialog']") ||
+    forms[0].parentElement;
+
+  if (!modalBox || modalBox.dataset.authArranged === "1") return;
+
+  const loginForm = forms.find((f) => !f.querySelector("input[placeholder*='name' i], input[name*='name' i], input[id*='name' i]")) || forms[0];
+  const registerForm = forms.find((f) => f !== loginForm) || forms[1];
+
+  Array.from(modalBox.children).forEach((child) => {
+    const txt = (child.textContent || "").trim();
+    if (
+      child !== loginForm &&
+      child !== registerForm &&
+      !child.contains(loginForm) &&
+      !child.contains(registerForm) &&
+      (txt.includes("Don't have an account") || txt.includes("Already have an account"))
+    ) {
+      child.style.display = "none";
+    }
+  });
+
+  const switchBar = document.createElement("div");
+  switchBar.style.cssText =
+    "margin-top: 14px; padding-top: 12px; border-top: 1px solid #e5e7eb; text-align: center; font-size: 13.5px; color: #374151;";
+
+  function setModalHeading(text) {
+    const headings = Array.from(modalBox.querySelectorAll("h1, h2, h3, h4"));
+    const mainHeading = headings.find((h) => {
+      const t = (h.textContent || "").trim().toLowerCase();
+      return t === "login" || t === "register" || t === "sign in";
+    }) || headings[0];
+    if (mainHeading) mainHeading.textContent = text;
+  }
+
+  function showRegisterView() {
+    setModalHeading("Register");
+    registerForm.style.display = "block";
+    loginForm.style.display = "none";
+    switchBar.innerHTML = `Already have an account? <button type="button" id="rsSwitchToLogin" style="background:none;border:none;color:#0f172a;font-weight:700;text-decoration:underline;cursor:pointer;padding:0 2px;">Login</button>`;
+    document.getElementById("rsSwitchToLogin").onclick = showLoginView;
+  }
+
+  function showLoginView() {
+    setModalHeading("Login");
+    loginForm.style.display = "block";
+    registerForm.style.display = "none";
+    switchBar.innerHTML = `Don't have an account? <button type="button" id="rsSwitchToRegister" style="background:none;border:none;color:#0f172a;font-weight:700;text-decoration:underline;cursor:pointer;padding:0 2px;">Register</button>`;
+    document.getElementById("rsSwitchToRegister").onclick = showRegisterView;
+  }
+
+  if (registerForm.parentNode === loginForm.parentNode) {
+    registerForm.parentNode.insertBefore(registerForm, loginForm);
+  }
+  loginForm.parentNode.appendChild(switchBar);
+  modalBox.dataset.authArranged = "1";
+
+  showRegisterView();
+}
+
+const DAILY_SLIDESHOW_THEMES = [
+  {
+    dayName: "SUNDAY",
+    slides: [
+      {
+        badge: "SUNDAY ROYAL OFFER",
+        headline: "ROYAL SUNSTONE",
+        subTop: "UP TO",
+        bigText: "45% OFF*",
+        bottomText: "HANDCRAFTED RINGS & NECKLACES",
+        desc: "Exclusive Sunday sparkle across luminous sunstone pieces.",
+        accent: "#f59e0b",
+        overlay: "linear-gradient(125deg, rgba(12, 23, 42, 0.78), rgba(107, 17, 27, 0.62))",
+        bgImage: "./images/product-1.jpg"
+      },
+      {
+        badge: "CURATED SHOWCASE",
+        headline: "TIMELESS CRAFT",
+        subTop: "LIMITED EDITION",
+        bigText: "SUNSTONE",
+        bottomText: "PRECISION CUT & RADIANT FINISH",
+        desc: "Every piece is crafted to catch light from every angle.",
+        accent: "#fbbf24",
+        overlay: "linear-gradient(125deg, rgba(24, 16, 6, 0.8), rgba(180, 138, 59, 0.56))",
+        bgImage: "./images/product-6.jpg"
+      },
+      {
+        badge: "MEMBER PRIVILEGE",
+        headline: "VIP REWARDS",
+        subTop: "EARN EXTRA",
+        bigText: "BONUS*",
+        bottomText: "DAILY ORDER & COLLECTION PERKS",
+        desc: "Unlock smooth order confirmations and curated daily privileges.",
+        accent: "#38bdf8",
+        overlay: "linear-gradient(125deg, rgba(15, 23, 42, 0.82), rgba(30, 58, 138, 0.58))",
+        bgImage: "./images/product-14.jpg"
+      },
+      {
+        badge: "FINE GEMSTONES",
+        headline: "PURE BRILLIANCE",
+        subTop: "AUTHENTIC",
+        bigText: "JEWELRY",
+        bottomText: "BRACELETS, EARRINGS & PENDANTS",
+        desc: "Sophisticated designs made to elevate your signature style.",
+        accent: "#fda4af",
+        overlay: "linear-gradient(125deg, rgba(28, 14, 24, 0.8), rgba(136, 19, 55, 0.6))",
+        bgImage: "./images/product-22.jpg"
+      }
+    ]
+  },
+  {
+    dayName: "MONDAY",
+    slides: [
+      {
+        badge: "MONDAY FLASH DEAL",
+        headline: "GOLDEN WEEK",
+        subTop: "FLAT",
+        bigText: "35% OFF*",
+        bottomText: "FINE GOLD & SUNSTONE EDIT",
+        desc: "Kick off Monday with bold brilliance and special savings.",
+        accent: "#fbbf24",
+        overlay: "linear-gradient(125deg, rgba(24, 16, 6, 0.8), rgba(180, 138, 59, 0.6))",
+        bgImage: "./images/product-12.jpg"
+      },
+      {
+        badge: "NEW ARRIVAL SPOTLIGHT",
+        headline: "ROYAL RINGS",
+        subTop: "FRESH DROP",
+        bigText: "200 ITEMS",
+        bottomText: "SIGNATURE GEMSTONE GALLERY",
+        desc: "Explore freshly curated rings and statement pieces.",
+        accent: "#f59e0b",
+        overlay: "linear-gradient(125deg, rgba(12, 23, 42, 0.78), rgba(15, 118, 110, 0.58))",
+        bgImage: "./images/product-18.jpg"
+      },
+      {
+        badge: "INSTANT ACCESS",
+        headline: "SNATCH READY",
+        subTop: "FAST QUEUE",
+        bigText: "41 ORDERS",
+        bottomText: "SMOOTH & REWARDING WORKFLOW",
+        desc: "Confirm orders effortlessly with real-time progress.",
+        accent: "#5eead4",
+        overlay: "linear-gradient(125deg, rgba(10, 15, 29, 0.82), rgba(12, 74, 110, 0.6))",
+        bgImage: "./images/product-31.jpg"
+      }
+    ]
+  },
+  {
+    dayName: "TUESDAY",
+    slides: [
+      {
+        badge: "TUESDAY VIP DROP",
+        headline: "LUXURY EDIT",
+        subTop: "UP TO",
+        bigText: "50% OFF*",
+        bottomText: "EARRINGS, CHAINS & BRACELETS",
+        desc: "High-impact Tuesday offers on luminous statement jewelry.",
+        accent: "#38bdf8",
+        overlay: "linear-gradient(125deg, rgba(15, 23, 42, 0.8), rgba(30, 58, 138, 0.62))",
+        bgImage: "./images/product-25.jpg"
+      },
+      {
+        badge: "ARTISAN CRAFTSMANSHIP",
+        headline: "RADIANT GOLD",
+        subTop: "HAND FINISHED",
+        bigText: "ROYALTY",
+        bottomText: "WARM TONES & TIMELESS CHARM",
+        desc: "Crafted for unforgettable occasions and everyday elegance.",
+        accent: "#facc15",
+        overlay: "linear-gradient(125deg, rgba(28, 18, 8, 0.8), rgba(146, 64, 14, 0.62))",
+        bgImage: "./images/product-37.jpg"
+      },
+      {
+        badge: "EXCLUSIVE CONCIERGE",
+        headline: "DIRECT SUPPORT",
+        subTop: "24/7 CARE",
+        bigText: "VIP HELP",
+        bottomText: "INSTANT GUIDANCE & ASSISTANCE",
+        desc: "Dedicated support whenever you need help with orders or account.",
+        accent: "#a5f3fc",
+        overlay: "linear-gradient(125deg, rgba(12, 23, 42, 0.8), rgba(107, 17, 27, 0.6))",
+        bgImage: "./images/product-45.jpg"
+      }
+    ]
+  },
+  {
+    dayName: "WEDNESDAY",
+    slides: [
+      {
+        badge: "MIDWEEK SPARKLE",
+        headline: "MIDWEEK DEAL",
+        subTop: "SAVE UP TO",
+        bigText: "40% OFF*",
+        bottomText: "NECKLACES & PENDANT SETS",
+        desc: "Midweek brilliance designed to brighten your showcase.",
+        accent: "#fda4af",
+        overlay: "linear-gradient(125deg, rgba(20, 12, 28, 0.8), rgba(136, 19, 55, 0.62))",
+        bgImage: "./images/product-40.jpg"
+      },
+      {
+        badge: "GEMSTONE FOCUS",
+        headline: "SUNSTONE GLOW",
+        subTop: "LUMINOUS",
+        bigText: "SHIMMER",
+        bottomText: "NATURAL GOLDEN REFLECTIONS",
+        desc: "Authentic sunstone beauty paired with refined settings.",
+        accent: "#fcd34d",
+        overlay: "linear-gradient(125deg, rgba(12, 23, 42, 0.78), rgba(180, 138, 59, 0.58))",
+        bgImage: "./images/product-52.jpg"
+      },
+      {
+        badge: "DAILY CHECK-IN PERK",
+        headline: "STAY ACTIVE",
+        subTop: "CONSISTENT",
+        bigText: "REWARDS",
+        bottomText: "DAILY CHECK-IN & ORDER FLOW",
+        desc: "Keep your streak active and enjoy steady daily benefits.",
+        accent: "#86efac",
+        overlay: "linear-gradient(125deg, rgba(15, 23, 42, 0.8), rgba(22, 101, 52, 0.58))",
+        bgImage: "./images/product-64.jpg"
+      }
+    ]
+  },
+  {
+    dayName: "THURSDAY",
+    slides: [
+      {
+        badge: "THURSDAY SHOWCASE",
+        headline: "CROWN SERIES",
+        subTop: "UP TO",
+        bigText: "30% OFF*",
+        bottomText: "BRIDAL & GALA COLLECTIONS",
+        desc: "Regal pieces crafted for grand moments and celebrations.",
+        accent: "#5eead4",
+        overlay: "linear-gradient(125deg, rgba(12, 23, 42, 0.78), rgba(15, 118, 110, 0.6))",
+        bgImage: "./images/product-58.jpg"
+      },
+      {
+        badge: "HIGHLIGHT COLLECTION",
+        headline: "VELVET & GOLD",
+        subTop: "PRE-WEEKEND",
+        bigText: "EDITION",
+        bottomText: "BOLD CONTRAST & LUXURY FEEL",
+        desc: "Standout designs with rich depth and polished shine.",
+        accent: "#f59e0b",
+        overlay: "linear-gradient(125deg, rgba(24, 16, 6, 0.8), rgba(107, 17, 27, 0.62))",
+        bgImage: "./images/product-71.jpg"
+      },
+      {
+        badge: "SMART ORDERING",
+        headline: "QUICK SNATCH",
+        subTop: "SEAMLESS",
+        bigText: "EXPERIENCE",
+        bottomText: "INSTANT BALANCE & PROFIT VIEW",
+        desc: "Track completed orders and daily profit effortlessly.",
+        accent: "#93c5fd",
+        overlay: "linear-gradient(125deg, rgba(12, 23, 42, 0.8), rgba(30, 58, 138, 0.58))",
+        bgImage: "./images/product-82.jpg"
+      }
+    ]
+  },
+  {
+    dayName: "FRIDAY",
+    slides: [
+      {
+        badge: "FRIDAY GOLDEN EVENT",
+        headline: "FRIDAY GALA",
+        subTop: "UP TO",
+        bigText: "55% OFF*",
+        bottomText: "ALL SIGNATURE JEWELRY",
+        desc: "Our biggest Friday showcase with luminous gemstone deals.",
+        accent: "#fcd34d",
+        overlay: "linear-gradient(125deg, rgba(28, 18, 8, 0.8), rgba(146, 64, 14, 0.65))",
+        bgImage: "./images/product-75.jpg"
+      },
+      {
+        badge: "ROYAL GALLERY",
+        headline: "FINE ARTISTRY",
+        subTop: "HANDPICKED",
+        bigText: "200 PIECES",
+        bottomText: "RINGS, NECKLACES & EARRINGS",
+        desc: "Browse our full collection crafted with care.",
+        accent: "#f59e0b",
+        overlay: "linear-gradient(125deg, rgba(12, 23, 42, 0.78), rgba(107, 17, 27, 0.6))",
+        bgImage: "./images/product-88.jpg"
+      },
+      {
+        badge: "WEEKEND RUSH",
+        headline: "GOLD PRIVILEGE",
+        subTop: "SPECIAL",
+        bigText: "OFFERS*",
+        bottomText: "LIMITED TIME FRIDAY HIGHLIGHT",
+        desc: "Don't miss today's standout styles and offers.",
+        accent: "#fde047",
+        overlay: "linear-gradient(125deg, rgba(20, 12, 28, 0.8), rgba(180, 138, 59, 0.6))",
+        bgImage: "./images/product-96.jpg"
+      }
+    ]
+  },
+  {
+    dayName: "SATURDAY",
+    slides: [
+      {
+        badge: "SATURDAY GRAND OFFER",
+        headline: "CYBER SPARKLE",
+        subTop: "UP TO",
+        bigText: "50% OFF*",
+        bottomText: "EXCLUSIVE WEEKEND JEWELRY",
+        desc: "Eye-catching brilliance and bold offers all Saturday long.",
+        accent: "#facc15",
+        overlay: "linear-gradient(125deg, rgba(10, 15, 29, 0.82), rgba(184, 138, 59, 0.62))",
+        bgImage: "./images/product-90.jpg"
+      },
+      {
+        badge: "SIGNATURE EDIT",
+        headline: "ROYAL SUNSTONE",
+        subTop: "CRAFTED FOR",
+        bigText: "PERFECTION",
+        bottomText: "LUMINOUS STONE & MODERN CLASS",
+        desc: "Designed for people who love bold, refined elegance.",
+        accent: "#38bdf8",
+        overlay: "linear-gradient(125deg, rgba(15, 23, 42, 0.8), rgba(30, 58, 138, 0.6))",
+        bgImage: "./images/product-105.jpg"
+      },
+      {
+        badge: "VIP SHOWCASE",
+        headline: "WEEKEND GLAM",
+        subTop: "FEATURED",
+        bigText: "COLLECTION",
+        bottomText: "INSTANT PREVIEW & ORDER FLOW",
+        desc: "Step into the weekend with radiant gemstone pieces.",
+        accent: "#fda4af",
+        overlay: "linear-gradient(125deg, rgba(28, 14, 24, 0.8), rgba(136, 19, 55, 0.6))",
+        bgImage: "./images/product-118.jpg"
+      }
+    ]
+  }
+];
+
+let rsHeroTimer = null;
+let rsActiveDayIndex = new Date().getDay();
+let rsActiveSlideIndex = 0;
+let rsIsPaused = false;
+let rsIsAnimating = false;
+
+function injectDailySlideshowStyles() {
+  if (document.getElementById("rs-daily-slideshow-style")) return;
+  const style = document.createElement("style");
+  style.id = "rs-daily-slideshow-style";
+  style.textContent = `
+    .rs-carousel-viewport {
+      position: relative;
+      width: 100%;
+      max-width: 100%;
+      min-height: 480px;
+      overflow: hidden;
+      margin: 0;
+      padding: 0;
+      background: #0c172a;
+    }
+    .rs-carousel-track {
+      display: flex;
+      width: 100%;
+      height: 100%;
+      min-height: 480px;
+      transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+    }
+    .rs-carousel-slide {
+      position: relative;
+      flex: 0 0 100%;
+      width: 100%;
+      min-height: 480px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      color: #ffffff;
+      background-size: cover;
+      background-position: center;
+      padding: 56px 24px;
+      overflow: hidden;
+    }
+    .rs-slide-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+    }
+    .rs-slide-inner {
+      position: relative;
+      z-index: 2;
+      max-width: 1060px;
+      width: 100%;
+    }
+    .rs-slide-badge {
+      display: inline-block;
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 800;
+      letter-spacing: 1.8px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      margin-bottom: 12px;
+      backdrop-filter: blur(4px);
+    }
+    .rs-slide-headline {
+      font-size: clamp(40px, 7.8vw, 88px);
+      font-weight: 900;
+      line-height: 0.96;
+      letter-spacing: -0.02em;
+      text-transform: uppercase;
+      text-shadow: 0 12px 30px rgba(0, 0, 0, 0.48);
+    }
+    .rs-slide-offer-block {
+      margin-top: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+    .rs-slide-subtop {
+      font-size: clamp(13px, 1.9vw, 17px);
+      font-weight: 800;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+    }
+    .rs-slide-big {
+      font-size: clamp(46px, 8.2vw, 90px);
+      font-weight: 900;
+      line-height: 1;
+      text-shadow: 0 12px 32px rgba(0, 0, 0, 0.52);
+    }
+    .rs-slide-bottom {
+      margin-top: 6px;
+      font-size: clamp(12px, 1.7vw, 15.5px);
+      font-weight: 800;
+      letter-spacing: 2.2px;
+      text-transform: uppercase;
+    }
+    .rs-slide-desc {
+      max-width: 620px;
+      margin: 14px auto 22px;
+      font-size: 15px;
+      color: rgba(255, 255, 255, 0.92);
+    }
+    .rs-slide-cta-row {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .rs-slide-btn-gold {
+      background: #d4a349;
+      color: #ffffff;
+      border: none;
+      padding: 12px 24px;
+      border-radius: 8px;
+      font-weight: 800;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .rs-slide-btn-white {
+      background: #ffffff;
+      color: #0f172a;
+      border: none;
+      padding: 12px 22px;
+      border-radius: 8px;
+      font-weight: 800;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .rs-carousel-dots {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 18px;
+      z-index: 5;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+    }
+    .rs-slide-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      border: none;
+      background: rgba(255, 255, 255, 0.45);
+      cursor: pointer;
+      padding: 0;
+      transition: all 0.25s ease;
+    }
+    .rs-slide-dot.active {
+      width: 26px;
+      background: #ffffff;
+    }
+  `;
+  document.head.appendChild(style);
+}
+
+function findFullHeroSection() {
+  const headings = Array.from(document.querySelectorAll("h1, h2"));
+  const heroHeading = headings.find((h) =>
+    (h.textContent || "").toLowerCase().includes("sunstone jewelry")
+  );
+  if (heroHeading) {
+    let el = heroHeading.parentElement;
+    while (el && el !== document.body) {
+      const rect = el.getBoundingClientRect();
+      if (rect.width >= window.innerWidth * 0.85 && rect.height >= 260) {
+        return el;
+      }
+      el = el.parentElement;
+    }
+    return heroHeading.closest("section") || heroHeading.parentElement;
+  }
+
+  const blocks = Array.from(document.querySelectorAll("section, div"));
+  return blocks.find((el) => {
+    const rect = el.getBoundingClientRect();
+    return (
+      !el.closest("header, nav") &&
+      rect.width >= window.innerWidth * 0.85 &&
+      rect.top >= 40 &&
+      rect.top < 240 &&
+      rect.height >= 260
+    );
+  });
+}
+
+function updateDotsOnly() {
+  const dots = document.querySelectorAll("#rsCarouselDots [data-slide-idx]");
+  dots.forEach((dot) => {
+    const idx = Number(dot.dataset.slideIdx);
+    dot.classList.toggle("active", idx === rsActiveSlideIndex);
+  });
+}
+
+function buildSlideshowTrack() {
+  injectDailySlideshowStyles();
+  const target = findFullHeroSection();
+  if (!target) return;
+
+  const dayTheme = DAILY_SLIDESHOW_THEMES[rsActiveDayIndex % DAILY_SLIDESHOW_THEMES.length];
+  const slides = dayTheme.slides;
+
+  let viewport = document.getElementById("rsCarouselViewport");
+  if (!viewport) {
+    viewport = document.createElement("div");
+    viewport.id = "rsCarouselViewport";
+    viewport.className = "rs-carousel-viewport";
+    target.innerHTML = "";
+    target.style.padding = "0";
+    target.style.margin = "0";
+    target.style.maxWidth = "100%";
+    target.style.width = "100%";
+    target.appendChild(viewport);
+
+    viewport.addEventListener("mouseenter", () => {
+      rsIsPaused = true;
+    });
+    viewport.addEventListener("mouseleave", () => {
+      rsIsPaused = false;
+    });
+  }
+
+  const renderSlides = [...slides, slides[0]];
+
+  viewport.innerHTML = `
+    <div id="rsCarouselTrack" class="rs-carousel-track" style="transform: translateX(-${rsActiveSlideIndex * 100}%);">
+      ${renderSlides
+        .map(
+          (slide) => `
+            <div class="rs-carousel-slide" style="background-image: url('${slide.bgImage}');">
+              <div class="rs-slide-overlay" style="background: ${slide.overlay};"></div>
+              <div class="rs-slide-inner">
+                <div class="rs-slide-badge">${slide.badge}</div>
+                <div class="rs-slide-headline">${slide.headline}</div>
+                <div class="rs-slide-offer-block">
+                  <span class="rs-slide-subtop">${slide.subTop}</span>
+                  <span class="rs-slide-big" style="color: ${slide.accent};">${slide.bigText}</span>
+                  <span class="rs-slide-bottom">${slide.bottomText}</span>
+                </div>
+                <p class="rs-slide-desc">${slide.desc}</p>
+                <div class="rs-slide-cta-row">
+                  <button type="button" class="rs-slide-btn-gold rs-shop-trigger">Shop Collection</button>
+                  <button type="button" class="rs-slide-btn-white rs-gallery-trigger">Explore Gallery &darr;</button>
+                </div>
+              </div>
+            </div>
+          `
+        )
+        .join("")}
+    </div>
+    <div id="rsCarouselDots" class="rs-carousel-dots">
+      ${slides
+        .map(
+          (_, i) =>
+            `<button type="button" class="rs-slide-dot ${i === rsActiveSlideIndex ? "active" : ""}" data-slide-idx="${i}" aria-label="Slide ${i + 1}"></button>`
+        )
+        .join("")}
+    </div>
+  `;
+
+  viewport.querySelectorAll(".rs-shop-trigger").forEach((btn) => {
+    btn.onclick = () => {
+      const el = document.querySelector("[class*='showcase'], main, #products") || document.body;
+      el.scrollIntoView({ behavior: "smooth" });
+    };
+  });
+
+  viewport.querySelectorAll(".rs-gallery-trigger").forEach((btn) => {
+    btn.onclick = () => {
+      const el = document.querySelector("[class*='gallery'], [class*='showcase']") || document.body;
+      el.scrollIntoView({ behavior: "smooth" });
+    };
+  });
+
+  viewport.querySelectorAll("[data-slide-idx]").forEach((dot) => {
+    dot.addEventListener("click", () => {
+      if (rsIsAnimating) return;
+      rsActiveSlideIndex = Number(dot.dataset.slideIdx);
+      const track = document.getElementById("rsCarouselTrack");
+      if (track) {
+        track.style.transition = "transform 0.75s cubic-bezier(0.22, 1, 0.36, 1)";
+        track.style.transform = `translateX(-${rsActiveSlideIndex * 100}%)`;
+      }
+      updateDotsOnly();
+    });
+  });
+}
+
+function advanceSlideHorizontal() {
+  if (rsIsPaused || rsIsAnimating) return;
+  const target = findFullHeroSection();
+  if (!target) return;
+
+  const todayIndex = new Date().getDay();
+  if (todayIndex !== rsActiveDayIndex) {
+    rsActiveDayIndex = todayIndex;
+    rsActiveSlideIndex = 0;
+    buildSlideshowTrack();
+    return;
+  }
+
+  let track = document.getElementById("rsCarouselTrack");
+  if (!track) {
+    buildSlideshowTrack();
+    track = document.getElementById("rsCarouselTrack");
+    if (!track) return;
+  }
+
+  const totalSlides = DAILY_SLIDESHOW_THEMES[rsActiveDayIndex].slides.length;
+  const nextIndex = rsActiveSlideIndex + 1;
+  rsIsAnimating = true;
+
+  track.style.transition = "transform 0.75s cubic-bezier(0.22, 1, 0.36, 1)";
+  track.style.transform = `translateX(-${nextIndex * 100}%)`;
+
+  if (nextIndex >= totalSlides) {
+    rsActiveSlideIndex = 0;
+    updateDotsOnly();
+    setTimeout(() => {
+      track.style.transition = "none";
+      track.style.transform = "translateX(0%)";
+      void track.offsetWidth;
+      track.style.transition = "transform 0.75s cubic-bezier(0.22, 1, 0.36, 1)";
+      rsIsAnimating = false;
+    }, 770);
+  } else {
+    rsActiveSlideIndex = nextIndex;
+    updateDotsOnly();
+    setTimeout(() => {
+      rsIsAnimating = false;
+    }, 770);
+  }
+}
+
+function startDailyBannerSlideshow(intervalMs = 5000) {
+  rsActiveDayIndex = new Date().getDay();
+  rsActiveSlideIndex = 0;
+  buildSlideshowTrack();
+
+  if (rsHeroTimer) clearInterval(rsHeroTimer);
+  rsHeroTimer = setInterval(advanceSlideHorizontal, intervalMs);
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  setupRegisterFirstAuthLayout();
+  startDailyBannerSlideshow(5000);
+});
+window.addEventListener("load", () => startDailyBannerSlideshow(5000));
+setTimeout(() => startDailyBannerSlideshow(5000), 250);
