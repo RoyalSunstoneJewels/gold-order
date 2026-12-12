@@ -759,8 +759,8 @@ function showStopOrderModal(stopConfig, queueItem = null) {
             <span style="color:${summary.currentBalance < 0 ? "#dc2626" : "#1d4ed8"}; font-weight:800;">${formatTaka(summary.currentBalance)}</span>
           </div>
           <div style="display:flex; justify-content:space-between; align-items:center; padding:7px 2px; border-bottom:1px dashed #e5e7eb; font-size:14px;">
-            <span style="color:#4b5563; font-weight:700;">মোট জমা করাতে হবে:</span>
-            <span style="color:#1d4ed8; font-weight:800;">${formatTaka(summary.depositNeeded)}</span>
+            <span style="color:#dc2626; font-weight:800;">মোট জমা করাতে হবে:</span>
+            <span style="color:#dc2626; font-weight:900;">${formatTaka(summary.depositNeeded)}</span>
           </div>
           <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 2px 2px; font-size:14.5px;">
             <span style="color:#111827; font-weight:800;">মোট ব্যালেন্স হবে:</span>
