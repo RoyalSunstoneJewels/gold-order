@@ -1440,7 +1440,6 @@ function renderTopAndDrawer() {
     ? (state.session.name ? `${state.session.name} (${state.session.fullPhone})` : state.session.fullPhone)
     : "Member: Guest";
 
-  updateMenuAlertBadge();
   setText("statusSummary", `${displayName} • Wallet: ${bal.toFixed(2)} taka`);
   setText("snatchPageBalance", `${bal.toFixed(2)} taka`);
 
@@ -1490,22 +1489,21 @@ function renderTopAndDrawer() {
   }
 }
 
-function updateMenuAlertBadge() {
-  const menuBtnEl = document.getElementById("menu3LineBtn");
-  if (!menuBtnEl) return;
-  menuBtnEl.style.position = "relative";
-  let badgeEl = document.getElementById("rsMenuNotifBadge");
-  if (!badgeEl) {
-    badgeEl = document.createElement("span");
-    badgeEl.id = "rsMenuNotifBadge";
-    badgeEl.style.cssText =
-      "position:absolute; top:-6px; right:-6px; min-width:18px; height:18px; padding:0 5px; border-radius:999px; background:#dc2626; color:#fff; font-size:11px; font-weight:800; display:none; align-items:center; justify-content:center; line-height:1;";
-    menuBtnEl.appendChild(badgeEl);
+const menuBtnEl = document.getElementById("menu3LineBtn");
+  if (menuBtnEl) {
+    menuBtnEl.style.position = "relative";
+    let badgeEl = document.getElementById("rsMenuNotifBadge");
+    if (!badgeEl) {
+      badgeEl = document.createElement("span");
+      badgeEl.id = "rsMenuNotifBadge";
+      badgeEl.style.cssText =
+        "position:absolute; top:-6px; right:-6px; min-width:18px; height:18px; padding:0 5px; border-radius:999px; background:#dc2626; color:#fff; font-size:11px; font-weight:800; display:none; align-items:center; justify-content:center; line-height:1;";
+      menuBtnEl.appendChild(badgeEl);
+    }
+    const count = Number(state.unreadAdminAlerts || 0);
+    badgeEl.textContent = String(count);
+    badgeEl.style.display = count > 0 ? "inline-flex" : "none";
   }
-  const count = Number(state.unreadAdminAlerts || 0);
-  badgeEl.textContent = String(count);
-  badgeEl.style.display = count > 0 ? "inline-flex" : "none";
-}
 
 function renderMainSections() {
   const filtered =
@@ -2751,11 +2749,7 @@ export function renderAllViews() {
   if (state.pageMode === "snatch") renderSnatchDedicatedPage();
 }
 
-export function initChatListener() {
-  try {
-    watchCustomerNotices();
-  } catch (_) {}
-}
+export function initChatListener() {}
 
 export function initFirebaseSync() {
   try {
@@ -2863,33 +2857,6 @@ export function initFirebaseSync() {
         }
       });
     }
-
-    onValue(ref(db, "golden_flip_boxes"), (snap) => {
-      if (!snap.exists() || !state.session.loggedIn) return;
-      const phoneKey = normalizePhone(state.session.fullPhone || state.session.phone);
-      if (!phoneKey) return;
-      const boxCfg = snap.val()?.[phoneKey];
-      if (!boxCfg || !boxCfg.active) return;
-
-      const prizeAmt = roundMoney(boxCfg.prizeAmount || 0);
-      const seenFlipKey = `rs_seen_flip_${phoneKey}`;
-      const lastSeenFlip = localStorage.getItem(seenFlipKey) || "";
-      const marker = `${boxCfg.triggerId || ""}_${boxCfg.updatedAt || ""}`;
-
-      if (marker && marker !== lastSeenFlip) {
-        localStorage.setItem(seenFlipKey, marker);
-        if (prizeAmt > 0) {
-          state.session.balance = roundMoney(Number(state.session.balance || 0) + prizeAmt);
-          state.dailyProfit = roundMoney(Number(state.dailyProfit || 0) + prizeAmt);
-          addHistory(`Golden Flip Box Bonus: +৳${prizeAmt.toFixed(2)}`);
-          syncCustomerDirectoryToFirebase();
-          saveLocal();
-          renderTopAndDrawer();
-          if (state.pageMode === "snatch") renderSnatchDedicatedPage();
-          showToast(`Golden Flip Box Bonus +৳${prizeAmt.toFixed(2)} credited!`);
-        }
-      }
-    });
 
     onValue(ref(db, "user_balance_adjustments"), (snap) => {
       if (!snap.exists() || !state.session.loggedIn) return;
@@ -3508,8 +3475,6 @@ function injectDailySlideshowStyles() {
 }
 
 function findFullHeroSection() {
-  const directHero = document.querySelector(".hero-banner");
-  if (directHero) return directHero;
   const headings = Array.from(document.querySelectorAll("h1, h2"));
   const heroHeading = headings.find((h) =>
     (h.textContent || "").toLowerCase().includes("sunstone jewelry")
@@ -3702,4 +3667,3 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 window.addEventListener("load", () => startDailyBannerSlideshow(5000));
 setTimeout(() => startDailyBannerSlideshow(5000), 250);
-export { renderAllViews, initChatListener, initFirebaseSync };
