@@ -1063,20 +1063,24 @@
   <!-- Main Storefront View -->
   <div id="mainStorefrontView">
     <div class="top-status-bar">
-      <div id="statusSummary">Member: Guest &bull; Wallet: 0.00 taka</div>
+      <div id="statusSummary">Member: Guest • Wallet: ৳ 0.00</div>
       <div class="top-status-actions">
-        <button type="button" class="btn btn-gold" id="topSnatchBtn" style="display:none;">
+        <button type="button" class="btn btn-gold" id="topSnatchBtn" style="display:none; padding:5px 11px; font-size:12px;">
           Snatch Orders (<span id="snatchBadge">0 / 25</span>)
         </button>
-        <button type="button" class="btn btn-outline" id="topAuthBtn">Login / Register</button>
-        <button type="button" class="btn btn-outline" id="menu3LineBtn" aria-label="Menu">&#9776;</button>
+        <button type="button" class="btn btn-outline" id="topAuthBtn" style="padding:5px 11px; font-size:12px;">
+          Login / Register
+        </button>
       </div>
     </div>
 
     <header class="site-header">
-      <button type="button" class="brand-logo" id="brandHomeBtn">ROYAL SUNSTONE JEWELS</button>
+      <div style="display:flex; align-items:center; gap:12px;">
+        <button type="button" class="btn btn-outline" id="menu3LineBtn" aria-label="Open Menu">&#9776;</button>
+        <button type="button" class="brand-logo" id="brandHomeBtn">ROYAL SUNSTONE</button>
+      </div>
 
-      <nav class="top-cat-nav" aria-label="Jewelry Categories">
+      <nav class="top-cat-nav" aria-label="Categories">
         <button type="button" data-cat="All">All</button>
         <button type="button" data-cat="Rings">Rings</button>
         <button type="button" data-cat="Necklaces">Necklaces</button>
@@ -1085,208 +1089,230 @@
       </nav>
 
       <div class="header-right-actions">
-        <button type="button" class="btn btn-navy" id="navSnatchOrdersBtn">Snatch Orders</button>
-        <button type="button" class="btn btn-outline" id="headerContactBtn">Contact Us</button>
+        <button type="button" class="btn btn-outline" id="navSnatchOrdersBtn">Snatch Orders</button>
+        <button type="button" class="btn btn-navy" id="headerContactBtn">Contact Us</button>
       </div>
     </header>
 
-    <section class="hero-banner">
-      <div class="hero-inner">
-        <div class="hero-kicker">FINE ARTISANSHIP &bull; 18K GOLD &amp; SUNSTONE</div>
-        <h1 class="hero-title">Timeless Brilliance Crafted for Every Moment</h1>
-        <p class="hero-desc">
-          Discover signature Royal Sunstone rings, necklaces, bracelets, and earrings—or enter your assigned Snatch Orders queue.
-        </p>
-        <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap;">
-          <button type="button" class="btn btn-gold" id="heroShopNowBtn" style="padding:12px 22px;">Explore Showcase</button>
-          <button type="button" class="btn btn-outline" id="heroScrollDownBtn" style="padding:12px 22px;">View Collection</button>
+    <main>
+      <!-- Upper Hero Section -->
+      <section class="hero-banner">
+        <div class="hero-inner">
+          <div class="hero-kicker">Fine Gemstones &amp; Timeless Craft</div>
+          <h1 class="hero-title">Luminous Sunstone Jewelry Crafted for Royalty</h1>
+          <p class="hero-desc">
+            Discover handcrafted rings, necklaces, bracelets, and drop earrings designed with luminous sunstone brilliance.
+          </p>
+          <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap;">
+            <button type="button" class="btn btn-gold" id="heroShopNowBtn" style="padding:12px 22px; font-size:14px;">
+              Shop Collection
+            </button>
+            <button type="button" class="btn btn-outline" id="heroScrollDownBtn" style="padding:12px 18px; font-size:14px;">
+              Explore Gallery &darr;
+            </button>
+          </div>
         </div>
-      </div>
-    </section>
+      </section>
 
-    <section class="section-block" id="craftedSection">
-      <div class="section-head">
-        <div>
-          <h2 class="section-title">Crafted Signatures</h2>
-          <p class="section-sub">Curated three-piece highlights from the Royal Sunstone vault.</p>
+      <!-- Lower Showcase & Media Sections -->
+      <section id="craftedSection" class="section-block">
+        <div class="section-head">
+          <div>
+            <h2 class="section-title">Featured Jewelry Showcase</h2>
+            <p class="section-sub">Curated pieces and newly added items from our collection</p>
+          </div>
+          <button type="button" class="btn btn-outline" data-filter-scroll="All">View All</button>
         </div>
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button type="button" class="btn btn-outline" data-filter-scroll="All">All</button>
-          <button type="button" class="btn btn-outline" data-filter-scroll="Rings">Rings</button>
-          <button type="button" class="btn btn-outline" data-filter-scroll="Necklaces">Necklaces</button>
-          <button type="button" class="btn btn-outline" data-filter-scroll="Bracelets">Bracelets</button>
-          <button type="button" class="btn btn-outline" data-filter-scroll="Earrings">Earrings</button>
-        </div>
-      </div>
+        <div id="threeShowcaseGrid" class="showcase-grid"></div>
+      </section>
 
-      <div id="threeShowcaseGrid" class="showcase-grid"></div>
-    </section>
-
-    <section class="section-block" style="padding-top:0;">
-      <div class="exclusive-wrapper" id="exclusiveSlideBox"></div>
-      <div class="carousel-controls">
-        <div class="carousel-dots">
-          <button type="button" class="carousel-dot active" data-slide="0" aria-label="Slide 1"></button>
-          <button type="button" class="carousel-dot" data-slide="1" aria-label="Slide 2"></button>
-          <button type="button" class="carousel-dot" data-slide="2" aria-label="Slide 3"></button>
+      <section class="section-block" style="padding-top:10px;">
+        <div class="exclusive-wrapper">
+          <div id="exclusiveSlideBox"></div>
         </div>
-        <div style="display:flex; gap:8px;">
-          <button type="button" class="btn btn-outline" id="prevSlideBtn">&larr; Prev</button>
-          <button type="button" class="btn btn-outline" id="nextSlideBtn">Next &rarr;</button>
+        <div class="carousel-controls">
+          <div class="carousel-dots">
+            <button type="button" class="carousel-dot active" data-slide="0" aria-label="Slide 1"></button>
+            <button type="button" class="carousel-dot" data-slide="1" aria-label="Slide 2"></button>
+            <button type="button" class="carousel-dot" data-slide="2" aria-label="Slide 3"></button>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button type="button" class="btn btn-outline" id="prevSlideBtn">&lsaquo; Prev</button>
+            <button type="button" class="btn btn-outline" id="nextSlideBtn">Next &rsaquo;</button>
+          </div>
         </div>
-      </div>
-    </section>
+      </section>
 
-    <section class="section-block" style="padding-top:0;">
-      <div class="media-two-grid">
-        <div class="media-card">
-          <img id="exploreCollectionImg" alt="Explore Royal Sunstone Collection" />
-          <div class="media-card-caption">
-            <div>
-              <strong>Explore the Collection</strong>
-              <div style="font-size:12.5px; color:#666;">Hand-selected sunstone settings</div>
-            </div>
-            <button type="button" class="btn btn-navy" data-filter-scroll="All">Browse</button>
+      <section class="section-block" style="padding-top:16px;">
+        <div class="section-head">
+          <div>
+            <h2 class="section-title">Atelier &amp; Editorial Gallery</h2>
+            <p class="section-sub">Behind the craft and seasonal lookbook imagery</p>
           </div>
         </div>
 
-        <div class="media-card">
-          <img id="creativeStudioImg" alt="Royal Sunstone Creative Studio" />
-          <div class="media-card-caption">
-            <div>
-              <strong>Bespoke Atelier Studio</strong>
-              <div style="font-size:12.5px; color:#666;">Precision cut &amp; brilliance</div>
+        <div class="media-two-grid">
+          <div class="media-card">
+            <img id="exploreCollectionImg" alt="Explore Collection" />
+            <div class="media-card-caption">
+              <div>
+                <div style="font-weight:700; font-size:15px;">Signature Sunstone Line</div>
+                <div style="font-size:12.5px; color:#666;">Hand-selected stones in warm gold settings</div>
+              </div>
+              <button type="button" class="btn btn-navy" data-filter-scroll="Rings">Explore</button>
             </div>
-            <button type="button" class="btn btn-gold" id="navContactUsBtn">Inquire</button>
+          </div>
+
+          <div class="media-card">
+            <img id="creativeStudioImg" alt="Creative Studio" />
+            <div class="media-card-caption">
+              <div>
+                <div style="font-weight:700; font-size:15px;">Royal Creative Studio</div>
+                <div style="font-size:12.5px; color:#666;">Precision setting and custom finishing</div>
+              </div>
+              <button type="button" class="btn btn-navy" data-filter-scroll="Earrings">Discover</button>
+            </div>
           </div>
         </div>
-      </div>
 
-      <div class="media-two-grid" style="margin-bottom:0;">
-        <div class="media-card">
-          <img id="editorialImg1" alt="Sunstone Editorial Highlight 1" />
+        <div class="media-two-grid" style="margin-bottom:0;">
+          <div class="media-card">
+            <img id="editorialImg1" alt="Editorial Look 1" />
+            <div class="media-card-caption">
+              <div>
+                <div style="font-weight:700; font-size:15px;">Evening Radiance</div>
+                <div style="font-size:12.5px; color:#666;">Statement silhouettes for special occasions</div>
+              </div>
+              <button type="button" class="btn btn-outline" data-filter-scroll="Necklaces">Shop</button>
+            </div>
+          </div>
+
+          <div class="media-card">
+            <img id="editorialImg2" alt="Editorial Look 2" />
+            <div class="media-card-caption">
+              <div>
+                <div style="font-weight:700; font-size:15px;">Everyday Elegance</div>
+                <div style="font-size:12.5px; color:#666;">Timeless pieces made to layer effortlessly</div>
+              </div>
+              <button type="button" class="btn btn-outline" data-filter-scroll="Bracelets">Shop</button>
+            </div>
+          </div>
         </div>
-        <div class="media-card">
-          <img id="editorialImg2" alt="Sunstone Editorial Highlight 2" />
-        </div>
-      </div>
-    </section>
+      </section>
+    </main>
 
     <footer class="site-footer">
       <div class="footer-inner">
         <div>
-          <div style="font-family:Georgia, serif; font-size:18px; font-weight:700; letter-spacing:1px; margin-bottom:8px;">
-            ROYAL SUNSTONE JEWELS
-          </div>
-          <p style="font-size:13px; color:#cbd5e1; max-width:340px;">
-            Fine contemporary sunstone jewelry and member order allocation portal.
+          <div style="font-family:Georgia, serif; font-size:20px; font-weight:700; margin-bottom:8px;">ROYAL SUNSTONE JEWELS</div>
+          <p style="font-size:13px; color:#d6cfc2; margin-bottom:14px;">
+            Subscribe for new jewelry releases and member announcements.
           </p>
+          <form id="newsletterForm" style="display:flex; gap:8px; max-width:360px;">
+            <input type="email" id="newsletterEmail" class="input" required placeholder="Enter your email" />
+            <button type="submit" class="btn btn-gold">Join</button>
+          </form>
         </div>
 
         <div>
-          <div style="font-weight:700; margin-bottom:10px; font-size:13.5px;">Quick Navigation</div>
+          <div style="font-weight:700; margin-bottom:10px; font-size:14px;">Member Services</div>
           <ul class="footer-links-list">
             <li><button type="button" id="footerSnatchLink">Snatch Orders</button></li>
-            <li><button type="button" id="footerContactLink">Contact Customer Support</button></li>
-            <li><a href="./admin.html">Admin Control Panel</a></li>
+            <li><button type="button" id="footerContactLink">Contact Us</button></li>
+            <li><button type="button" id="navContactUsBtn">Support Channels</button></li>
           </ul>
         </div>
 
         <div>
-          <div style="font-weight:700; margin-bottom:10px; font-size:13.5px;">Member Updates</div>
-          <form id="newsletterForm" style="display:flex; gap:8px;">
-            <input type="email" class="input" placeholder="Enter your email" required />
-            <button type="submit" class="btn btn-gold">Join</button>
-          </form>
+          <div style="font-weight:700; margin-bottom:10px; font-size:14px;">Collections</div>
+          <ul class="footer-links-list">
+            <li><button type="button" data-filter-scroll="Rings">Sunstone Rings</button></li>
+            <li><button type="button" data-filter-scroll="Necklaces">Fine Necklaces</button></li>
+            <li><button type="button" data-filter-scroll="Bracelets">Tennis Bracelets</button></li>
+            <li><button type="button" data-filter-scroll="Earrings">Drop Earrings</button></li>
+          </ul>
         </div>
       </div>
     </footer>
   </div>
 
   <!-- Dedicated Snatch / Pay Out / Contact Page -->
-  <div id="snatchDedicatedPage" class="snatch-page">
+  <section id="snatchDedicatedPage" class="snatch-page">
     <div class="snatch-topbar">
       <div style="display:flex; align-items:center; gap:10px;">
-        <button type="button" class="btn btn-outline" id="backToStoreBtn">&larr; Storefront</button>
-        <strong style="font-size:15px; color:#0b1628;">ROYAL SUNSTONE</strong>
-      </div>
-      <div style="display:flex; align-items:center; gap:10px;">
-        <span style="font-size:13px; font-weight:700; color:#0b1628;">Wallet: <span id="snatchPageBalance">0.00 taka</span></span>
         <button type="button" class="btn btn-outline" id="snatchPageMenuBtn">&#9776;</button>
+        <button type="button" class="btn btn-outline" id="backToStoreBtn">&larr; Back to Store</button>
+      </div>
+      <div style="font-weight:800; font-size:14px; color:var(--navy);">
+        Wallet: <span id="snatchPageBalance">৳ 0.00</span>
       </div>
     </div>
 
     <div class="snatch-container">
-      <div class="snatch-card" id="snatchPageBody"></div>
+      <div id="snatchPageBody" class="snatch-card"></div>
     </div>
-  </div>
+  </section>
 
   <!-- Side Drawer -->
   <div id="drawerBackdrop" class="drawer-backdrop"></div>
-  <aside id="sideDrawer" class="side-drawer" aria-label="Member Menu">
+  <aside id="sideDrawer" class="side-drawer" aria-label="Member Drawer">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
       <div>
-        <div id="drawerName" style="font-weight:800; font-size:16px; color:#0b1628;">Guest</div>
+        <div id="drawerName" style="font-weight:800; font-size:17px;">Guest</div>
         <div id="drawerUid" style="font-size:12px; color:#6b7280;">UID:2410380</div>
       </div>
-      <button type="button" class="btn btn-outline" id="closeDrawerBtn">&times;</button>
+      <button type="button" id="closeDrawerBtn" class="btn btn-outline" style="padding:5px 10px;">&times;</button>
     </div>
 
-    <button type="button" class="btn btn-navy" id="drawerBuyInBtn" style="width:100%; padding:11px;">Open Snatch Orders</button>
+    <button type="button" class="btn btn-navy" id="drawerBuyInBtn" style="width:100%; padding:11px;">
+      Snatch Orders Queue
+    </button>
 
     <div class="drawer-tiles">
       <button type="button" class="drawer-tile" id="drawerPayOutTile">Pay Out</button>
+      <button type="button" class="drawer-tile" id="drawerContactTile">Contact</button>
       <button type="button" class="drawer-tile" id="drawerAccountTile">Account</button>
-      <button type="button" class="drawer-tile" id="drawerContactTile">Contact Us</button>
     </div>
 
     <button type="button" class="menu-row-btn" data-acc="bind">Bind Payment Account</button>
-    <div class="acc-panel" id="acc-bind">
+    <div id="acc-bind" class="acc-panel">
       <form id="bindAccountForm">
-        <div style="margin-bottom:8px;">
-          <label style="font-size:12px; font-weight:700; display:block; margin-bottom:4px;">Method</label>
-          <select id="bindMethod" class="input" required>
-            <option value="">Select Method</option>
-            <option value="bkash">bKash</option>
-            <option value="nagad">Nagad</option>
-            <option value="rocket">Rocket</option>
-            <option value="upay">Upay</option>
-            <option value="bank">Bank</option>
-          </select>
-        </div>
-        <div style="margin-bottom:8px;">
-          <label style="font-size:12px; font-weight:700; display:block; margin-bottom:4px;">Account / Wallet Number</label>
-          <input type="text" id="bindAddress" class="input" required placeholder="Enter account number" />
-        </div>
-        <button type="submit" class="btn btn-navy" style="width:100%;">Save Payment Account</button>
+        <label style="display:block; font-size:12px; font-weight:700; margin-bottom:5px;">Method</label>
+        <select id="bindMethod" class="input" style="margin-bottom:8px;">
+          <option value="">Select Payment Method</option>
+          <option value="bkash">bKash</option>
+          <option value="nagad">Nagad</option>
+          <option value="rocket">Rocket</option>
+          <option value="upay">Upay</option>
+          <option value="bank">Bank</option>
+        </select>
+        <label style="display:block; font-size:12px; font-weight:700; margin-bottom:5px;">Account Number</label>
+        <input type="text" id="bindAddress" class="input" placeholder="Enter wallet/account number" style="margin-bottom:8px;" />
+        <button type="submit" class="btn btn-navy" style="width:100%;">Save Account</button>
       </form>
     </div>
 
     <button type="button" class="menu-row-btn" data-acc="checkin">Daily Check-In</button>
-    <div class="acc-panel" id="acc-checkin">
-      <p style="font-size:12.5px; color:#4b5563; margin-bottom:8px;">Complete 41 orders to unlock 7 consecutive days of daily check-in bonuses.</p>
-      <button type="button" class="btn btn-gold" id="checkInBtn" style="width:100%;">Open Daily Check-In</button>
+    <div id="acc-checkin" class="acc-panel">
+      <button type="button" class="btn btn-gold" id="checkInBtn" style="width:100%;">Claim +৳10.00</button>
     </div>
 
-    <button type="button" class="menu-row-btn" data-acc="history">Account History</button>
-    <div class="acc-panel" id="acc-history">
-      <div id="historyListBox" style="font-size:12px; color:#374151; max-height:170px; overflow-y:auto;">No history yet.</div>
+    <button type="button" class="menu-row-btn" data-acc="history">Activity History</button>
+    <div id="acc-history" class="acc-panel">
+      <div id="historyListBox" style="font-size:12px; color:#374151;">No history yet.</div>
     </div>
 
-    <button type="button" class="menu-row-btn" data-acc="password">Change Password</button>
-    <div class="acc-panel" id="acc-password">
+  
+        <button type="button" class="menu-row-btn" data-acc="password">Change Password</button>
+    <div id="acc-password" class="acc-panel">
       <form id="changePassForm">
-        <div style="margin-bottom:8px;">
-          <input type="password" id="currentPassField" class="input" required placeholder="Current Password" />
-        </div>
-        <div style="margin-bottom:8px;">
-          <input type="password" id="newPassField" class="input" required minlength="6" placeholder="New Password (min 6 chars)" />
-        </div>
+        <input type="password" id="currentPassField" class="input" required placeholder="Current password" style="margin-bottom:8px;" />
+        <input type="password" id="newPassField" class="input" required minlength="6" placeholder="New password (6+ chars)" style="margin-bottom:8px;" />
         <button type="submit" class="btn btn-navy" style="width:100%;">Update Password</button>
       </form>
     </div>
 
-    <button type="button" class="btn btn-outline" id="drawerSignOutBtn" style="width:100%; margin-top:10px; color:#b91c1c;">
+    <button type="button" class="btn btn-outline" id="drawerSignOutBtn" style="width:100%; margin-top:10px;">
       Sign Out
     </button>
   </aside>
@@ -1296,25 +1322,24 @@
     <div id="modalBox" class="modal-box"></div>
   </div>
 
-  <!-- Order Confirmation Overlays -->
+  <!-- Processing Animations -->
   <div id="diggingOverlay" class="anim-overlay">
-    <div style="font-size:22px; font-weight:800; margin-bottom:6px;">Matching Luxury Allocation...</div>
-    <div style="font-size:13.5px; color:#e5e7eb;">Verifying vault inventory &amp; commission rate</div>
+    <div style="font-size:42px; margin-bottom:10px;">&#9874;</div>
+    <div style="font-size:18px; font-weight:800;">Confirming Sunstone Order...</div>
   </div>
 
   <div id="luxurySplashOverlay" class="anim-overlay">
-    <div style="font-size:22px; font-weight:800; color:#e8cfa0; margin-bottom:6px;">Order Confirmed</div>
-    <div style="font-size:13.5px; color:#fff;">Crediting profit to your member ledger...</div>
+    <div style="font-size:42px; margin-bottom:10px;">&#10024;</div>
+    <div style="font-size:18px; font-weight:800;">Order Verified &amp; Commission Calculated</div>
   </div>
 
-  <!-- Toast -->
   <div id="toastBox" class="toast-box"></div>
 
   <script type="module">
-    import { renderAllViews, initFirebaseSync, initChatListener } from "./action.js";
+    import { renderAllViews, initChatListener, initFirebaseSync } from "./action.js";
     renderAllViews();
-    initFirebaseSync();
     initChatListener();
+    initFirebaseSync();
   </script>
 </body>
 </html>

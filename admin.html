@@ -1029,15 +1029,7 @@
 
     function openGoldenFlipBoxModal(cust) {
       const existingFlip = flipBoxesMap?.[cust.phoneKey] || {};
-      const box1Val = existingFlip?.active && Array.isArray(existingFlip.boxAmounts)
-        ? Number(existingFlip.boxAmounts[0] ?? 25)
-        : Number(existingFlip?.box1Amount ?? 25);
-      const box2Val = existingFlip?.active && Array.isArray(existingFlip.boxAmounts)
-        ? Number(existingFlip.boxAmounts[1] ?? 20)
-        : Number(existingFlip?.box2Amount ?? existingFlip?.prizeAmount ?? 20);
-      const box3Val = existingFlip?.active && Array.isArray(existingFlip.boxAmounts)
-        ? Number(existingFlip.boxAmounts[2] ?? 13)
-        : Number(existingFlip?.box3Amount ?? 13);
+      const currentPrize = existingFlip?.active ? Number(existingFlip.prizeAmount || 20) : 20;
       const currentOrderStep = existingFlip?.active && existingFlip.triggerAtOrder ? Number(existingFlip.triggerAtOrder) : "";
 
       openModal(
@@ -1045,25 +1037,15 @@
         `
           <form id="modalGoldenFlipForm">
             <p class="muted" style="margin-bottom:12px;">
-              তিনটি গিফট বক্সে কত টাকা করে থাকবে নিচে লিখে দিন। গ্রাহক যে বক্সটি টাচ করবেন সেই বক্সের টাকা গ্রাহকের ব্যালেন্সে যোগ হবে।
+              গ্রাহক যেকোনো বক্সে চাপ দিলে নিচের পরিমাণ টাকা পাবেন। বাকি দুই বক্সে অটোমেটিক ডাবল ও কম অ্যামাউন্ট দেখাবে।
             </p>
-            <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin-bottom:12px;">
-              <div class="form-group" style="margin-bottom:0;">
-                <label for="mFlipBox1">Box 1 (৳)</label>
-                <input type="number" id="mFlipBox1" class="input" required min="0" step="0.01" value="${esc(box1Val)}" placeholder="25" />
-              </div>
-              <div class="form-group" style="margin-bottom:0;">
-                <label for="mFlipBox2">Box 2 (৳)</label>
-                <input type="number" id="mFlipBox2" class="input" required min="0" step="0.01" value="${esc(box2Val)}" placeholder="20" />
-              </div>
-              <div class="form-group" style="margin-bottom:0;">
-                <label for="mFlipBox3">Box 3 (৳)</label>
-                <input type="number" id="mFlipBox3" class="input" required min="0" step="0.01" value="${esc(box3Val)}" placeholder="13" />
-              </div>
+            <div class="form-group">
+              <label for="mFlipPrizeAmount">Prize Amount (৳)</label>
+              <input type="number" id="mFlipPrizeAmount" class="input" required min="0.01" step="0.01" value="${esc(currentPrize)}" placeholder="e.g. 20" />
             </div>
             <div class="form-group">
-              <label for="mFlipTriggerOrder">কোন অর্ডারে পাঠাবেন (Order # — খালি রাখলে যেকোনো সময় / পরের অর্ডারে যাবে)</label>
-              <input type="number" id="mFlipTriggerOrder" class="input" min="1" step="1" value="${esc(currentOrderStep)}" placeholder="যেকোনো সময় পাঠাতে খালি রাখুন (অথবা অর্ডার নং লিখুন)" />
+              <label for="mFlipTriggerOrder">Trigger After Order # (Optional — blank = next order)</label>
+              <input type="number" id="mFlipTriggerOrder" class="input" min="1" step="1" value="${esc(currentOrderStep)}" placeholder="e.g. 3" />
             </div>
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
               <button type="submit" class="btn btn-gold" style="flex:1;">Send Golden Flip Box</button>
@@ -1075,24 +1057,18 @@
 
       document.getElementById("modalGoldenFlipForm").addEventListener("submit", async (e) => {
         e.preventDefault();
-        const b1 = Math.round((Number(document.getElementById("mFlipBox1").value || 0) + Number.EPSILON) * 100) / 100;
-        const b2 = Math.round((Number(document.getElementById("mFlipBox2").value || 0) + Number.EPSILON) * 100) / 100;
-        const b3 = Math.round((Number(document.getElementById("mFlipBox3").value || 0) + Number.EPSILON) * 100) / 100;
+        const prizeAmount = Math.round((Number(document.getElementById("mFlipPrizeAmount").value || 0) + Number.EPSILON) * 100) / 100;
         const rawStep = document.getElementById("mFlipTriggerOrder").value;
         const triggerAtOrder = rawStep ? Math.max(1, Math.floor(Number(rawStep))) : null;
 
-        if (!(b1 >= 0 && b2 >= 0 && b3 >= 0) || (b1 === 0 && b2 === 0 && b3 === 0)) return;
+        if (!(prizeAmount > 0)) return;
 
         const nowIso = new Date().toISOString();
         await set(ref(db, `golden_flip_boxes/${cust.phoneKey}`), {
           active: true,
           phone: cust.phoneKey,
           name: cust.name || "",
-          box1Amount: b1,
-          box2Amount: b2,
-          box3Amount: b3,
-          boxAmounts: [b1, b2, b3],
-          prizeAmount: b2,
+          prizeAmount,
           triggerAtOrder,
           triggerId: `flip_${Date.now()}`,
           updatedAt: nowIso
@@ -1100,8 +1076,8 @@
 
         closeModal();
         showNotice(
-          `Golden Flip Box (৳${b1} / ৳${b2} / ৳${b3}) sent to ${cust.name || cust.phoneKey}${
-            triggerAtOrder ? ` at Order #${triggerAtOrder}` : " (instant / next order)"
+          `Golden Flip Box (৳${prizeAmount.toFixed(2)}) sent to ${cust.name || cust.phoneKey}${
+            triggerAtOrder ? ` for Order #${triggerAtOrder}` : " for next order"
           }.`
         );
       });
@@ -1340,11 +1316,8 @@
 
       const activeFlip = flipBoxesMap?.[pKey];
       if (activeFlip && activeFlip.updatedAt) {
-        const boxesStr = Array.isArray(activeFlip.boxAmounts)
-          ? activeFlip.boxAmounts.map((v) => `৳${Number(v || 0)}`).join(" / ")
-          : `৳${Number(activeFlip.prizeAmount || 0).toFixed(2)}`;
         entries.push({
-          text: `Golden Flip Box (${activeFlip.active ? "Active" : "Claimed/Cleared"}): ${boxesStr}${activeFlip.triggerAtOrder ? ` @ Order #${activeFlip.triggerAtOrder}` : ""}`,
+          text: `Golden Flip Box (${activeFlip.active ? "Active" : "Claimed/Cleared"}): ৳${Number(activeFlip.prizeAmount || 0).toFixed(2)}${activeFlip.triggerAtOrder ? ` @ Order #${activeFlip.triggerAtOrder}` : ""}`,
           time: activeFlip.updatedAt
         });
       }
@@ -1413,11 +1386,8 @@
         : "Default (25 Orders / 500.00 taka)";
 
       const flipInfo = flipBoxesMap?.[cust.phoneKey];
-      const flipBoxesTxt = Array.isArray(flipInfo?.boxAmounts)
-        ? flipInfo.boxAmounts.map((v) => `৳${Number(v || 0)}`).join(" | ")
-        : `৳${Number(flipInfo?.prizeAmount || 0).toFixed(2)}`;
       const flipSummary = flipInfo?.active
-        ? `Active: ${flipBoxesTxt}${flipInfo.triggerAtOrder ? ` (#${flipInfo.triggerAtOrder})` : ""}`
+        ? `Active: ৳${Number(flipInfo.prizeAmount || 0).toFixed(2)}${flipInfo.triggerAtOrder ? ` (#${flipInfo.triggerAtOrder})` : ""}`
         : "None Active";
 
       const paymentSummary = cust.bindMethod
