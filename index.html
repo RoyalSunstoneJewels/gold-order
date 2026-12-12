@@ -1058,6 +1058,261 @@
   background: #fee2e2 !important;
 }
   </style>
+<style id="rs-golden-flip-box-style">
+    .rs-flip-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 150;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: radial-gradient(circle at 50% 25%, rgba(30, 41, 59, 0.78), rgba(6, 11, 22, 0.92));
+      backdrop-filter: blur(5px);
+      overflow-y: auto;
+    }
+
+    .rs-flip-overlay.open {
+      display: flex;
+      animation: rsFadeIn 0.28s ease-out;
+    }
+
+    @keyframes rsFadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .rs-flip-stage {
+      width: 100%;
+      max-width: 520px;
+      position: relative;
+      text-align: center;
+      color: #ffffff;
+    }
+
+    .rs-flip-close-x {
+      position: absolute;
+      top: -10px;
+      right: 4px;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: rgba(15, 23, 42, 0.75);
+      color: #e2e8f0;
+      font-size: 22px;
+      line-height: 1;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      z-index: 5;
+    }
+
+    .rs-flip-heading {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(30px, 6.5vw, 44px);
+      font-weight: 900;
+      letter-spacing: 0.5px;
+      color: #ffffff;
+      text-shadow: 0 6px 24px rgba(0, 0, 0, 0.65);
+      margin-bottom: 6px;
+    }
+
+    .rs-flip-sub {
+      font-size: 16px;
+      font-weight: 700;
+      color: #f8fafc;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
+      margin-bottom: 22px;
+    }
+
+    .rs-boxes-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      align-items: end;
+      perspective: 900px;
+      margin-bottom: 18px;
+    }
+
+    .rs-chest-btn {
+      position: relative;
+      background: transparent;
+      border: none;
+      padding: 8px 4px 4px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      transform-style: preserve-3d;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), filter 0.25s ease;
+    }
+
+    .rs-chest-btn:hover:not(:disabled) {
+      transform: translateY(-8px) scale(1.05);
+      filter: drop-shadow(0 14px 24px rgba(250, 204, 21, 0.35));
+    }
+
+    .rs-chest-btn:disabled {
+      cursor: default;
+    }
+
+    .rs-chest-visual {
+      position: relative;
+      width: 112px;
+      height: 92px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .rs-chest-btn.opening .rs-chest-visual {
+      animation: rsChestPopOpen 0.75s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    @keyframes rsChestPopOpen {
+      0% { transform: scale(1) rotateY(0deg); }
+      35% { transform: scale(1.18) rotateY(180deg); }
+      70% { transform: scale(1.26) rotateY(360deg); }
+      100% { transform: scale(1.12) rotateY(360deg); }
+    }
+
+    .rs-chest-emoji {
+      font-size: 68px;
+      line-height: 1;
+      filter: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.55));
+      transition: transform 0.4s ease;
+    }
+
+    .rs-chest-btn.opened .rs-chest-emoji {
+      transform: scale(0.82) translateY(-6px);
+    }
+
+    .rs-chest-glow {
+      position: absolute;
+      width: 84px;
+      height: 84px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(250, 204, 21, 0.75) 0%, rgba(245, 158, 11, 0.15) 60%, transparent 75%);
+      opacity: 0;
+      transform: scale(0.4);
+      pointer-events: none;
+      transition: opacity 0.4s ease, transform 0.5s ease;
+    }
+
+    .rs-chest-btn.opened .rs-chest-glow {
+      opacity: 1;
+      transform: scale(1.35);
+      animation: rsGlowPulse 1.4s infinite alternate;
+    }
+
+    @keyframes rsGlowPulse {
+      from { transform: scale(1.2); opacity: 0.75; }
+      to { transform: scale(1.48); opacity: 1; }
+    }
+
+    .rs-chest-coins {
+      position: absolute;
+      top: -8px;
+      font-size: 24px;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .rs-chest-btn.opened .rs-chest-coins {
+      opacity: 1;
+      animation: rsCoinsBurst 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes rsCoinsBurst {
+      0% { transform: translateY(14px) scale(0.4); opacity: 0; }
+      50% { transform: translateY(-22px) scale(1.25); opacity: 1; }
+      100% { transform: translateY(-10px) scale(1); opacity: 0.95; }
+    }
+
+    .rs-chest-amount-badge {
+      margin-top: 6px;
+      min-height: 28px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 16px;
+      font-weight: 900;
+      color: #facc15;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(250, 204, 21, 0.55);
+      opacity: 0;
+      transform: translateY(8px) scale(0.8);
+      transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .rs-chest-btn.reveal-all .rs-chest-amount-badge {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    .rs-chest-btn.picked .rs-chest-amount-badge {
+      background: linear-gradient(90deg, #eab308, #facc15);
+      color: #091426;
+      box-shadow: 0 0 18px rgba(250, 204, 21, 0.75);
+    }
+
+    .rs-flip-pick-hint {
+      font-size: 15px;
+      font-weight: 700;
+      color: #f1f5f9;
+      margin-bottom: 14px;
+    }
+
+    .rs-prize-sheet {
+      display: none;
+      background: #05070c;
+      border-top: 1px solid rgba(250, 204, 21, 0.25);
+      border-radius: 22px 22px 16px 16px;
+      padding: 24px 20px 22px;
+      margin-top: 10px;
+      box-shadow: 0 -10px 35px rgba(0, 0, 0, 0.75);
+      animation: rsSlideUpPrize 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .rs-prize-sheet.open {
+      display: block;
+    }
+
+    @keyframes rsSlideUpPrize {
+      from { transform: translateY(34px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .rs-prize-label {
+      font-size: 16px;
+      font-weight: 700;
+      color: #e2e8f0;
+      margin-bottom: 6px;
+    }
+
+    .rs-prize-value {
+      font-size: 40px;
+      font-weight: 900;
+      color: #facc15;
+      line-height: 1.15;
+      margin-bottom: 20px;
+    }
+
+    .rs-prize-continue-btn {
+      width: 100%;
+      border: none;
+      border-radius: 14px;
+      padding: 15px 20px;
+      font-size: 18px;
+      font-weight: 800;
+      color: #ffffff;
+      background: linear-gradient(90deg, #b45309 0%, #f59e0b 50%, #fbbf24 100%);
+      box-shadow: 0 10px 26px rgba(245, 158, 11, 0.35);
+      cursor: pointer;
+    }
+  </style>
 </head>
 <body>
   <!-- Main Storefront View -->
@@ -1334,6 +1589,24 @@
   </div>
 
   <div id="toastBox" class="toast-box"></div>
+<!-- Golden Flip Box 3-Box Interactive Modal -->
+  <div id="goldenFlipBoxOverlay" class="rs-flip-overlay" aria-hidden="true">
+    <div class="rs-flip-stage">
+      <button type="button" id="rsFlipCloseBtn" class="rs-flip-close-x" aria-label="Close">&times;</button>
+      <div id="rsFlipTitle" class="rs-flip-heading">Golden Flip Box!</div>
+      <div id="rsFlipSubtitle" class="rs-flip-sub">Choose Your Golden Flip Box</div>
+
+      <div id="rsFlipBoxesRow" class="rs-boxes-row"></div>
+
+      <div id="rsFlipPickHint" class="rs-flip-pick-hint">Pick a box to reveal your reward!</div>
+
+      <div id="rsFlipPrizeSheet" class="rs-prize-sheet">
+        <div class="rs-prize-label">Your Prize</div>
+        <div id="rsFlipPrizeValue" class="rs-prize-value">৳0</div>
+        <button type="button" id="rsFlipContinueBtn" class="rs-prize-continue-btn">Continue</button>
+      </div>
+    </div>
+  </div>
 
   <script type="module">
     import { renderAllViews, initChatListener, initFirebaseSync } from "./action.js";

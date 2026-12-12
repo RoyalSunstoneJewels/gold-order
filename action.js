@@ -609,7 +609,9 @@ const state = {
     balance: NEW_USER_STARTING_BALANCE,
     bindMethod: "",
     bindAddress: ""
-  }
+  },
+activeFlipBox: null,
+  claimedFlipTriggerIds: {},
 };
 
 function parseStopOrderSteps(rawValue) {
@@ -1042,6 +1044,10 @@ function runAnimatedOrderConfirmation() {
 
         syncCustomerDirectoryToFirebase();
         saveLocal();
+        const triggeredFlip = consumeMatchingFlipBoxForStep(stepNow);
+        if (triggeredFlip) {
+          openGoldenFlipBoxModal(triggeredFlip);
+        }
         renderTopAndDrawer();
         renderSnatchDedicatedPage();
         showToast(
@@ -2903,6 +2909,44 @@ export function initFirebaseSync() {
         if (state.pageMode === "snatch") renderSnatchDedicatedPage();
       }
     });
+const flipPhoneKey = normalizePhone(state.session.fullPhone || state.session.phone);
+    if (flipPhoneKey) {
+      onValue(ref(db, `golden_flip_boxes/${flipPhoneKey}`), (snap) => {
+        if (!snap.exists()) {
+          state.activeFlipBox = null;
+          return;
+        }
+        const flipData = snap.val();
+        if (!flipData || !flipData.active) {
+          state.activeFlipBox = null;
+          return;
+        }
+        const trigId = String(flipData.triggerId || flipData.updatedAt || "");
+        if (trigId && state.claimedFlipTriggerIds?.[trigId]) {
+          state.activeFlipBox = null;
+          return;
+        }
+
+        const rawAmounts = Array.isArray(flipData.boxAmounts) && flipData.boxAmounts.length === 3
+          ? flipData.boxAmounts
+          : [flipData.prizeAmount || 25, flipData.prizeAmount || 20, flipData.prizeAmount || 13];
+
+        state.activeFlipBox = {
+          active: true,
+          triggerId: trigId,
+          boxAmounts: rawAmounts.map((n) => roundMoney(n)),
+          triggerAtOrder: flipData.triggerAtOrder ? Number(flipData.triggerAtOrder) : null,
+          updatedAt: flipData.updatedAt || ""
+        };
+
+        // যদি নির্দিষ্ট কোনো অর্ডার নম্বর ছাড়া (Any Time / Next Order) পাঠানো হয় এবং অর্ডার পেজে থাকা হয়, তবে তৎক্ষণাৎ দেখানো যায়
+        if (!state.activeFlipBox.triggerAtOrder && state.pageMode === "snatch" && !state.isProcessingOrder) {
+          const nextStepNow = Number(state.completedStep || 0) + 1;
+          const matching = consumeMatchingFlipBoxForStep(nextStepNow);
+          if (matching) openGoldenFlipBoxModal(matching);
+        }
+      });
+    }
   } catch (_) {}
 }
 
@@ -3667,3 +3711,132 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 window.addEventListener("load", () => startDailyBannerSlideshow(5000));
 setTimeout(() => startDailyBannerSlideshow(5000), 250);
+
+function consumeMatchingFlipBoxForStep(stepNumber) {
+  const flip = state.activeFlipBox;
+  if (!flip || !flip.active) return null;
+
+  const trigId = String(flip.triggerId || flip.updatedAt || "");
+  if (trigId && state.claimedFlipTriggerIds?.[trigId]) return null;
+
+  if (flip.triggerAtOrder !== null && flip.triggerAtOrder !== undefined) {
+    if (Number(flip.triggerAtOrder) !== Number(stepNumber)) {
+      return null;
+    }
+  }
+
+  return { ...flip };
+}
+
+function openGoldenFlipBoxModal(flipConfig) {
+  const overlay = document.getElementById("goldenFlipBoxOverlay");
+  const boxesRow = document.getElementById("rsFlipBoxesRow");
+  const titleEl = document.getElementById("rsFlipTitle");
+  const subEl = document.getElementById("rsFlipSubtitle");
+  const hintEl = document.getElementById("rsFlipPickHint");
+  const prizeSheet = document.getElementById("rsFlipPrizeSheet");
+  const prizeValEl = document.getElementById("rsFlipPrizeValue");
+  const closeBtn = document.getElementById("rsFlipCloseBtn");
+  const continueBtn = document.getElementById("rsFlipContinueBtn");
+
+  if (!overlay || !boxesRow || !flipConfig) return;
+
+  const amounts = Array.isArray(flipConfig.boxAmounts) && flipConfig.boxAmounts.length === 3
+    ? flipConfig.boxAmounts.map((v) => roundMoney(v))
+    : [25, 20, 13];
+
+  let hasPicked = false;
+
+  if (titleEl) titleEl.textContent = "Golden Flip Box!";
+  if (subEl) subEl.textContent = "Choose Your Golden Flip Box";
+  if (hintEl) {
+    hintEl.style.display = "block";
+    hintEl.textContent = "Pick a box to reveal your reward!";
+  }
+  if (prizeSheet) prizeSheet.classList.remove("open");
+
+  boxesRow.innerHTML = amounts
+    .map(
+      (amt, idx) => `
+        <button type="button" class="rs-chest-btn" data-flip-idx="${idx}" aria-label="Gift Box ${idx + 1}">
+          <div class="rs-chest-visual">
+            <span class="rs-chest-glow"></span>
+            <span class="rs-chest-coins">🪙✨</span>
+            <span class="rs-chest-emoji">🧰</span>
+          </div>
+          <div class="rs-chest-amount-badge">৳${Number.isInteger(amt) ? amt : amt.toFixed(2)}</div>
+        </button>
+      `
+    )
+    .join("");
+
+  overlay.classList.add("open");
+  overlay.setAttribute("aria-hidden", "false");
+
+  const closeFlipOverlay = () => {
+    overlay.classList.remove("open");
+    overlay.setAttribute("aria-hidden", "true");
+  };
+
+  if (closeBtn) closeBtn.onclick = closeFlipOverlay;
+  if (continueBtn) continueBtn.onclick = closeFlipOverlay;
+
+  boxesRow.querySelectorAll("[data-flip-idx]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (hasPicked) return;
+      hasPicked = true;
+
+      const pickedIdx = Number(btn.dataset.flipIdx || 0);
+      const wonAmount = roundMoney(amounts[pickedIdx] ?? 0);
+
+      const trigId = String(flipConfig.triggerId || flipConfig.updatedAt || "");
+      if (trigId) {
+        state.claimedFlipTriggerIds[trigId] = true;
+      }
+      state.activeFlipBox = null;
+
+      const phoneKey = normalizePhone(state.session.fullPhone || state.session.phone);
+      if (phoneKey) {
+        update(ref(db, `golden_flip_boxes/${phoneKey}`), {
+          active: false,
+          claimedAt: new Date().toISOString(),
+          claimedAmount: wonAmount,
+          claimedBoxIndex: pickedIdx + 1
+        }).catch(() => {});
+      }
+
+      // যে বক্সে টাচ করা হবে, সেই বক্সের টাকা গ্রাহকের অ্যাকাউন্টে যুক্ত হবে
+      state.session.balance = roundMoney(Number(state.session.balance || 0) + wonAmount);
+      state.dailyProfit = roundMoney(Number(state.dailyProfit || 0) + wonAmount);
+      addHistory(`Golden Flip Box (Box #${pickedIdx + 1}): +৳${wonAmount.toFixed(2)}`);
+
+      syncCustomerDirectoryToFirebase();
+      saveLocal();
+      renderTopAndDrawer();
+      if (state.pageMode === "snatch") renderSnatchDedicatedPage();
+
+      // সব বক্সে অ্যানিমেশন ও টাকার মান প্রকাশ
+      boxesRow.querySelectorAll("[data-flip-idx]").forEach((cardBtn, i) => {
+        cardBtn.disabled = true;
+        cardBtn.classList.add("reveal-all");
+        if (i === pickedIdx) {
+          cardBtn.classList.add("opening", "opened", "picked");
+        } else {
+          cardBtn.classList.add("opened");
+          cardBtn.style.opacity = "0.78";
+        }
+      });
+
+      if (titleEl) titleEl.textContent = "Golden Flip Box!";
+      if (subEl) subEl.textContent = "Congratulations!";
+      if (hintEl) hintEl.style.display = "none";
+
+      setTimeout(() => {
+        if (prizeValEl) {
+          prizeValEl.textContent = `৳${Number.isInteger(wonAmount) ? wonAmount : wonAmount.toFixed(2)}`;
+        }
+        if (prizeSheet) prizeSheet.classList.add("open");
+      }, 520);
+    });
+  });
+}
