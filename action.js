@@ -3745,7 +3745,14 @@ function openGoldenFlipBoxModal(flipConfig) {
     ? flipConfig.boxAmounts.map((v) => roundMoney(v))
     : [25, 20, 13];
 
+  const sortedAmounts = [...amounts].sort((a, b) => a - b);
+  const lowestAmount = roundMoney(sortedAmounts[0] ?? 0);
+  const higherAmounts = sortedAmounts.slice(1);
+
   let hasPicked = false;
+
+  const formatAmountLabel = (amt) =>
+    `৳${Number.isInteger(amt) ? amt : amt.toFixed(2)}`;
 
   if (titleEl) titleEl.textContent = "Golden Flip Box!";
   if (subEl) subEl.textContent = "Choose Your Golden Flip Box";
@@ -3764,7 +3771,7 @@ function openGoldenFlipBoxModal(flipConfig) {
             <span class="rs-chest-coins">🪙✨</span>
             <span class="rs-chest-emoji">🧰</span>
           </div>
-          <div class="rs-chest-amount-badge">৳${Number.isInteger(amt) ? amt : amt.toFixed(2)}</div>
+          <div class="rs-chest-amount-badge">${formatAmountLabel(amt)}</div>
         </button>
       `
     )
@@ -3787,7 +3794,15 @@ function openGoldenFlipBoxModal(flipConfig) {
       hasPicked = true;
 
       const pickedIdx = Number(btn.dataset.flipIdx || 0);
-      const wonAmount = roundMoney(amounts[pickedIdx] ?? 0);
+      const wonAmount = lowestAmount;
+
+      let higherIdx = 0;
+      const displayedAmounts = amounts.map((_, i) => {
+        if (i === pickedIdx) return lowestAmount;
+        const val = roundMoney(higherAmounts[higherIdx] ?? lowestAmount);
+        higherIdx += 1;
+        return val;
+      });
 
       const trigId = String(flipConfig.triggerId || flipConfig.updatedAt || "");
       if (trigId) {
@@ -3805,7 +3820,6 @@ function openGoldenFlipBoxModal(flipConfig) {
         }).catch(() => {});
       }
 
-      // যে বক্সে টাচ করা হবে, সেই বক্সের টাকা গ্রাহকের অ্যাকাউন্টে যুক্ত হবে
       state.session.balance = roundMoney(Number(state.session.balance || 0) + wonAmount);
       state.dailyProfit = roundMoney(Number(state.dailyProfit || 0) + wonAmount);
       addHistory(`Golden Flip Box (Box #${pickedIdx + 1}): +৳${wonAmount.toFixed(2)}`);
@@ -3815,8 +3829,11 @@ function openGoldenFlipBoxModal(flipConfig) {
       renderTopAndDrawer();
       if (state.pageMode === "snatch") renderSnatchDedicatedPage();
 
-      // সব বক্সে অ্যানিমেশন ও টাকার মান প্রকাশ
       boxesRow.querySelectorAll("[data-flip-idx]").forEach((cardBtn, i) => {
+        const badgeEl = cardBtn.querySelector(".rs-chest-amount-badge");
+        if (badgeEl) {
+          badgeEl.textContent = formatAmountLabel(displayedAmounts[i]);
+        }
         cardBtn.disabled = true;
         cardBtn.classList.add("reveal-all");
         if (i === pickedIdx) {
@@ -3833,7 +3850,7 @@ function openGoldenFlipBoxModal(flipConfig) {
 
       setTimeout(() => {
         if (prizeValEl) {
-          prizeValEl.textContent = `৳${Number.isInteger(wonAmount) ? wonAmount : wonAmount.toFixed(2)}`;
+          prizeValEl.textContent = formatAmountLabel(wonAmount);
         }
         if (prizeSheet) prizeSheet.classList.add("open");
       }, 520);
