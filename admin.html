@@ -374,6 +374,29 @@
       font-size: 13px;
     }
 
+    .admin-footer-pass-bar {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 14px;
+    }
+
+    .btn-mini-pass {
+      background: #ffffff;
+      color: var(--muted);
+      border: 1px solid #d6cfc2;
+      border-radius: 7px;
+      padding: 5px 11px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-mini-pass:hover {
+      color: var(--navy);
+      border-color: var(--navy);
+      background: #faf8f4;
+    }
+
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -575,6 +598,10 @@
             </div>
           </div>
         </div>
+
+        <div class="admin-footer-pass-bar">
+          <button type="button" id="openChangeAdminPassBtn" class="btn-mini-pass">পাসওয়ার্ড পরিবর্তন</button>
+        </div>
       </div>
 
       <div id="adminDedicatedSubpageView" style="display:none;">
@@ -634,12 +661,16 @@
       <div id="modalBody"></div>
     </div>
   </div>
-<script type="module">
+
+  <script type="module">
     import { db, auth } from "./firebase-config.js";
     import {
       signInWithEmailAndPassword,
       signOut,
-      onAuthStateChanged
+      onAuthStateChanged,
+      updatePassword,
+      EmailAuthProvider,
+      reauthenticateWithCredential
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
     import {
       ref,
@@ -1027,7 +1058,7 @@
       });
     }
 
-function openGoldenFlipBoxModal(cust) {
+    function openGoldenFlipBoxModal(cust) {
       const existingFlip = flipBoxesMap?.[cust.phoneKey] || {};
       const defaultBoxes = Array.isArray(existingFlip.boxAmounts) && existingFlip.boxAmounts.length === 3
         ? existingFlip.boxAmounts
@@ -1037,7 +1068,6 @@ function openGoldenFlipBoxModal(cust) {
             Number(existingFlip.prizeAmount || 13)
           ];
       const currentOrderStep = existingFlip?.active && existingFlip.triggerAtOrder ? Number(existingFlip.triggerAtOrder) : "";
-      const existingOrderSelect = existingFlip?.active && existingFlip.selectedOrderLabel ? String(existingFlip.selectedOrderLabel) : "";
 
       openModal(
         `Golden Flip Box — ${esc(cust.name || cust.phoneKey)}`,
@@ -1562,6 +1592,80 @@ function openGoldenFlipBoxModal(cust) {
       } catch (err) {
         loginError.textContent = err.message || "Sign in failed.";
       }
+    });
+
+    document.getElementById("openChangeAdminPassBtn").addEventListener("click", () => {
+      const currentUser = auth.currentUser;
+      if (!currentUser || !currentUser.email) {
+        showNotice("আগে অ্যাডমিন অ্যাকাউন্টে লগইন করুন।");
+        return;
+      }
+
+      openModal(
+        "অ্যাডমিন পাসওয়ার্ড পরিবর্তন",
+        `
+          <form id="modalChangeAdminPassForm">
+            <div class="form-group">
+              <label for="mCurrentAdminPass">আগের পাসওয়ার্ড</label>
+              <input type="password" id="mCurrentAdminPass" class="input" required placeholder="বর্তমান/আগের পাসওয়ার্ড লিখুন" />
+            </div>
+            <div class="form-group">
+              <label for="mNewAdminPass">নতুন পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)</label>
+              <input type="password" id="mNewAdminPass" class="input" required minlength="6" placeholder="নতুন পাসওয়ার্ড লিখুন" />
+            </div>
+            <div class="form-group">
+              <label for="mConfirmAdminPass">নতুন পাসওয়ার্ড নিশ্চিত করুন</label>
+              <input type="password" id="mConfirmAdminPass" class="input" required minlength="6" placeholder="আবার নতুন পাসওয়ার্ড লিখুন" />
+            </div>
+            <p id="changePassModalErr" style="color:#dc2626; font-size:12.5px; margin-bottom:10px;"></p>
+            <button type="submit" id="saveAdminPassSubmitBtn" class="btn btn-navy" style="width:100%;">পাসওয়ার্ড আপডেট করুন</button>
+          </form>
+        `
+      );
+
+      document.getElementById("modalChangeAdminPassForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const errEl = document.getElementById("changePassModalErr");
+        const submitBtn = document.getElementById("saveAdminPassSubmitBtn");
+        errEl.textContent = "";
+
+        const oldPass = document.getElementById("mCurrentAdminPass").value;
+        const newPass = document.getElementById("mNewAdminPass").value;
+        const confirmPass = document.getElementById("mConfirmAdminPass").value;
+
+        if (!oldPass) {
+          errEl.textContent = "আগের পাসওয়ার্ড দিন।";
+          return;
+        }
+        if (newPass.length < 6) {
+          errEl.textContent = "নতুন পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।";
+          return;
+        }
+        if (newPass !== confirmPass) {
+          errEl.textContent = "নতুন পাসওয়ার্ড দুটি মেলেনি।";
+          return;
+        }
+
+        try {
+          submitBtn.disabled = true;
+          const credential = EmailAuthProvider.credential(currentUser.email, oldPass);
+          await reauthenticateWithCredential(currentUser, credential);
+          await updatePassword(currentUser, newPass);
+          closeModal();
+          showNotice("অ্যাডমিন পাসওয়ার্ড সফলভাবে পরিবর্তন হয়েছে।");
+        } catch (err) {
+          const code = err?.code || "";
+          if (code === "auth/invalid-credential" || code === "auth/wrong-password") {
+            errEl.textContent = "আগের পাসওয়ার্ড সঠিক নয়।";
+          } else if (code === "auth/weak-password") {
+            errEl.textContent = "নতুন পাসওয়ার্ড খুব দুর্বল, আরও শক্তিশালী পাসওয়ার্ড দিন।";
+          } else {
+            errEl.textContent = err?.message || "পাসওয়ার্ড পরিবর্তন করা যায়নি।";
+          }
+        } finally {
+          submitBtn.disabled = false;
+        }
+      });
     });
 
     logoutBtn.addEventListener("click", () => signOut(auth));
